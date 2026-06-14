@@ -48,7 +48,28 @@
       .metric { background: #fff; padding: 18px; }
       .metric strong { display: block; font-size: 19px; }
       .metric span { color: var(--muted); display: block; font-size: 13px; margin-top: 4px; }
-      @media (max-width: 820px) { main { grid-template-columns: 1fr; min-height: auto; } .nav { gap: 12px; } .nav a:last-child { display: none; } }
+      .live-section { background: #fff; border-block: 1px solid var(--line); padding: clamp(38px, 6vw, 76px) clamp(18px, 5vw, 64px); }
+      .wrap { margin: 0 auto; max-width: 1180px; }
+      .section-head { max-width: 780px; }
+      .section-head h2 { font-size: clamp(31px, 4.6vw, 54px); line-height: 1; margin: 0; }
+      .section-head p { color: var(--muted); font-size: 16px; line-height: 1.8; margin: 14px 0 0; }
+      .live-grid { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 28px; }
+      .live-card { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+      .live-card small { color: var(--muted); display: block; font-size: 11px; font-weight: 950; letter-spacing: 0.12em; text-transform: uppercase; }
+      .live-card strong { display: block; font-size: clamp(30px, 5vw, 48px); line-height: 1; margin-top: 10px; overflow-wrap: anywhere; }
+      .live-card span { color: var(--muted); display: block; font-size: 13px; line-height: 1.6; margin-top: 10px; }
+      .live-table { border: 1px solid var(--line); border-radius: 8px; margin-top: 18px; overflow: hidden; }
+      .live-table-head, .live-row { display: grid; gap: 12px; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); padding: 13px 16px; }
+      .live-table-head { background: var(--ink); color: white; font-size: 12px; font-weight: 950; letter-spacing: 0.08em; text-transform: uppercase; }
+      .live-row { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; font-weight: 800; }
+      .live-row span, .live-table-head span { min-width: 0; overflow-wrap: anywhere; }
+      .live-empty { color: var(--muted); font-size: 13px; font-weight: 800; margin: 0; padding: 14px 16px; }
+      .footer { background: var(--ink); color: rgba(255,255,255,0.78); padding: 26px clamp(18px, 5vw, 64px); }
+      .footer strong { color: #fff; display: block; margin-bottom: 12px; }
+      .product-network { display: flex; flex-wrap: wrap; gap: 10px; }
+      .product-network a { border: 1px solid rgba(255,255,255,0.18); border-radius: 7px; color: #fff; font-size: 12px; font-weight: 900; padding: 8px 10px; text-decoration: none; }
+      @media (max-width: 820px) { main { grid-template-columns: 1fr; min-height: auto; } .nav { gap: 12px; } .nav a:last-child { display: none; } .live-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .live-table-head, .live-row { grid-template-columns: 1fr; } }
+      @media (max-width: 520px) { .live-grid { grid-template-columns: 1fr; } }
     </style>
   </head>
   <body>
@@ -82,6 +103,90 @@
           </div>
         </section>
       </main>
+      <section class="live-section" id="live" aria-labelledby="live-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="live-title">Cluster Live Case</h2>
+            <p>从私有 Kubernetes / Headlamp 同类视图脱敏生成的公开快照，只展示聚合健康指标和匿名 namespace/workload ID。</p>
+          </div>
+          <div class="live-grid" data-live-root data-endpoint="/api/public/cluster.json">
+            <article class="live-card"><small>Nodes</small><strong data-live-value="summary.nodes">--</strong><span>可调度节点规模</span></article>
+            <article class="live-card"><small>Namespaces</small><strong data-live-value="summary.namespaces">--</strong><span>匿名租户边界</span></article>
+            <article class="live-card"><small>Workloads</small><strong data-live-value="summary.workloads">--</strong><span>运行对象总量</span></article>
+            <article class="live-card"><small>Ready</small><strong data-live-percent="quality.readiness">--</strong><span>工作负载就绪率</span></article>
+            <article class="live-card"><small>CPU requests</small><strong data-live-value="summary.cpuRequestCores">--</strong><span>已声明 CPU cores</span></article>
+            <article class="live-card"><small>Memory requests</small><strong data-live-bytes="summary.memoryRequestBytes">--</strong><span>已声明内存</span></article>
+            <article class="live-card"><small>Quota usage</small><strong data-live-percent="summary.quotaUsedRatio">--</strong><span>聚合配额占用</span></article>
+            <article class="live-card"><small>Health</small><strong data-live-text="quality.clusterHealth">--</strong><span>匿名事件健康状态</span></article>
+          </div>
+          <div class="live-table" data-live-items>
+            <div class="live-table-head"><span>Anonymous namespace</span><span>Workloads</span><span>Ready</span><span>Quota</span></div>
+            <p class="live-empty" data-live-message>Loading latest public snapshot...</p>
+          </div>
+        </div>
+      </section>
+      <footer class="footer">
+        <div class="wrap">
+          <strong>Product Network</strong>
+          <nav class="product-network" aria-label="Product Network">
+            <a href="https://re8ch.com">RE8CH</a>
+            <a href="https://anysiteonearth.re8ch.com">AnySite</a>
+            <a href="https://ledger.re8ch.com">Ledger</a>
+            <a href="https://image.re8ch.com">Registry Image</a>
+            <a href="https://cluster.re8ch.com">Cluster</a>
+            <a href="https://observable.re8ch.com">Observable</a>
+            <a href="https://anycam.re8ch.com">Anycam</a>
+            <a href="https://phonaid.com">Phonaid</a>
+          </nav>
+        </div>
+      </footer>
     </div>
+    <script>
+      const getPathValue = (source, path) => path.split('.').reduce((current, key) => current && current[key] !== undefined ? current[key] : undefined, source);
+      const formatNumber = (value) => typeof value === 'number' && !Number.isNaN(value) ? new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(value) : '--';
+      const formatPercent = (value) => typeof value === 'number' && !Number.isNaN(value) ? `${Math.round(value * 100)}%` : '--';
+      const formatBytes = (value) => {
+        if (typeof value !== 'number' || Number.isNaN(value)) return '--';
+        const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        let size = value;
+        let index = 0;
+        while (size >= 1024 && index < units.length - 1) {
+          size /= 1024;
+          index += 1;
+        }
+        return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: size >= 10 ? 0 : 1 }).format(size)} ${units[index]}`;
+      };
+      async function loadLiveData(root) {
+        try {
+          const response = await fetch(root.dataset.endpoint, { headers: { Accept: 'application/json' } });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const snapshot = await response.json();
+          root.querySelectorAll('[data-live-value]').forEach((node) => { node.textContent = formatNumber(getPathValue(snapshot, node.dataset.liveValue)); });
+          root.querySelectorAll('[data-live-percent]').forEach((node) => { node.textContent = formatPercent(getPathValue(snapshot, node.dataset.livePercent)); });
+          root.querySelectorAll('[data-live-bytes]').forEach((node) => { node.textContent = formatBytes(getPathValue(snapshot, node.dataset.liveBytes)); });
+          root.querySelectorAll('[data-live-text]').forEach((node) => { node.textContent = getPathValue(snapshot, node.dataset.liveText) || '--'; });
+          const table = document.querySelector('[data-live-items]');
+          const message = table.querySelector('[data-live-message]');
+          table.querySelectorAll('.live-row').forEach((row) => row.remove());
+          const items = Array.isArray(snapshot.anonymousItems) ? snapshot.anonymousItems.slice(0, 6) : [];
+          if (!items.length) {
+            message.textContent = 'latest public snapshot unavailable';
+            return;
+          }
+          message.textContent = snapshot.stale ? 'latest public snapshot is stale' : `Updated ${new Date(snapshot.generatedAt).toLocaleString()}`;
+          for (const item of items) {
+            const row = document.createElement('div');
+            row.className = 'live-row';
+            row.innerHTML = `<span>${item.id || 'ns_anonymous'}</span><span>${formatNumber(item.workloads)}</span><span>${formatNumber(item.readyWorkloads)}</span><span>${formatPercent(item.quotaUsedRatio)}</span>`;
+            table.appendChild(row);
+          }
+        } catch (error) {
+          root.querySelectorAll('[data-live-value], [data-live-percent], [data-live-bytes], [data-live-text]').forEach((node) => { node.textContent = '--'; });
+          const message = document.querySelector('[data-live-message]');
+          if (message) message.textContent = 'latest public snapshot unavailable';
+        }
+      }
+      document.querySelectorAll('[data-live-root]').forEach(loadLiveData);
+    </script>
   </body>
 </html>
