@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>RE8CH Cluster | 集群搭建与运行能力</title>
-    <meta name="description" content="RE8CH Cluster 展示 Kubernetes、网关、云函数、控制面、节点池、命名空间和工作负载的集群搭建与运行能力。">
+    <meta name="description" content="RE8CH Cluster 用动态拓扑展示 User Request、Gateway、Cloud Function、Control Plane、Worker Pool 和 Service 的集群运行路径。">
     <meta name="theme-color" content="#06101c">
     <link rel="canonical" href="__SITE_URL__/">
     <link rel="icon" href="__BRAND_ASSETS_BASE_URL__/PRODUCTS/cluster/SVG/icon.svg" type="image/svg+xml">
@@ -23,9 +23,9 @@
             <strong>RE8CH Cluster</strong>
           </a>
           <div class="nav-links">
-            <a href="#system">System</a>
+            <a href="#metrics">Metrics</a>
+            <a href="#workflow">How it works</a>
             <a href="#live">Live Case</a>
-            <a href="#network">Network</a>
           </div>
           <div class="nav-actions">
             <button class="icon-button" type="button" data-theme-toggle aria-label="Toggle light or dark theme" aria-pressed="false" data-tooltip="Theme">
@@ -36,88 +36,109 @@
         </nav>
       </header>
 
-      <main>
+      <main data-live-root data-endpoint="/api/public/cluster.json">
         <section class="hero">
           <div class="brand-strip"></div>
           <div class="hero-inner">
             <section class="hero-copy">
               <p class="eyebrow"><img src="__BRAND_ASSETS_BASE_URL__/PRODUCTS/cluster/SVG/icon.svg" alt="">RE8CH CLUSTER</p>
-              <h1>Operate Kubernetes in <strong>perfect clarity.</strong></h1>
-              <p class="hero-title-note">把网关、云函数、控制面、节点池和工作负载组织成可持续运行的集群。</p>
-              <p class="copy">Cluster 是 RE8CH 面向集群搭建与运行交付的能力展示页。这里把 Headlamp / kubectl 可观察到的匿名数据映射为拓扑、资源、配额、事件和工作负载健康。</p>
+              <h1>Traffic enters the cluster, then <strong>finds the right runtime.</strong></h1>
+              <p class="hero-title-note">User Request → Gateway → Cloud Function → Control Plane → Worker Pool → Service。</p>
+              <p class="copy">这版页面不再把节点和 namespace 做成大表格，而是展示一次请求如何进入集群、被分流、被控制面调度，并落到健康或需要观察的 worker 上。</p>
               <div class="hero-actions">
-                <a class="button primary" href="#live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 19V5"></path><path d="M4 19h16"></path><path d="m7 14 4-4 3 3 5-6"></path></svg>See Live Case</a>
-                <a class="button secondary" href="https://image.re8ch.com">Image Layer</a>
-              </div>
-              <div class="feature-list" id="system">
-                <div class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"></path><path d="M3 16l9 5 9-5"></path><path d="M3 12l9 5 9-5"></path></svg></span><div><strong>Real-time topology</strong><span>Gateway、Cloud Functions、control plane、worker pools 和 workloads 在同一张运行图里。</span></div></div>
-                <div class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"></rect><path d="M7 20h10"></path><path d="M9 14v-4"></path><path d="M12 14V8"></path><path d="M15 14v-2"></path></svg></span><div><strong>Workload management</strong><span>匿名 namespace、Deployment、StatefulSet 和 DaemonSet 健康状态可浏览。</span></div></div>
-                <div class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path><path d="m9 12 2 2 4-5"></path></svg></span><div><strong>Security boundary</strong><span>资源请求、配额占用、节点角色和事件严重度保持脱敏但具备语义。</span></div></div>
-                <div class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 12h4l2-7 4 14 2-7h4"></path></svg></span><div><strong>Operate continuously</strong><span>资源趋势、事件窗口和就绪率展示真实运行状态，而不是空的宣传页。</span></div></div>
+                <a class="button primary" href="#workflow">Watch traffic flow</a>
+                <a class="button secondary" href="https://observable.re8ch.com">Observable Layer</a>
               </div>
             </section>
-            <aside class="stack-stage" aria-label="RE8CH three-layer system">
-              <div class="stack-visual" data-stack-stage data-active-layer="cluster">
-                <canvas class="stack-canvas" data-stack-canvas aria-hidden="true"></canvas>
-                <div class="stack-fallback" aria-hidden="true"><div class="fallback-layers"><div class="fallback-layer" style="--layer-color: var(--registry)">Registry</div><div class="fallback-layer active" style="--layer-color: var(--cluster)">Cluster</div><div class="fallback-layer" style="--layer-color: var(--observable)">Observable</div></div></div>
-                <div class="stack-caption">
-                  <div class="stack-badge" style="--badge-color: var(--registry)"><i></i><strong>Registry</strong><span>compressed image supply layer</span></div>
-                  <div class="stack-badge" style="--badge-color: var(--cluster)"><i></i><strong>Cluster</strong><span>active runtime layer</span></div>
-                  <div class="stack-badge" style="--badge-color: var(--observable)"><i></i><strong>Observable</strong><span>compressed signal layer</span></div>
+            <aside class="simulation-stage" aria-label="Cluster traffic simulation">
+              <div class="simulation-card" data-simulation="cluster">
+                <canvas class="simulation-canvas" aria-hidden="true"></canvas>
+                <div class="simulation-fallback" aria-hidden="true">
+                  <div class="fallback-step"><i></i>User Request</div>
+                  <div class="fallback-step"><i></i>Gateway</div>
+                  <div class="fallback-step"><i></i>Cloud Function</div>
+                  <div class="fallback-step"><i></i>Control Plane</div>
+                  <div class="fallback-step"><i></i>Worker Pool</div>
+                  <div class="fallback-step"><i></i>Service</div>
                 </div>
               </div>
             </aside>
           </div>
         </section>
 
-        <section class="section white" id="live" aria-labelledby="live-title">
+        <section class="section white" id="metrics">
           <div class="wrap">
             <div class="section-head">
-              <h2 id="live-title">Cluster Live Case</h2>
-              <p>从私有 Kubernetes / Headlamp 同类视图脱敏生成的公开快照，只展示聚合健康指标和匿名 namespace、node、workload ID。</p>
+              <h2>3 live signals only</h2>
+              <p>真实公开数据只留下能支持案例判断的三个指标，避免把产品页重新变成资源看板。</p>
             </div>
-            <div class="live-grid" data-live-root data-endpoint="/api/public/cluster.json">
-              <article class="live-card"><small>Nodes</small><strong data-live-value="summary.nodes">--</strong><span>可调度节点规模</span></article>
-              <article class="live-card"><small>Namespaces</small><strong data-live-value="summary.namespaces">--</strong><span>匿名租户边界</span></article>
-              <article class="live-card"><small>Workloads</small><strong data-live-value="summary.workloads">--</strong><span>运行对象总量</span></article>
-              <article class="live-card"><small>Ready</small><strong data-live-percent="quality.readiness">--</strong><span>工作负载就绪率</span></article>
-              <article class="live-card"><small>CPU requests</small><strong data-live-value="summary.cpuRequestCores">--</strong><span>已声明 CPU cores</span></article>
-              <article class="live-card"><small>Memory requests</small><strong data-live-bytes="summary.memoryRequestBytes">--</strong><span>已声明内存</span></article>
-              <article class="live-card"><small>Quota usage</small><strong data-live-percent="summary.quotaUsedRatio">--</strong><span>聚合配额占用</span></article>
-              <article class="live-card"><small>Health</small><strong data-live-text="quality.clusterHealth">--</strong><span>匿名事件健康状态</span></article>
-              <article class="live-card"><small>K3S channel</small><strong data-live-text="summary.k3sChannel">--</strong><span>公开版本轨道</span></article>
-              <article class="live-card"><small>Control plane</small><strong data-live-percent="summary.controlPlaneReady">--</strong><span>控制面就绪率</span></article>
-              <article class="live-card"><small>Edge ready</small><strong data-live-percent="summary.edgeReady">--</strong><span>边缘节点就绪率</span></article>
-              <article class="live-card"><small>Warnings</small><strong data-live-value="quality.warningEvents">--</strong><span>匿名事件窗口</span></article>
+            <div class="metrics-row">
+              <article class="metric-card"><small>Cluster health</small><strong data-live-percent="quality.readiness">--</strong><span>Workload readiness</span></article>
+              <article class="metric-card"><small>Nodes</small><strong data-live-value="summary.nodes">--</strong><span>Control, worker, edge</span></article>
+              <article class="metric-card"><small>Workloads</small><strong data-live-value="summary.workloads">--</strong><span>Running objects</span></article>
             </div>
-            <div class="dashboard-grid" aria-label="Cluster public charts">
-              <article class="chart-panel wide"><div class="panel-title"><span>Resource usage trend</span><small data-live-updated>Loading snapshot...</small></div><div class="chart" data-chart="resourceUsageTrend"></div></article>
-              <article class="chart-panel"><div class="panel-title"><span>Event severity</span><small>normal / warning / error</small></div><div class="chart" data-chart="eventSeverityDistribution"></div></article>
-              <article class="chart-panel wide"><div class="panel-title"><span>Runtime topology</span><small>gateway / functions / control plane</small></div><div class="chart" data-chart="clusterFlow"></div></article>
-              <article class="chart-panel"><div class="panel-title"><span>Workload health trend</span><small>ready / total / warnings</small></div><div class="chart" data-chart="workloadHealthTrend"></div></article>
-              <article class="chart-panel wide"><div class="panel-title"><span>Node and workload graph</span><small>anonymous object relationships</small></div><div class="chart" data-chart="clusterGraph"></div></article>
-              <article class="chart-panel"><div class="panel-title"><span>Node pools</span><small>roles and readiness</small></div><div class="mini-list" data-list="nodePools"></div></article>
-              <article class="chart-panel"><div class="panel-title"><span>Workload kinds</span><small>controller shape</small></div><div class="mini-list" data-list="workloadKinds"></div></article>
-            </div>
-            <div class="data-tables">
-              <div class="live-table" data-table="namespaces"><div class="live-table-head five"><span>Anonymous namespace</span><span>Workloads</span><span>Ready</span><span>Quota</span><span>Health</span></div><p class="live-empty" data-live-message>Loading latest public snapshot...</p></div>
-              <div class="live-table" data-table="nodes"><div class="live-table-head seven"><span>Anonymous node</span><span>Role</span><span>Zone</span><span>Ready</span><span>CPU</span><span>Memory</span><span>Pods</span></div></div>
-              <div class="live-table" data-table="workloads"><div class="live-table-head seven"><span>Anonymous workload</span><span>Kind</span><span>Role</span><span>Replicas</span><span>Ready</span><span>Restarts</span><span>Health</span></div></div>
-            </div>
+          </div>
+        </section>
+
+        <section class="section" id="workflow">
+          <div class="wrap">
+            <article class="workflow-card">
+              <header>
+                <h3>Live infrastructure flow</h3>
+                <span class="status-pill"><i></i><span data-live-state>Loading snapshot</span></span>
+              </header>
+              <div class="workflow-visual">
+                <div class="simulation-card" data-simulation="cluster">
+                  <canvas class="simulation-canvas" aria-hidden="true"></canvas>
+                  <div class="simulation-fallback" aria-hidden="true">
+                    <div class="fallback-step"><i></i>Gateway splits traffic</div>
+                    <div class="fallback-step"><i></i>Control plane pulses</div>
+                    <div class="fallback-step"><i></i>Worker nodes light up</div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section white">
+          <div class="wrap proof-grid">
+            <article class="proof-card">
+              <h3>Proof without exposing the cluster.</h3>
+              <p data-proof-note>Loading latest public snapshot...</p>
+              <p>Names, IPs, users and real namespaces stay private. The page only shows topology behavior, aggregate readiness and a small public health signal.</p>
+            </article>
+            <aside class="proof-card mini-proof">
+              <div class="ring" data-compliance-ring>
+                <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="44"></circle><circle class="value" cx="60" cy="60" r="44"></circle></svg>
+                <strong>--</strong>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="section" id="live">
+          <div class="wrap">
+            <article class="live-cta">
+              <div>
+                <h2>Live Case</h2>
+                <p>Open the anonymous public snapshot when you want the raw case data behind this traffic simulation.</p>
+              </div>
+              <a class="button primary" href="/api/public/cluster.json">View JSON</a>
+            </article>
           </div>
         </section>
       </main>
 
-      <footer class="footer" id="network">
+      <footer class="footer">
         <div class="wrap">
           <strong>Product Network</strong>
           <nav class="product-network" aria-label="Product Network"><a href="https://re8ch.com">RE8CH</a><a href="https://anysiteonearth.re8ch.com">AnySite</a><a href="https://ledger.re8ch.com">Ledger</a><a href="https://image.re8ch.com">Registry Image</a><a href="https://cluster.re8ch.com">Cluster</a><a href="https://observable.re8ch.com">Observable</a><a href="https://anycam.re8ch.com">Anycam</a><a href="https://phonaid.com">Phonaid</a></nav>
         </div>
       </footer>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" defer></script>
     <script src="/client.js" defer></script>
     <script src="/live-data.js" defer></script>
-    <script type="module" src="/stack-hero.js"></script>
+    <script src="/simulation.js" defer></script>
   </body>
 </html>
