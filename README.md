@@ -4,6 +4,7 @@ Standalone international product capability website for:
 
 ```text
 https://cluster.re8ch.com
+https://cn.cluster.re8ch.com
 ```
 
 This site showcases RE8CH cluster build and operations capability. Long-lived
@@ -21,6 +22,7 @@ python3 -m http.server 4181 --directory dist
 
 ```bash
 npm run deploy:pages
+npm run deploy:china
 ```
 
 Required GitHub Actions secrets:
@@ -28,6 +30,8 @@ Required GitHub Actions secrets:
 ```text
 CF_API_TOKEN
 CF_ACCOUNT_ID
+TENCENTCLOUD_SECRET_ID
+TENCENTCLOUD_SECRET_KEY
 ```
 
 ## Brand assets
@@ -35,4 +39,24 @@ CF_ACCOUNT_ID
 ```text
 https://brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon.svg
 https://brand-assets.re8ch.com/PRODUCTS/cluster/PNG/icon.png
+https://zh-brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon.svg
 ```
+
+## Product Site Design Compliance
+
+- `npm run build` emits 27 localized pages under `/<locale>/`; `/en/` is
+  `x-default`.
+- Each page includes one canonical URL, 27 `hreflang` alternates plus
+  `x-default`, and `rel="sitemap"`.
+- `/sitemap.xml` is generated with XHTML alternates; `/robots.txt` points to the
+  sitemap.
+- IndexNow verification is published at
+  `/4790e3784bdc45bf85e11ff304b3868f.txt`; run
+  `npm run indexnow:submit` for global and `npm run indexnow:submit:china`
+  for the China sitemap after deployment.
+- `<re8ch-navigator>` and `<re8ch-footer>` receive the same locale and language
+  options with `language-mode="available"`, so footer language follows the
+  navigator.
+- China builds publish to Tencent COS bucket `clusterwebsite-1301339749` in
+  `ap-chengdu`, with EdgeOne expected at `https://cn.cluster.re8ch.com`.
+- Run `npm run verify:i18n` after build to verify generated SEO coverage.
