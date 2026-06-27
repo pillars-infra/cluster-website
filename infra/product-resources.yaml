@@ -1,0 +1,70 @@
+apiVersion: re8ch.com/v1alpha1
+kind: ProductTenant
+metadata:
+  name: cluster
+  labels:
+    re8ch.com/product: cluster
+    re8ch.com/shared-auth: "true"
+spec:
+  displayName: RE8CH Cluster
+  domains:
+    global: https://cluster.re8ch.com
+    china: https://cn.cluster.re8ch.com
+    api: https://api.re8ch.com/cluster
+  sharedAuth:
+    backend: https://api.re8ch.com/auth
+    service: cluster
+    loginMethods:
+      - email
+      - phone
+    boundary: Shared login verifies identity only; Cluster keeps its own user projection and product data.
+  pigsty:
+    database: cluster
+    schema: cluster
+    credentialSecret: cluster/cluster-db-credentials
+    postgrest:
+      readWrite: https://db-rw.re8ch.com/cluster
+      readOnly: https://db-ro.re8ch.com/cluster
+    roles:
+      - cluster_owner
+      - cluster_admin
+      - cluster_migrator
+      - cluster_app_rw
+      - cluster_app_ro
+      - cluster_pgrst
+    accountStore:
+      localUserTable: cluster.users
+      identityColumns:
+        provider: external_provider
+        subject: external_subject
+      requiredTables:
+        - users
+        - user_identities
+        - sessions
+        - audit_events
+      seedAccounts:
+        - email: nuailin@qq.com
+          name: nuailin
+          externalProvider: re8ch-auth
+          externalSubject: email:nuailin@qq.com
+          passwordSecretRef: cluster/cluster-account-seeds:NUAILIN_PASSWORD
+          roles:
+            - owner
+            - user
+  harbor:
+    project: cluster
+    robotPrefix: robot$cluster+
+    imageRoot: registry.re8ch.com/cluster
+  observable:
+    space: cluster
+    grafanaFolder: RE8CH / Cluster
+    prometheusTenantLabel: re8ch.com/tenant=cluster
+    lokiTenant: cluster
+  k3s:
+    namespace: cluster
+    serviceAccount: cluster
+    runtimeSecret: cluster/cluster-secrets
+    registrySecret: cluster/cluster-registry
+  status:
+    isolation: declared
+    notes: Added because no product-local Pigsty, Harbor, Observable, or K3S tenant declaration was present in this website repo.
