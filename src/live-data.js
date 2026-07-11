@@ -104,6 +104,8 @@ function renderObservable(snapshot) {
 
 function renderSnapshot(root, snapshot) {
   lastSnapshot = snapshot;
+  window.__re8chSnapshots ||= {};
+  window.__re8chSnapshots[product()] = snapshot;
   fillLiveValues(root, snapshot);
   if (product() === 'cluster') renderCluster(snapshot);
   else if (product() === 'observable') renderObservable(snapshot);
@@ -111,6 +113,7 @@ function renderSnapshot(root, snapshot) {
   document.querySelectorAll('[data-live-state]').forEach((node) => {
     node.textContent = snapshot.stale ? 'Snapshot stale' : 'Live public snapshot';
   });
+  window.dispatchEvent(new CustomEvent('re8ch-live-snapshot', { detail: { product: product(), snapshot } }));
 }
 
 async function loadLiveData(root) {
