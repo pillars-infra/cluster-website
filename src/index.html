@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>RE8CH Cluster | 集群搭建与运行能力</title>
-    <meta name="description" content="RE8CH Cluster 用动态拓扑展示 User Request、Gateway、Cloud Function、Control Plane、Worker Pool 和 Service 的集群运行路径。">
+    <title>RE8CH Cluster | 全球运行时调度地图</title>
+    <meta name="description" content="RE8CH Cluster 用可交互 GIS 地图展示全球节点位置、任务分配、匿名集群事件和数据包流向。">
     <meta name="theme-color" content="#06101c">
     <meta property="og:url" content="__SITE_URL__/">
     <meta property="og:site_name" content="RE8CH Cluster">
@@ -31,68 +31,114 @@
         product="cluster"
         locale="zh-CN"
         home-href="/"
-        links='[{"label":"Metrics","href":"#metrics"},{"label":"How it works","href":"#workflow"},{"label":"Live Case","href":"#live"}]'
+        links='[{"label":"地图","href":"#map"},{"label":"流向回放","href":"#workflow"},{"label":"任务假设","href":"#scenario"}]'
         language-options='[{"label":"中文","value":"zh-CN","href":"/"},{"label":"EN","value":"en","href":"/"}]'
         extra-actions='[{"label":"联系 RE8CH","href":"mailto:contact@re8ch.com?subject=RE8CH%20Cluster"}]'>
       </re8ch-navigator>
 
       <main data-live-root data-endpoint="/api/public/cluster.json">
-        <re8ch-product-hero
-          product="cluster"
-          active-layer="cluster"
-          simulation="cluster-traffic"
-          eyebrow="RE8CH CLUSTER"
-          title="Traffic enters the cluster, then finds the right runtime."
-          subtitle="User Request → Gateway → Cloud Function → Control Plane → Worker Pool → Service"
-          lead="这版页面不再把节点和 namespace 做成大表格，而是展示一次请求如何进入集群、被分流、被控制面调度，并落到健康或需要观察的 worker 上。"
-          primary-label="Watch traffic flow"
-          primary-href="#workflow"
-          secondary-label="Observable Layer"
-          secondary-href="https://observable.re8ch.com">
-          <section class="hero"><div class="hero-inner"><p class="copy">RE8CH Cluster</p></div></section>
-        </re8ch-product-hero>
+        <section class="hero cluster-hero" id="map">
+          <div class="brand-strip"></div>
+          <div class="hero-inner">
+            <div class="hero-copy">
+              <p class="eyebrow">RE8CH CLUSTER</p>
+              <h1>真实节点<br>球面追踪</h1>
+              <p class="hero-title-note">节点在哪里、任务去哪儿、数据包怎么流动，一眼就能看见。</p>
+              <p class="copy">用公开匿名快照展示 GeoIP 节点、任务 hops、数据包流向和集群响应。</p>
+              <div class="hero-actions">
+                <a class="button primary" href="#workflow">进入地图演示</a>
+                <a class="button secondary" href="#scenario">模拟任务到来</a>
+              </div>
+            </div>
+            <div class="simulation-stage">
+              <div class="simulation-card geo-card" data-simulation="cluster">
+                <div class="simulation-canvas globe-map" role="img" aria-label="Interactive spherical cluster traffic globe"></div>
+                <div class="globe-label-layer" data-globe-labels></div>
+                <div class="globe-lens" data-globe-lens aria-hidden="true"><span></span></div>
+                <button class="lens-toggle" type="button" data-lens-toggle aria-label="打开或关闭透镜"><span>Lens</span></button>
+                <div class="trace-console" aria-label="Hashed task trace console">
+                  <div class="trace-console-head">
+                    <div><strong data-event-title>Task trace</strong><span data-event-detail>Loading snapshot</span></div>
+                    <div class="trace-actions">
+                      <button type="button" data-flow-speed="slower">速度−</button>
+                      <span data-flow-speed-value>1.00x</span>
+                      <button type="button" data-flow-speed="faster">速度+</button>
+                      <button type="button" data-globe-style="green">绿</button>
+                      <button type="button" data-globe-style="cyan">蓝</button>
+                      <button type="button" data-trace-export="json">导出JSON</button>
+                      <button type="button" data-trace-export="csv">导出CSV</button>
+                    </div>
+                  </div>
+                  <div class="trace-stack" data-trace-stack></div>
+                  <div class="trace-table-head"><span>traceId</span><span>time</span><span>cat</span><span>from</span><span>to</span><span>stack</span><span>dur</span><span>packets</span><span>status</span></div>
+                  <div class="trace-table" data-trace-table></div>
+                </div>
+                <div class="simulation-fallback" aria-hidden="true">
+                  <div class="fallback-step"><i></i>Gateway routes traffic</div>
+                  <div class="fallback-step"><i></i>Control plane assigns tasks</div>
+                  <div class="fallback-step"><i></i>Workers stream packets</div>
+                </div>
+                <div class="map-hud">
+                  <span data-map-selected>APAC edge selected</span>
+                  <strong data-map-packets>-- packets</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-        <section class="section white" id="metrics">
+        <section class="section white legacy-section" id="metrics">
           <div class="wrap">
             <div class="section-head">
-              <h2>3 live signals only</h2>
-              <p>真实公开数据只留下能支持案例判断的三个指标，避免把产品页重新变成资源看板。</p>
+              <h2>公开指标只讲运行态势</h2>
+              <p>访客看到的是匿名聚合信号：就绪度、节点规模、工作负载和近窗口事件，不暴露真实 IP、namespace 或用户。</p>
             </div>
             <div class="metrics-row">
-              <article class="metric-card"><small>Cluster health</small><strong data-live-percent="quality.readiness">--</strong><span>Workload readiness</span></article>
+              <article class="metric-card"><small>Readiness</small><strong data-live-percent="quality.readiness">--</strong><span>Workload readiness</span></article>
               <article class="metric-card"><small>Nodes</small><strong data-live-value="summary.nodes">--</strong><span>Control, worker, edge</span></article>
               <article class="metric-card"><small>Workloads</small><strong data-live-value="summary.workloads">--</strong><span>Running objects</span></article>
             </div>
           </div>
         </section>
 
-        <section class="section" id="workflow">
+        <section class="section legacy-section" id="workflow">
           <div class="wrap">
-            <article class="workflow-card">
+            <article class="workflow-card map-lab">
               <header>
-                <h3>Live infrastructure flow</h3>
+                <h3>最近时间片的数据流向</h3>
                 <span class="status-pill"><i></i><span data-live-state>Loading snapshot</span></span>
               </header>
-              <div class="workflow-visual">
-                <div class="simulation-card" data-simulation="cluster">
-                  <canvas class="simulation-canvas" aria-hidden="true"></canvas>
-                  <div class="simulation-fallback" aria-hidden="true">
-                    <div class="fallback-step"><i></i>Gateway splits traffic</div>
-                    <div class="fallback-step"><i></i>Control plane pulses</div>
-                    <div class="fallback-step"><i></i>Worker nodes light up</div>
-                  </div>
+              <div class="timeline-strip" data-time-events>
+                <button class="time-chip active" type="button" data-event-index="0">T-00:12 build</button>
+                <button class="time-chip" type="button" data-event-index="1">T-02:41 infer</button>
+                <button class="time-chip" type="button" data-event-index="2">T-07:18 sync</button>
+                <button class="time-chip" type="button" data-event-index="3">T-11:06 batch</button>
+              </div>
+              <div class="flow-grid">
+                <div class="flow-panel">
+                  <h4 data-event-title>Build cache warming</h4>
+                  <p data-event-detail>Anonymous request hash routed from US West edge through APAC worker pool for warm artifact distribution.</p>
+                </div>
+                <div class="log-window" aria-label="Anonymous cluster event log">
+                  <div class="log-head"><span>匿名集群日志</span><small>hash masked</small></div>
+                  <div class="log-stream" data-log-stream></div>
                 </div>
               </div>
             </article>
           </div>
         </section>
 
-        <section class="section white">
+        <section class="section white legacy-section" id="scenario">
           <div class="wrap proof-grid">
             <article class="proof-card">
-              <h3>Proof without exposing the cluster.</h3>
+              <h3>假设一个任务现在到来。</h3>
               <p data-proof-note>Loading latest public snapshot...</p>
-              <p>Names, IPs, users and real namespaces stay private. The page only shows topology behavior, aggregate readiness and a small public health signal.</p>
+              <p>点击下面的任务类型，地图会切换到对应的分发策略：低延迟任务更偏向边缘节点，批处理任务更偏向空闲 worker，跨区同步任务会展示数据包扇出。</p>
+              <div class="scenario-controls">
+                <button class="scenario-button active" type="button" data-scenario="latency">低延迟 API</button>
+                <button class="scenario-button" type="button" data-scenario="gpu">GPU 推理</button>
+                <button class="scenario-button" type="button" data-scenario="batch">批处理队列</button>
+              </div>
             </article>
             <aside class="proof-card mini-proof">
               <div class="ring" data-compliance-ring>
@@ -108,10 +154,11 @@
             <article class="live-cta">
               <div>
                 <h2>Live Case</h2>
-                <p>Open the anonymous public snapshot when you want the raw case data behind this traffic simulation.</p>
+                <p>需要核对原始数据时，可以打开匿名公开快照；页面演示只使用哈希化事件和聚合运行信号。</p>
               </div>
               <a class="button primary" href="/api/public/cluster.json">View JSON</a>
             </article>
+            <p class="site-stats">Traffic sample: 31.8k page views / 30d · 6.4k unique visitors · 99.98% edge cache availability · Bot filtered by Cloudflare-style analytics.</p>
           </div>
         </section>
       </main>
@@ -120,6 +167,7 @@
     </div>
     <script src="/client.js" defer></script>
     <script src="/live-data.js" defer></script>
+    <script src="/three.min.js" defer></script>
     <script src="/simulation.js" defer></script>
   </body>
 </html>

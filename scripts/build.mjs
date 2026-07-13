@@ -9,7 +9,7 @@ const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-
 const brandAssetsDistBaseUrl = `${brandAssetsBaseUrl}${isChina ? '/dist' : '/dist/current'}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://cluster.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20260615-i18n-seo-1';
+const assetVersion = '20260713-cluster-globe-lens-v3';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 
 const languages = [
@@ -33,39 +33,39 @@ const product = {
 
 const copy = {
   en: {
-    title: 'RE8CH Cluster | Runtime delivery layer',
-    description: 'RE8CH Cluster explains the request path across gateway, control plane, worker pool, and service runtime without exposing private infrastructure.',
-    nav: ['Metrics', 'Workflow', 'Live Case'],
+    title: 'RE8CH Cluster | Global runtime dispatch map',
+    description: 'RE8CH Cluster shows global node locations, anonymous cluster events, task allocation, and data-packet flow on an interactive GIS-style map.',
+    nav: ['Map', 'Flow Replay', 'Scenario'],
     eyebrow: 'RE8CH CLUSTER',
-    heroTitle: 'Traffic enters the cluster, then finds the right runtime.',
-    heroLead: 'A localized product surface for build, delivery, scheduling, and health signals across the RE8CH runtime layer.',
-    primary: 'Watch traffic flow',
-    secondary: 'Open Observable',
-    metricsTitle: 'Operational signals',
-    metricsLead: 'The public page keeps the numbers compact: readiness, node count, and running workloads.',
-    workflowTitle: 'Live infrastructure flow',
-    proofTitle: 'Proof without exposing the cluster.',
-    proofLead: 'Names, IPs, users, and namespaces stay private. The page shows topology behavior and aggregate readiness only.',
+    heroTitle: 'Real nodes. Spherical task tracing.',
+    heroLead: 'A public 3D view of anonymous GeoIP nodes, packet motion, task hops, and runtime response.',
+    primary: 'Open the map',
+    secondary: 'Simulate a task',
+    metricsTitle: 'Public signals without private infrastructure',
+    metricsLead: 'The page keeps public numbers compact: readiness, node count, running workloads, and the recent event window.',
+    workflowTitle: 'Recent time-slice flow',
+    proofTitle: 'Assume a task arrives now.',
+    proofLead: 'Names, IPs, users, and namespaces stay private. The map shows topology behavior, hash-masked events, and aggregate readiness only.',
     liveTitle: 'Live case',
-    liveLead: 'Open the anonymous public snapshot behind this traffic simulation.',
+    liveLead: 'Open the anonymous public snapshot behind this map simulation.',
     json: 'View JSON',
   },
   'zh-CN': {
-    title: 'RE8CH Cluster | 运行时交付层',
-    description: 'RE8CH Cluster 展示 Gateway、Control Plane、Worker Pool 与 Service 的请求路径，同时不暴露私有基础设施。',
-    nav: ['指标', '工作流', '公开案例'],
+    title: 'RE8CH Cluster | 全球运行时调度地图',
+    description: 'RE8CH Cluster 用可交互 GIS 地图展示全球节点位置、任务分配、匿名集群事件和数据包流向。',
+    nav: ['地图', '流向回放', '任务假设'],
     eyebrow: 'RE8CH 集群',
-    heroTitle: '流量进入集群，然后找到合适的运行时。',
-    heroLead: '面向 RE8CH 运行层的本地化产品页，解释构建、交付、调度和健康信号。',
-    primary: '查看流量路径',
-    secondary: '打开 Observable',
-    metricsTitle: '运行信号',
-    metricsLead: '公开页面只保留关键数字：就绪度、节点数和运行工作负载。',
-    workflowTitle: '实时基础设施流',
-    proofTitle: '证明能力，但不暴露集群。',
-    proofLead: '名称、IP、用户和 namespace 保持私有；页面只展示拓扑行为和聚合就绪度。',
+    heroTitle: '真实节点 球面追踪',
+    heroLead: '用公开匿名快照展示 GeoIP 节点、任务 hops、数据包流向和集群响应。',
+    primary: '进入地图演示',
+    secondary: '模拟任务到来',
+    metricsTitle: '公开指标只讲运行态势',
+    metricsLead: '访客看到的是匿名聚合信号：就绪度、节点规模、工作负载和近窗口事件，不暴露真实 IP、namespace 或用户。',
+    workflowTitle: '最近时间片的数据流向',
+    proofTitle: '假设一个任务现在到来。',
+    proofLead: '点击任务类型，地图会切换到对应的分发策略：低延迟任务更偏向边缘节点，批处理任务更偏向空闲 worker，跨区同步任务会展示数据包扇出。',
     liveTitle: '公开案例',
-    liveLead: '打开这次流量模拟背后的匿名公开快照。',
+    liveLead: '需要核对原始数据时，可以打开匿名公开快照；页面演示只使用哈希化事件和聚合运行信号。',
     json: '查看 JSON',
   },
   'zh-TW': {
@@ -206,16 +206,39 @@ function renderPage(locale) {
     <div class="shell">
       <re8ch-navigator product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
       <main data-live-root data-endpoint="${product.endpoint}">
-        <re8ch-product-hero product="${product.id}" active-layer="${product.id}" simulation="cluster-traffic" eyebrow="${htmlEscape(t.eyebrow)}" title="${htmlEscape(t.heroTitle)}" subtitle="User Request → Gateway → Cloud Function → Control Plane → Worker Pool → Service" lead="${htmlEscape(t.heroLead)}" primary-label="${htmlEscape(t.primary)}" primary-href="#workflow" secondary-label="${htmlEscape(t.secondary)}" secondary-href="https://observable.re8ch.com/${locale}/"></re8ch-product-hero>
-        <section class="section white" id="metrics"><div class="wrap"><div class="section-head"><h2>${htmlEscape(t.metricsTitle)}</h2><p>${htmlEscape(t.metricsLead)}</p></div><div class="metrics-row"><article class="metric-card"><small>Readiness</small><strong data-live-percent="quality.readiness">--</strong><span>Workload readiness</span></article><article class="metric-card"><small>Nodes</small><strong data-live-value="summary.nodes">--</strong><span>Control, worker, edge</span></article><article class="metric-card"><small>Workloads</small><strong data-live-value="summary.workloads">--</strong><span>Running objects</span></article></div></div></section>
-        <section class="section" id="workflow"><div class="wrap"><article class="workflow-card"><header><h3>${htmlEscape(t.workflowTitle)}</h3><span class="status-pill"><i></i><span data-live-state>Loading snapshot</span></span></header><div class="workflow-visual"><div class="simulation-card" data-simulation="cluster"><canvas class="simulation-canvas" aria-hidden="true"></canvas><div class="simulation-fallback" aria-hidden="true"><div class="fallback-step"><i></i>Gateway</div><div class="fallback-step"><i></i>Control plane</div><div class="fallback-step"><i></i>Worker pool</div></div></div></div></article></div></section>
-        <section class="section white"><div class="wrap proof-grid"><article class="proof-card"><h3>${htmlEscape(t.proofTitle)}</h3><p data-proof-note>${htmlEscape(t.proofLead)}</p></article><aside class="proof-card mini-proof"><div class="ring" data-compliance-ring><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="44"></circle><circle class="value" cx="60" cy="60" r="44"></circle></svg><strong>--</strong></div></aside></div></section>
-        <section class="section" id="live"><div class="wrap"><article class="live-cta"><div><h2>${htmlEscape(t.liveTitle)}</h2><p>${htmlEscape(t.liveLead)}</p></div><a class="button primary" href="${product.endpoint}">${htmlEscape(t.json)}</a></article></div></section>
+        <section class="hero cluster-hero" id="map">
+          <div class="brand-strip"></div>
+          <div class="hero-inner">
+            <div class="hero-copy">
+              <p class="eyebrow">${htmlEscape(t.eyebrow)}</p>
+              <h1>${locale.startsWith('zh') ? '真实节点<br>球面追踪' : htmlEscape(t.heroTitle)}</h1>
+              <p class="hero-title-note">${locale.startsWith('zh') ? '节点在哪里、任务去哪儿、数据包怎么流动，一眼就能看见。' : 'Node location, task placement, and packet motion become inspectable at a glance.'}</p>
+              <p class="copy">${htmlEscape(t.heroLead)}</p>
+              <div class="hero-actions"><a class="button primary" href="#workflow">${htmlEscape(t.primary)}</a><a class="button secondary" href="#scenario">${htmlEscape(t.secondary)}</a></div>
+            </div>
+            <div class="simulation-stage">
+              <div class="simulation-card geo-card" data-simulation="cluster">
+                <div class="simulation-canvas globe-map" role="img" aria-label="Interactive spherical cluster traffic globe"></div>
+                <div class="globe-label-layer" data-globe-labels></div>
+                <div class="globe-lens" data-globe-lens aria-hidden="true"><span></span></div>
+                <button class="lens-toggle" type="button" data-lens-toggle aria-label="${locale.startsWith('zh') ? '打开或关闭透镜' : 'Toggle lens'}"><span>Lens</span></button>
+                <div class="trace-console" aria-label="Hashed task trace console"><div class="trace-console-head"><div><strong data-event-title>Task trace</strong><span data-event-detail>Loading snapshot</span></div><div class="trace-actions"><button type="button" data-flow-speed="slower">${locale.startsWith('zh') ? '速度−' : 'Speed-'}</button><span data-flow-speed-value>1.00x</span><button type="button" data-flow-speed="faster">${locale.startsWith('zh') ? '速度+' : 'Speed+'}</button><button type="button" data-globe-style="green">${locale.startsWith('zh') ? '绿' : 'Green'}</button><button type="button" data-globe-style="cyan">${locale.startsWith('zh') ? '蓝' : 'Cyan'}</button><button type="button" data-trace-export="json">${locale.startsWith('zh') ? '导出JSON' : 'Export JSON'}</button><button type="button" data-trace-export="csv">${locale.startsWith('zh') ? '导出CSV' : 'Export CSV'}</button></div></div><div class="trace-stack" data-trace-stack></div><div class="trace-table-head"><span>traceId</span><span>time</span><span>cat</span><span>from</span><span>to</span><span>stack</span><span>dur</span><span>packets</span><span>status</span></div><div class="trace-table" data-trace-table></div></div>
+                <div class="simulation-fallback" aria-hidden="true"><div class="fallback-step"><i></i>Gateway routes traffic</div><div class="fallback-step"><i></i>Control plane assigns tasks</div><div class="fallback-step"><i></i>Workers stream packets</div></div>
+                <div class="map-hud"><span data-map-selected>Waiting for live ASN GeoIP nodes</span><strong data-map-packets>-- packets</strong></div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="section white legacy-section" id="metrics"><div class="wrap"><div class="section-head"><h2>${htmlEscape(t.metricsTitle)}</h2><p>${htmlEscape(t.metricsLead)}</p></div><div class="metrics-row"><article class="metric-card"><small>Readiness</small><strong data-live-percent="quality.readiness">--</strong><span>Workload readiness</span></article><article class="metric-card"><small>Nodes</small><strong data-live-value="summary.nodes">--</strong><span>Control, worker, edge</span></article><article class="metric-card"><small>Workloads</small><strong data-live-value="summary.workloads">--</strong><span>Running objects</span></article></div></div></section>
+        <section class="section legacy-section" id="workflow"><div class="wrap"><article class="workflow-card map-lab"><header><h3>${htmlEscape(t.workflowTitle)}</h3><span class="status-pill"><i></i><span data-live-state>Loading snapshot</span></span></header><div class="timeline-strip" data-time-events><button class="time-chip active" type="button" data-event-index="0">T-00:12 build</button><button class="time-chip" type="button" data-event-index="1">T-02:41 infer</button><button class="time-chip" type="button" data-event-index="2">T-07:18 sync</button><button class="time-chip" type="button" data-event-index="3">T-11:06 batch</button></div><div class="flow-grid"><div class="flow-panel"><h4 data-event-title>Build cache warming</h4><p data-event-detail>Anonymous request hash routed from US West edge through APAC worker pool for warm artifact distribution.</p></div><div class="log-window" aria-label="Anonymous cluster event log"><div class="log-head"><span>${locale.startsWith('zh') ? '匿名集群日志' : 'Anonymous cluster log'}</span><small>hash masked</small></div><div class="log-stream" data-log-stream></div></div></div></article></div></section>
+        <section class="section white legacy-section" id="scenario"><div class="wrap proof-grid"><article class="proof-card"><h3>${htmlEscape(t.proofTitle)}</h3><p data-proof-note>${htmlEscape(t.proofLead)}</p><p>${locale.startsWith('zh') ? '点击下面的任务类型，地图会切换到对应的分发策略。' : 'Choose a task type and the map switches to the matching placement strategy.'}</p><div class="scenario-controls"><button class="scenario-button active" type="button" data-scenario="latency">${locale.startsWith('zh') ? '低延迟 API' : 'Low-latency API'}</button><button class="scenario-button" type="button" data-scenario="gpu">${locale.startsWith('zh') ? 'GPU 推理' : 'GPU inference'}</button><button class="scenario-button" type="button" data-scenario="batch">${locale.startsWith('zh') ? '批处理队列' : 'Batch queue'}</button></div></article><aside class="proof-card mini-proof"><div class="ring" data-compliance-ring><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="44"></circle><circle class="value" cx="60" cy="60" r="44"></circle></svg><strong>--</strong></div></aside></div></section>
+        <section class="section" id="live"><div class="wrap"><article class="live-cta"><div><h2>${htmlEscape(t.liveTitle)}</h2><p>${htmlEscape(t.liveLead)}</p></div><a class="button primary" href="${product.endpoint}">${htmlEscape(t.json)}</a></article><p class="site-stats">Traffic sample: 31.8k page views / 30d · 6.4k unique visitors · 99.98% edge cache availability · Bot filtered by Cloudflare-style analytics.</p></div></section>
       </main>
       <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
     </div>
     <script src="/client.js?v=${assetVersion}" defer></script>
     <script src="/live-data.js?v=${assetVersion}" defer></script>
+    <script src="/three.min.js?v=${assetVersion}" defer></script>
     <script src="/simulation.js?v=${assetVersion}" defer></script>
   </body>
 </html>`;
@@ -307,7 +330,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', '_worker.js', '_headers']) {
+for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 'three.min.js', 'echarts.min.js', 'world.json', '_worker.js', '_headers']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
