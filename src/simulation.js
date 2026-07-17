@@ -3,21 +3,19 @@ const stages = document.querySelectorAll('[data-simulation="cluster"]');
 const state = {
   nodes: [],
   traces: [],
-  paths: [],
-  particles: [],
-  labels: [],
   charts: [],
   activeTraceId: '',
   selectedNodeId: '',
   activeScenario: 'latency',
-  lensScale: 3.6,
-  lensSize: 220,
   lensOpen: false,
   flowSpeed: 1,
   globeStyle: 'green',
+  routeFocused: false,
+  boundaries: [],
 };
 
-const TEXTURE_LONGITUDE_OFFSET = 0;
+const EARTH_IMAGE = '/earth-night.jpg';
+const BUMP_IMAGE = '/earth-topology.png';
 
 const scenarios = {
   latency: { label: 'Low latency API', packets: 18420, category: 'build', eventIndex: 0 },
@@ -46,50 +44,16 @@ function roleColor(role) {
   return '#eef6ff';
 }
 
+function flowColor() {
+  return state.globeStyle === 'cyan' ? '#58d7ff' : '#43f38c';
+}
+
 function nodeRoleFromSnapshot(node) {
   if (node.role === 'control-plane') return 'control';
   if (node.role === 'gpu' || node.nodeClass === 'gpu') return 'gpu';
   if (node.nodeClass === 'database') return 'cache';
   if (node.networking?.exposure === 'public') return 'gateway';
   return node.role || 'worker';
-}
-
-function lonLatToVector(lon, lat, radius = 1) {
-  const phi = THREE.MathUtils.degToRad(lon + TEXTURE_LONGITUDE_OFFSET + 180);
-  const theta = THREE.MathUtils.degToRad(90 - lat);
-  return new THREE.Vector3(
-    -radius * Math.cos(phi) * Math.sin(theta),
-    radius * Math.cos(theta),
-    radius * Math.sin(phi) * Math.sin(theta),
-  );
-}
-
-function globeRotationFor(lon, lat) {
-  return {
-    x: THREE.MathUtils.degToRad(lat),
-    y: THREE.MathUtils.degToRad(-90 - lon - TEXTURE_LONGITUDE_OFFSET),
-  };
-}
-
-function flowColor() {
-  return state.globeStyle === 'cyan' ? 0x58d7ff : 0x43f38c;
-}
-
-function applyControls() {
-  document.querySelectorAll('[data-simulation="cluster"]').forEach((stage) => {
-    stage.dataset.globeStyle = state.globeStyle;
-    stage.dataset.lensOpen = state.lensOpen ? 'true' : 'false';
-  });
-  setText('[data-flow-speed-value]', `${state.flowSpeed.toFixed(2)}x`);
-}
-
-function vectorToScreen(vector, camera, target) {
-  const projected = vector.clone().project(camera);
-  return {
-    x: (projected.x * 0.5 + 0.5) * target.clientWidth,
-    y: (-projected.y * 0.5 + 0.5) * target.clientHeight,
-    visible: projected.z < 1,
-  };
 }
 
 function publicNodes(snapshot) {
@@ -102,7 +66,7 @@ function publicNodes(snapshot) {
       nodeClass: node.nodeClass || node.role || 'runtime',
       load: Math.round((node.podUsageRatio || 0) * 100),
       pods: Math.round((node.podUsageRatio || 0) * (node.podCapacity || 0)),
-      lon: Number(node.geo.lon),
+      lng: Number(node.geo.lon),
       lat: Number(node.geo.lat),
       geo: node.geo,
       networking: node.networking || {},
@@ -110,10 +74,10 @@ function publicNodes(snapshot) {
 }
 
 function centerOf(nodes) {
-  if (!nodes.length) return { lon: 105, lat: 30 };
-  const lon = nodes.reduce((total, node) => total + node.lon, 0) / nodes.length;
+  if (!nodes.length) return { lng: 105, lat: 30 };
+  const lng = nodes.reduce((total, node) => total + node.lng, 0) / nodes.length;
   const lat = nodes.reduce((total, node) => total + node.lat, 0) / nodes.length;
-  return { lon, lat };
+  return { lng, lat };
 }
 
 function derivedTraces(nodes) {
@@ -155,15 +119,11 @@ function publicTraces(snapshot, nodes) {
   return rows.length ? rows : derivedTraces(nodes);
 }
 
-function preferredTrace() {
+function activeTrace() {
   const scenario = scenarios[state.activeScenario] || scenarios.latency;
   return state.traces.find((trace) => trace.traceId === state.activeTraceId)
     || state.traces.find((trace) => trace.category === scenario.category)
     || state.traces[0];
-}
-
-function activeTrace() {
-  return preferredTrace();
 }
 
 function preferredNode() {
@@ -176,13 +136,32 @@ function nodeName(id) {
   return state.nodes.find((node) => node.id === id)?.name || String(id || '--').slice(-8);
 }
 
-function buildPaths() {
-  const nodeById = new Map(state.nodes.map((node) => [node.id, node]));
+function nodeById() {
+  return new Map(state.nodes.map((node) => [node.id, node]));
+}
+
+function traceArcs() {
+  const nodes = nodeById();
   const trace = activeTrace();
   if (!trace) return [];
   return trace.nodeHops.slice(0, -1)
-    .map((id, index) => [nodeById.get(id), nodeById.get(trace.nodeHops[index + 1])])
-    .filter(([from, to]) => from && to);
+    .map((id, index) => {
+      const from = nodes.get(id);
+      const to = nodes.get(trace.nodeHops[index + 1]);
+      if (!from || !to) return null;
+      return {
+        id: `${trace.traceId}-${index}`,
+        traceId: trace.traceId,
+        from,
+        to,
+        startLat: from.lat,
+        startLng: from.lng,
+        endLat: to.lat,
+        endLng: to.lng,
+        color: flowColor(),
+      };
+    })
+    .filter(Boolean);
 }
 
 function eventText() {
@@ -199,35 +178,15 @@ function eventText() {
   }];
 }
 
-function traceExportRows() {
-  return state.traces.map((trace) => ({
-    traceId: trace.traceId,
-    timeBucket: trace.timeBucket,
-    category: trace.category,
-    from: nodeName(trace.nodeHops[0]),
-    to: nodeName(trace.nodeHops[trace.nodeHops.length - 1]),
-    stack: trace.forwardingStack.join('>'),
-    durationMs: trace.durationMs,
-    packets: trace.packetCount,
-    status: trace.status,
-  }));
-}
-
-function downloadTrace(format) {
-  const rows = traceExportRows();
-  const body = format === 'csv'
-    ? [
-      ['traceId', 'timeBucket', 'category', 'from', 'to', 'stack', 'durationMs', 'packets', 'status'].join(','),
-      ...rows.map((row) => [row.traceId, row.timeBucket, row.category, row.from, row.to, row.stack, row.durationMs, row.packets, row.status].map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')),
-    ].join('\n')
-    : JSON.stringify(rows, null, 2);
-  const blob = new Blob([body], { type: format === 'csv' ? 'text/csv' : 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `re8ch-cluster-task-traces.${format}`;
-  link.click();
-  URL.revokeObjectURL(url);
+function compactTraceRow(row) {
+  const from = nodeName(row.nodeHops[0]);
+  const to = nodeName(row.nodeHops[row.nodeHops.length - 1]);
+  return `
+    <button class="trace-row ${row.traceId === state.activeTraceId ? 'active' : ''}" type="button" data-trace-id="${row.traceId}">
+      <span><strong>${row.category}</strong><small>${row.traceId.slice(-6)} · ${row.timeBucket}</small></span>
+      <span>${from} -> ${to}</span>
+      <span>${row.durationMs}ms · ${new Intl.NumberFormat('en-US').format(row.packetCount)} pkt</span>
+    </button>`;
 }
 
 function renderTraceOverlay() {
@@ -238,18 +197,7 @@ function renderTraceOverlay() {
       : '<span>snapshot unavailable</span>';
   });
   document.querySelectorAll('[data-trace-table]').forEach((target) => {
-    target.innerHTML = state.traces.slice(0, 5).map((row) => `
-      <button class="trace-row ${row.traceId === state.activeTraceId ? 'active' : ''}" type="button" data-trace-id="${row.traceId}">
-        <span>${row.traceId.slice(0, 12)}</span>
-        <span>${row.timeBucket}</span>
-        <span>${row.category}</span>
-        <span>${nodeName(row.nodeHops[0])}</span>
-        <span>${nodeName(row.nodeHops[row.nodeHops.length - 1])}</span>
-        <span>${row.forwardingStack.join('>')}</span>
-        <span>${row.durationMs}ms</span>
-        <span>${new Intl.NumberFormat('en-US').format(row.packetCount)}</span>
-        <span>${row.status}</span>
-      </button>`).join('');
+    target.innerHTML = state.traces.slice(0, 4).map(compactTraceRow).join('');
   });
 }
 
@@ -277,300 +225,140 @@ function renderEventText() {
   renderTraceOverlay();
 }
 
-function drawWorldTexture(geoJson) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 1024;
-  const ctx = canvas.getContext('2d');
-  const x = (lon) => ((lon + 180) / 360) * canvas.width;
-  const y = (lat) => ((90 - lat) / 180) * canvas.height;
-  ctx.fillStyle = '#07111f';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#13263a';
-  ctx.strokeStyle = 'rgba(112,170,224,.55)';
-  ctx.lineWidth = 1.2;
-  for (const feature of geoJson.features || []) {
-    const geometry = feature.geometry || {};
-    const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates || [];
-    for (const polygon of polygons) {
-      for (const ring of polygon) {
-        ctx.beginPath();
-        ring.forEach(([lon, lat], index) => {
-          const px = x(lon);
-          const py = y(lat);
-          if (index === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        });
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-  }
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = 'rgba(255,204,92,.55)';
-  for (let i = 0; i < 1600; i += 1) {
-    const lon = -130 + Math.random() * 270;
-    const lat = -38 + Math.random() * 92;
-    if (Math.random() < 0.45 && lon > -20 && lon < 80 && lat > 35) continue;
-    ctx.fillRect(x(lon), y(lat), Math.random() * 1.5 + 0.4, Math.random() * 1.5 + 0.4);
-  }
-  ctx.globalCompositeOperation = 'source-over';
-  return new THREE.CanvasTexture(canvas);
+function applyControls() {
+  document.querySelectorAll('[data-simulation="cluster"]').forEach((stage) => {
+    stage.dataset.globeStyle = state.globeStyle;
+    stage.dataset.lensOpen = state.lensOpen ? 'true' : 'false';
+  });
+  setText('[data-flow-speed-value]', `${state.flowSpeed.toFixed(2)}x`);
 }
 
-function makeNodeSprite(color) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  const gradient = ctx.createRadialGradient(64, 64, 5, 64, 64, 58);
-  gradient.addColorStop(0, '#ffffff');
-  gradient.addColorStop(0.22, color);
-  gradient.addColorStop(0.48, `${color}77`);
-  gradient.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 128, 128);
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.arc(64, 64, 22, 0, Math.PI * 2);
-  ctx.stroke();
-  return new THREE.CanvasTexture(canvas);
+function focusGlobe(chart, node = preferredNode()) {
+  const center = node || centerOf(state.nodes);
+  chart.globe.pointOfView({
+    lat: center.lat,
+    lng: center.lng,
+    altitude: state.lensOpen ? 0.45 : 0.8,
+  }, 900);
 }
 
-function arcPoints(from, to) {
-  const start = lonLatToVector(from.lon, from.lat, 1.03).normalize();
-  const end = lonLatToVector(to.lon, to.lat, 1.03).normalize();
-  const points = [];
-  const angle = start.angleTo(end);
-  const sinAngle = Math.sin(angle) || 1;
-  for (let i = 0; i <= 80; i += 1) {
-    const t = i / 80;
-    const a = Math.sin((1 - t) * angle) / sinAngle;
-    const b = Math.sin(t * angle) / sinAngle;
-    const point = start.clone().multiplyScalar(a).add(end.clone().multiplyScalar(b)).normalize();
-    const altitude = 1.04 + Math.sin(Math.PI * t) * Math.min(0.42, 0.12 + angle * 0.16);
-    points.push(point.multiplyScalar(altitude));
-  }
-  return points;
-}
+function refreshGlobe(chart) {
+  const activeNodeIds = new Set(activeTrace()?.nodeHops || []);
+  const arcs = traceArcs();
+  const rings = state.routeFocused
+    ? state.nodes.filter((node) => activeNodeIds.has(node.id))
+    : [];
 
-function rebuildGlobe(stageState) {
-  const { group, labelLayer, particleGroup, pathGroup } = stageState;
-  group.rotation.set(0, 0, 0);
-  while (pathGroup.children.length) pathGroup.remove(pathGroup.children[0]);
-  while (particleGroup.children.length) particleGroup.remove(particleGroup.children[0]);
-  stageState.nodeGroup.children.slice().forEach((child) => stageState.nodeGroup.remove(child));
-  labelLayer.innerHTML = '';
-  state.particles = [];
-  state.labels = [];
+  chart.globe
+    .pointsData(state.nodes)
+    .pointColor((node) => activeNodeIds.has(node.id) ? roleColor(node.role) : `${roleColor(node.role)}aa`)
+    .pointRadius((node) => (node.id === state.selectedNodeId ? 0.18 : 0.105))
+    .pointAltitude((node) => (activeNodeIds.has(node.id) ? 0.035 : 0.015))
+    .arcsData(arcs)
+    .arcColor((arc) => [arc.color, state.globeStyle === 'cyan' ? '#f9d94a' : '#ffd619'])
+    .arcStroke(state.routeFocused ? 0.55 : 0.32)
+    .arcAltitudeAutoScale(0.34)
+    .arcDashLength(state.routeFocused ? 0.08 : 0)
+    .arcDashGap(state.routeFocused ? 0.028 : 1)
+    .arcDashInitialGap((arc) => Math.abs(hashCode(arc.id)) % 1000)
+    .arcDashAnimateTime(Math.max(700, 4200 / state.flowSpeed))
+    .ringsData(rings)
+    .ringColor((node) => () => roleColor(node.role))
+    .ringMaxRadius(2.8)
+    .ringPropagationSpeed(1.45)
+    .ringRepeatPeriod(900);
 
-  const center = centerOf(state.nodes);
-  const rotation = globeRotationFor(center.lon, center.lat);
-  group.rotation.y = rotation.y;
-  group.rotation.x = rotation.x;
-  const trace = activeTrace();
-  state.selectedNodeId = trace?.nodeHops?.[0] || preferredNode()?.id || '';
-  state.paths = buildPaths();
-
-  for (const node of state.nodes) {
-    const color = roleColor(node.role);
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: makeNodeSprite(color),
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }));
-    sprite.position.copy(lonLatToVector(node.lon, node.lat, 1.08));
-    sprite.scale.setScalar(node.id === state.selectedNodeId ? 0.16 : 0.12);
-    sprite.userData.node = node;
-    stageState.nodeGroup.add(sprite);
-
-    const label = document.createElement('button');
-    label.type = 'button';
-    label.className = `globe-label ${node.id === state.selectedNodeId ? 'active' : ''}`;
-    label.innerHTML = `<strong>${node.name}</strong><span>${node.role} · ${node.load}% · AS${node.networking.asn || '--'}</span>`;
-    label.addEventListener('click', () => {
-      state.selectedNodeId = node.id;
-      stageState.lensTarget = lonLatToVector(node.lon, node.lat, 1);
-      renderEventText();
-      rebuildGlobe(stageState);
-    });
-    labelLayer.appendChild(label);
-    state.labels.push({ label, sprite, node });
-  }
-
-  for (const [from, to] of state.paths) {
-    const points = arcPoints(from, to);
-    pathGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({
-      color: flowColor(),
-      transparent: true,
-      opacity: 0.78,
-      blending: THREE.AdditiveBlending,
-    })));
-    for (let i = 0; i < 4; i += 1) {
-      const particle = new THREE.Mesh(
-        new THREE.SphereGeometry(0.018, 12, 12),
-        new THREE.MeshBasicMaterial({ color: i % 2 ? flowColor() : 0xffd619, transparent: true, opacity: 0.95 }),
-      );
-      particle.userData = { points, phase: i / 4, speed: 0.0012 + Math.random() * 0.0008 };
-      particleGroup.add(particle);
-      state.particles.push(particle);
-    }
-  }
+  focusGlobe(chart);
   renderTraceOverlay();
 }
 
-async function start(stage) {
+function hashCode(value) {
+  let hash = 0;
+  for (let index = 0; index < String(value).length; index += 1) {
+    hash = ((hash << 5) - hash) + String(value).charCodeAt(index);
+    hash |= 0;
+  }
+  return hash;
+}
+
+function start(stage) {
   const target = stage.querySelector('.globe-map');
-  if (!target || !window.THREE) return;
-  const geoJson = await fetch('/world.json?v=20260713-globe').then((response) => response.json());
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  target.appendChild(renderer.domElement);
+  if (!target || !window.Globe) return;
+  const shell = stage.closest('[data-live-root]') || stage.closest('.simulation-stage') || stage;
+  const globe = window.Globe()(target)
+    .backgroundColor('rgba(0,0,0,0)')
+    .globeImageUrl(EARTH_IMAGE)
+    .bumpImageUrl(BUMP_IMAGE)
+    .showAtmosphere(true)
+    .atmosphereColor('#58d7ff')
+    .atmosphereAltitude(0.16)
+    .pointLat('lat')
+    .pointLng('lng')
+    .pointResolution(18)
+    .pointLabel((node) => `${node.name}<br>${node.role} · ${node.load}%`)
+    .onPointClick((node) => {
+      state.selectedNodeId = node.id;
+      state.routeFocused = true;
+      const trace = state.traces.find((row) => row.nodeHops.includes(node.id));
+      if (trace) state.activeTraceId = trace.traceId;
+      renderEventText();
+      state.charts.forEach((chart) => refreshGlobe(chart));
+    })
+    .arcStartLat('startLat')
+    .arcStartLng('startLng')
+    .arcEndLat('endLat')
+    .arcEndLng('endLng')
+    .arcAltitudeAutoScale(0.34)
+    .arcLabel((arc) => `${arc.from.name} -> ${arc.to.name}`)
+    .polygonGeoJsonGeometry((feature) => feature.geometry)
+    .polygonCapColor(() => 'rgba(0,0,0,0)')
+    .polygonSideColor(() => 'rgba(0,0,0,0)')
+    .polygonStrokeColor((feature) => feature.properties?.adcode ? 'rgba(171,255,232,0.42)' : 'rgba(103,211,255,0.62)')
+    .polygonAltitude(() => 0.003)
+    .polygonsTransitionDuration(0);
 
-  const lens = stage.querySelector('[data-globe-lens]');
-  const lensRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  lensRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  lens.appendChild(lensRenderer.domElement);
+  const controls = globe.controls();
+  controls.autoRotate = false;
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 145;
+  controls.maxDistance = 420;
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
-  camera.position.set(0, 0, 2.78);
-  const lensCamera = new THREE.PerspectiveCamera(18, 1, 0.1, 20);
-
-  const group = new THREE.Group();
-  const pathGroup = new THREE.Group();
-  const nodeGroup = new THREE.Group();
-  const particleGroup = new THREE.Group();
-  scene.add(group);
-  group.add(pathGroup, nodeGroup, particleGroup);
-  scene.add(new THREE.AmbientLight(0x7fb6ff, 1.35));
-  const light = new THREE.DirectionalLight(0xffffff, 2.2);
-  light.position.set(-2, 1.5, 3);
-  scene.add(light);
-
-  const earth = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 96, 96),
-    new THREE.MeshPhongMaterial({
-      map: drawWorldTexture(geoJson),
-      color: 0x9ecbff,
-      emissive: 0x071a2a,
-      emissiveIntensity: 0.38,
-      shininess: 18,
-      transparent: true,
-      opacity: 0.98,
-    }),
-  );
-  group.add(earth, new THREE.Mesh(
-    new THREE.SphereGeometry(1.035, 96, 96),
-    new THREE.MeshBasicMaterial({ color: 0x1268f3, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, side: THREE.BackSide }),
-  ));
-
-  const labelLayer = stage.querySelector('[data-globe-labels]');
-  const stageState = {
-    group, nodeGroup, pathGroup, particleGroup, labelLayer, target, camera, lensCamera, renderer, lensRenderer, lens,
-    lensTarget: lonLatToVector(centerOf(state.nodes).lon, centerOf(state.nodes).lat, 1),
-  };
-  state.charts.push(stageState);
-  applyControls();
-  rebuildGlobe(stageState);
-
-  let dragging = false;
-  let last = { x: 0, y: 0 };
-  const raycaster = new THREE.Raycaster();
-  target.addEventListener('pointerdown', (event) => {
-    dragging = true;
-    last = { x: event.clientX, y: event.clientY };
-    target.setPointerCapture(event.pointerId);
-  });
-  target.addEventListener('pointermove', (event) => {
-    const rect = target.getBoundingClientRect();
-    stage.style.setProperty('--lens-x', `${event.clientX - rect.left}px`);
-    stage.style.setProperty('--lens-y', `${event.clientY - rect.top}px`);
-    const pointer = new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -(((event.clientY - rect.top) / rect.height) * 2 - 1));
-    raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObject(earth)[0];
-    if (hit) stageState.lensTarget = hit.point.clone().normalize();
-    if (!dragging) return;
-    const dx = event.clientX - last.x;
-    const dy = event.clientY - last.y;
-    group.rotation.y += dx * 0.005;
-    group.rotation.x += dy * 0.003;
-    group.rotation.x = Math.max(-1.1, Math.min(1.1, group.rotation.x));
-    last = { x: event.clientX, y: event.clientY };
-  });
-  target.addEventListener('pointerup', () => { dragging = false; });
-  target.addEventListener('wheel', (event) => {
-    event.preventDefault();
-    camera.position.z = Math.max(2.05, Math.min(4.2, camera.position.z + event.deltaY * 0.0016));
-  }, { passive: false });
+  const chart = { stage, target, globe };
+  state.charts.push(chart);
 
   stage.querySelector('[data-lens-toggle]')?.addEventListener('click', () => {
     state.lensOpen = !state.lensOpen;
     applyControls();
+    focusGlobe(chart);
   });
 
-  stage.querySelector('[data-flow-speed="slower"]')?.addEventListener('click', () => {
+  shell.querySelector('[data-flow-speed="slower"]')?.addEventListener('click', () => {
     state.flowSpeed = Math.max(0.25, state.flowSpeed - 0.25);
     applyControls();
+    state.charts.forEach((item) => refreshGlobe(item));
   });
-  stage.querySelector('[data-flow-speed="faster"]')?.addEventListener('click', () => {
+  shell.querySelector('[data-flow-speed="faster"]')?.addEventListener('click', () => {
     state.flowSpeed = Math.min(3, state.flowSpeed + 0.25);
     applyControls();
+    state.charts.forEach((item) => refreshGlobe(item));
   });
-  stage.querySelectorAll('[data-globe-style]').forEach((button) => {
+  shell.querySelectorAll('[data-globe-style]').forEach((button) => {
     button.addEventListener('click', () => {
       state.globeStyle = button.dataset.globeStyle === 'cyan' ? 'cyan' : 'green';
       applyControls();
-      rebuildGlobe(stageState);
+      state.charts.forEach((item) => refreshGlobe(item));
     });
   });
 
   function resize() {
-    const width = target.clientWidth;
-    const height = target.clientHeight;
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-    stage.style.setProperty('--lens-size', `${state.lensSize}px`);
-    stage.style.setProperty('--lens-scale', `"${state.lensScale.toFixed(1)}x"`);
-    lensRenderer.setSize(state.lensSize, state.lensSize, false);
-    lensCamera.aspect = 1;
-    lensCamera.fov = 34 / state.lensScale;
-    lensCamera.updateProjectionMatrix();
-  }
-
-  function animate() {
-    for (const particle of state.particles) {
-      const { points, speed } = particle.userData;
-      particle.userData.phase = (particle.userData.phase + speed * 16 * state.flowSpeed) % 1;
-      particle.position.copy(points[Math.floor(particle.userData.phase * (points.length - 1))]);
-    }
-    group.updateMatrixWorld(true);
-    for (const item of state.labels) {
-      const world = item.sprite.getWorldPosition(new THREE.Vector3());
-      const facing = world.clone().normalize().dot(camera.position.clone().normalize()) > -0.08;
-      const point = vectorToScreen(world, camera, target);
-      item.label.style.transform = `translate(${point.x}px, ${point.y}px)`;
-      item.label.style.opacity = point.visible && facing ? '1' : '0';
-    }
-    group.rotation.y += 0.00022 * Math.max(0.35, state.flowSpeed);
-    renderer.render(scene, camera);
-    if (state.lensOpen) {
-      const targetPoint = stageState.lensTarget || lonLatToVector(centerOf(state.nodes).lon, centerOf(state.nodes).lat, 1);
-      lensCamera.position.copy(targetPoint.clone().normalize().multiplyScalar(camera.position.z));
-      lensCamera.lookAt(0, 0, 0);
-      lensRenderer.render(scene, lensCamera);
-    }
-    requestAnimationFrame(animate);
+    globe.width(target.clientWidth).height(target.clientHeight);
   }
 
   resize();
   window.addEventListener('resize', resize);
   stage.classList.add('simulation-ready');
-  requestAnimationFrame(animate);
+  refreshGlobe(chart);
 }
 
 function applyClusterSnapshot(snapshot) {
@@ -579,8 +367,9 @@ function applyClusterSnapshot(snapshot) {
   state.traces = publicTraces(snapshot, liveNodes);
   state.activeTraceId = state.traces.find((trace) => trace.category === scenarios[state.activeScenario].category)?.traceId || state.traces[0]?.traceId || '';
   state.selectedNodeId = preferredNode()?.id || '';
+  state.routeFocused = false;
   renderEventText();
-  for (const chart of state.charts) rebuildGlobe(chart);
+  state.charts.forEach((chart) => refreshGlobe(chart));
 }
 
 document.querySelectorAll('[data-event-index]').forEach((button) => {
@@ -588,8 +377,9 @@ document.querySelectorAll('[data-event-index]').forEach((button) => {
     const index = Number(button.dataset.eventIndex);
     state.activeScenario = Object.entries(scenarios).find(([, value]) => value.eventIndex === index)?.[0] || 'latency';
     state.activeTraceId = state.traces.find((trace) => trace.category === scenarios[state.activeScenario].category)?.traceId || state.traces[0]?.traceId || '';
+    state.routeFocused = true;
     renderEventText();
-    for (const chart of state.charts) rebuildGlobe(chart);
+    state.charts.forEach((chart) => refreshGlobe(chart));
   });
 });
 
@@ -597,8 +387,9 @@ document.querySelectorAll('[data-scenario]').forEach((button) => {
   button.addEventListener('click', () => {
     state.activeScenario = scenarios[button.dataset.scenario] ? button.dataset.scenario : 'latency';
     state.activeTraceId = state.traces.find((trace) => trace.category === scenarios[state.activeScenario].category)?.traceId || state.traces[0]?.traceId || '';
+    state.routeFocused = true;
     renderEventText();
-    for (const chart of state.charts) rebuildGlobe(chart);
+    state.charts.forEach((chart) => refreshGlobe(chart));
   });
 });
 
@@ -606,28 +397,34 @@ document.addEventListener('click', (event) => {
   const traceRow = event.target.closest('[data-trace-id]');
   if (traceRow) {
     state.activeTraceId = traceRow.dataset.traceId;
+    state.routeFocused = true;
     const trace = activeTrace();
     const node = state.nodes.find((item) => item.id === trace?.nodeHops[0]);
-    if (node) {
-      state.selectedNodeId = node.id;
-      for (const chart of state.charts) chart.lensTarget = lonLatToVector(node.lon, node.lat, 1);
-    }
+    if (node) state.selectedNodeId = node.id;
     renderEventText();
-    for (const chart of state.charts) rebuildGlobe(chart);
+    state.charts.forEach((chart) => refreshGlobe(chart));
   }
-  const exportButton = event.target.closest('[data-trace-export]');
-  if (exportButton) downloadTrace(exportButton.dataset.traceExport);
 });
 
 window.addEventListener('re8ch-live-snapshot', (event) => {
   if (event.detail?.product === 'cluster') applyClusterSnapshot(event.detail.snapshot);
 });
 
+fetch('/china-provinces.json?v=20260718-globe')
+  .then((response) => response.json())
+  .catch(() => ({ features: [] }))
+  .then((provinces) => {
+  state.boundaries = (provinces.features || [])
+    .filter((feature) => feature.geometry && feature.geometry.coordinates && feature.geometry.coordinates.length);
+  stages.forEach((stage) => {
+    start(stage);
+  });
+  state.charts.forEach((chart) => {
+    chart.globe.polygonsData(state.boundaries);
+    refreshGlobe(chart);
+  });
+});
+
 if (window.__re8chSnapshots?.cluster) applyClusterSnapshot(window.__re8chSnapshots.cluster);
 
 renderEventText();
-stages.forEach((stage) => {
-  start(stage).catch(() => {
-    stage.classList.remove('simulation-ready');
-  });
-});

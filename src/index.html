@@ -47,17 +47,22 @@
               <h1>真实节点<br>球面追踪</h1>
               <p class="hero-title-note">节点在哪里、任务去哪儿、数据包怎么流动，一眼就能看见。</p>
               <p class="copy">用公开匿名快照展示 GeoIP 节点、任务 hops、数据包流向和集群响应。</p>
-              <div class="hero-actions">
-                <a class="button primary" href="#workflow">进入地图演示</a>
-                <a class="button secondary" href="#scenario">模拟任务到来</a>
-              </div>
             </div>
             <div class="simulation-stage">
               <div class="simulation-card geo-card" data-simulation="cluster">
                 <div class="simulation-canvas globe-map" role="img" aria-label="Interactive spherical cluster traffic globe"></div>
-                <div class="globe-label-layer" data-globe-labels></div>
-                <div class="globe-lens" data-globe-lens aria-hidden="true"><span></span></div>
                 <button class="lens-toggle" type="button" data-lens-toggle aria-label="打开或关闭透镜"><span>Lens</span></button>
+                <div class="simulation-fallback" aria-hidden="true">
+                  <div class="fallback-step"><i></i>Gateway routes traffic</div>
+                  <div class="fallback-step"><i></i>Control plane assigns tasks</div>
+                  <div class="fallback-step"><i></i>Workers stream packets</div>
+                </div>
+              </div>
+              <aside class="telemetry-panel" aria-label="Cluster telemetry">
+                <div class="map-hud">
+                  <span data-map-selected>APAC edge selected</span>
+                  <strong data-map-packets>-- packets</strong>
+                </div>
                 <div class="trace-console" aria-label="Hashed task trace console">
                   <div class="trace-console-head">
                     <div><strong data-event-title>Task trace</strong><span data-event-detail>Loading snapshot</span></div>
@@ -67,24 +72,12 @@
                       <button type="button" data-flow-speed="faster">速度+</button>
                       <button type="button" data-globe-style="green">绿</button>
                       <button type="button" data-globe-style="cyan">蓝</button>
-                      <button type="button" data-trace-export="json">导出JSON</button>
-                      <button type="button" data-trace-export="csv">导出CSV</button>
                     </div>
                   </div>
                   <div class="trace-stack" data-trace-stack></div>
-                  <div class="trace-table-head"><span>traceId</span><span>time</span><span>cat</span><span>from</span><span>to</span><span>stack</span><span>dur</span><span>packets</span><span>status</span></div>
                   <div class="trace-table" data-trace-table></div>
                 </div>
-                <div class="simulation-fallback" aria-hidden="true">
-                  <div class="fallback-step"><i></i>Gateway routes traffic</div>
-                  <div class="fallback-step"><i></i>Control plane assigns tasks</div>
-                  <div class="fallback-step"><i></i>Workers stream packets</div>
-                </div>
-                <div class="map-hud">
-                  <span data-map-selected>APAC edge selected</span>
-                  <strong data-map-packets>-- packets</strong>
-                </div>
-              </div>
+              </aside>
             </div>
           </div>
         </section>
@@ -169,7 +162,7 @@
     </div>
     <script src="/client.js" defer></script>
     <script src="/live-data.js" defer></script>
-    <script src="/three.min.js" defer></script>
+    <script src="/globe.gl.min.js" defer></script>
     <script src="/simulation.js" defer></script>
   </body>
 </html>
