@@ -61,6 +61,19 @@ https://zh-brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon.svg
   `ap-chengdu`, with EdgeOne expected at `https://cn.cluster.re8ch.com`.
 - Run `npm run verify:i18n` after build to verify generated SEO coverage.
 
+## Globe
+
+The hero globe renders a precomputed land dot grid (`src/land-dots.json`, flat
+`[lat, lng, ...]`) with the node, ring and arc layers of `globe.gl`. To
+regenerate the grid from any countries GeoJSON:
+
+```bash
+python3 scripts/generate-land-dots.py countries.geojson 36000 src/land-dots.json
+```
+
+When the public snapshot has no geolocated nodes, the page shows a small set of
+illustrative nodes and labels them as such in the globe HUD.
+
 ## Product Resource Isolation
 
 `infra/product-resources.yaml` records Cluster's independent Pigsty database,

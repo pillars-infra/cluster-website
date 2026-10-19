@@ -1,51 +1,116 @@
 const stages = document.querySelectorAll('[data-simulation="cluster"]');
+const root = document.querySelector('[data-live-root]');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function readCopy() {
+  try {
+    return JSON.parse(root?.dataset.copy || '{}');
+  } catch (error) {
+    return {};
+  }
+}
+
+const copy = readCopy();
 
 const state = {
   nodes: [],
   traces: [],
   charts: [],
+  land: [],
   activeTraceId: '',
   selectedNodeId: '',
   activeScenario: 'latency',
-  lensOpen: false,
-  flowSpeed: 1,
-  globeStyle: 'green',
-  routeFocused: false,
-  boundaries: [],
+  region: 'all',
+  preview: true,
 };
-
-const EARTH_IMAGE = '/earth-night.jpg';
-const BUMP_IMAGE = '/earth-topology.png';
 
 const scenarios = {
-  latency: { label: 'Low latency API', packets: 18420, category: 'build', eventIndex: 0 },
-  gpu: { label: 'GPU inference', packets: 7320, category: 'infer', eventIndex: 1 },
-  batch: { label: 'Batch queue', packets: 28100, category: 'batch', eventIndex: 3 },
+  latency: { label: 'Low latency API', packets: 18420, category: 'build' },
+  gpu: { label: 'GPU inference', packets: 7320, category: 'infer' },
+  batch: { label: 'Batch queue', packets: 28100, category: 'batch' },
 };
+
+const regions = {
+  all: { pov: null },
+  apac: { pov: { lat: 18, lng: 118 } },
+  emea: { pov: { lat: 38, lng: 14 } },
+  americas: { pov: { lat: 22, lng: -84 } },
+};
+
+// Shown only when the public snapshot has no geolocated nodes; the HUD labels them as illustrative.
+const PREVIEW_NODES = [
+  ['hkg', 'Hong Kong', 22.3, 114.2, 'gateway'],
+  ['ctu', 'Chengdu', 30.6, 104.1, 'control'],
+  ['sha', 'Shanghai', 31.2, 121.5, 'worker'],
+  ['nrt', 'Tokyo', 35.7, 139.7, 'gateway'],
+  ['sin', 'Singapore', 1.35, 103.8, 'worker'],
+  ['bom', 'Mumbai', 19.1, 72.9, 'cache'],
+  ['syd', 'Sydney', -33.9, 151.2, 'gateway'],
+  ['fra', 'Frankfurt', 50.1, 8.7, 'control'],
+  ['lhr', 'London', 51.5, -0.1, 'gateway'],
+  ['jnb', 'Johannesburg', -26.2, 28.0, 'worker'],
+  ['iad', 'Ashburn', 39.0, -77.5, 'gpu'],
+  ['sjc', 'San Jose', 37.3, -121.9, 'gateway'],
+  ['gru', 'São Paulo', -23.5, -46.6, 'worker'],
+].map(([id, city, lat, lng, role]) => ({
+  id: `preview-${id}`,
+  name: `${city} ${role}`,
+  city,
+  role,
+  lat,
+  lng,
+  load: 0,
+}));
+
+const PREVIEW_TRACES = [
+  ['build', ['preview-sjc', 'preview-ctu', 'preview-sin', 'preview-hkg'], 'tr_pv_a91c3e'],
+  ['infer', ['preview-lhr', 'preview-fra', 'preview-iad'], 'tr_pv_4be07d'],
+  ['sync', ['preview-sha', 'preview-fra', 'preview-gru'], 'tr_pv_c2f815'],
+  ['batch', ['preview-syd', 'preview-ctu', 'preview-bom', 'preview-jnb'], 'tr_pv_7d3a62'],
+].map(([category, nodeHops, traceId], index) => ({
+  traceId,
+  timeBucket: `T-${String(index * 3).padStart(2, '0')}:${String((12 + index * 17) % 60).padStart(2, '0')}`,
+  category,
+  status: 'illustrative',
+  forwardingStack: ['ingress', 'gateway', 'control-plane', 'worker', 'egress'],
+  nodeHops,
+  packetCount: 8400 + index * 2700,
+  durationMs: 42 + index * 18,
+}));
 
 function setText(selector, value) {
   document.querySelectorAll(selector).forEach((node) => { node.textContent = value; });
 }
 
-function roleColor(role) {
-  if (state.globeStyle === 'cyan') {
-    if (role === 'control') return '#61d8ff';
-    if (role === 'gateway') return '#f9d94a';
-    if (role === 'gpu') return '#b3a0ff';
-    if (role === 'worker') return '#7df5ff';
-    if (role === 'cache') return '#a4fff0';
-    return '#eef6ff';
-  }
-  if (role === 'control') return '#1aa8ff';
-  if (role === 'gateway') return '#ffd619';
-  if (role === 'gpu') return '#8f6bff';
-  if (role === 'worker') return '#43f38c';
-  if (role === 'cache') return '#7df5c4';
-  return '#eef6ff';
+function isDark() {
+  return document.documentElement.dataset.theme === 'dark';
 }
 
-function flowColor() {
-  return state.globeStyle === 'cyan' ? '#58d7ff' : '#43f38c';
+function palette() {
+  return isDark()
+    ? { sphere: '#0d1a2b', land: 'rgba(148, 178, 214, 0.55)', atmosphere: '#3d7bd9', arc: '#43f38c', arcTail: '#ffd619' }
+    : { sphere: '#ffffff', land: 'rgba(51, 65, 85, 0.34)', atmosphere: '#b6d2f5', arc: '#00a650', arcTail: '#0a7fbe' };
+}
+
+function roleColor(role) {
+  const dark = isDark();
+  if (role === 'control') return dark ? '#4fb8ff' : '#0a7fbe';
+  if (role === 'gateway') return dark ? '#ffd619' : '#d99a00';
+  if (role === 'gpu') return dark ? '#a58bff' : '#7b4dff';
+  if (role === 'cache') return dark ? '#7df5c4' : '#0f9f8f';
+  return dark ? '#43f38c' : '#00a650';
+}
+
+function layerRole(role) {
+  if (role === 'control') return 'control';
+  if (role === 'gateway') return 'gateway';
+  return 'worker';
+}
+
+function regionOf(node) {
+  if (node.lng > 60 || node.lng < -168) return 'apac';
+  if (node.lng > -25) return 'emea';
+  return 'americas';
 }
 
 function nodeRoleFromSnapshot(node) {
@@ -58,26 +123,16 @@ function nodeRoleFromSnapshot(node) {
 
 function publicNodes(snapshot) {
   return (snapshot?.anonymousNodes || [])
-    .filter((node) => node.geo && Number.isFinite(node.geo.lon) && Number.isFinite(node.geo.lat))
+    .filter((node) => node.geo && Number.isFinite(Number(node.geo.lon)) && Number.isFinite(Number(node.geo.lat)))
     .map((node) => ({
       id: node.id,
       name: `${node.geo.label} ${node.nodeClass || node.role || 'node'}`,
+      city: node.geo.label || '--',
       role: nodeRoleFromSnapshot(node),
-      nodeClass: node.nodeClass || node.role || 'runtime',
       load: Math.round((node.podUsageRatio || 0) * 100),
-      pods: Math.round((node.podUsageRatio || 0) * (node.podCapacity || 0)),
       lng: Number(node.geo.lon),
       lat: Number(node.geo.lat),
-      geo: node.geo,
-      networking: node.networking || {},
     }));
-}
-
-function centerOf(nodes) {
-  if (!nodes.length) return { lng: 105, lat: 30 };
-  const lng = nodes.reduce((total, node) => total + node.lng, 0) / nodes.length;
-  const lat = nodes.reduce((total, node) => total + node.lat, 0) / nodes.length;
-  return { lng, lat };
 }
 
 function derivedTraces(nodes) {
@@ -93,10 +148,8 @@ function derivedTraces(nodes) {
       status: index === 3 ? 'streaming' : 'complete',
       forwardingStack: ['ingress', 'gateway', 'control-plane', 'worker', 'egress'],
       nodeHops: [from.id, hub.id, to.id].filter((id, hopIndex, hops) => id && hops.indexOf(id) === hopIndex),
-      workloadRole: category === 'infer' ? 'worker' : 'runtime',
       packetCount: 8400 + index * 2700,
       durationMs: 42 + index * 18,
-      derived: true,
     };
   }).filter((trace) => trace.nodeHops.length >= 2);
 }
@@ -111,7 +164,6 @@ function publicTraces(snapshot, nodes) {
       status: trace.status || 'observed',
       forwardingStack: Array.isArray(trace.forwardingStack) ? trace.forwardingStack : [],
       nodeHops: (trace.nodeHops || []).filter((id) => nodeIds.has(id)).slice(0, 8),
-      workloadRole: trace.workloadRole || 'runtime',
       packetCount: Number(trace.packetCount) || 0,
       durationMs: Number(trace.durationMs) || 0,
     }))
@@ -126,150 +178,32 @@ function activeTrace() {
     || state.traces[0];
 }
 
-function preferredNode() {
-  const trace = activeTrace();
-  const firstHop = trace?.nodeHops?.[0];
-  return state.nodes.find((node) => node.id === firstHop) || state.nodes[0];
-}
-
-function nodeName(id) {
-  return state.nodes.find((node) => node.id === id)?.name || String(id || '--').slice(-8);
-}
-
-function nodeById() {
+function nodeMap() {
   return new Map(state.nodes.map((node) => [node.id, node]));
 }
 
-function traceArcs() {
-  const nodes = nodeById();
-  const trace = activeTrace();
-  if (!trace) return [];
-  return trace.nodeHops.slice(0, -1)
-    .map((id, index) => {
-      const from = nodes.get(id);
-      const to = nodes.get(trace.nodeHops[index + 1]);
-      if (!from || !to) return null;
-      return {
-        id: `${trace.traceId}-${index}`,
-        traceId: trace.traceId,
-        from,
-        to,
-        startLat: from.lat,
-        startLng: from.lng,
-        endLat: to.lat,
-        endLng: to.lng,
-        color: flowColor(),
-      };
-    })
-    .filter(Boolean);
+function nodeName(id) {
+  return nodeMap().get(id)?.name || String(id || '--').slice(-8);
 }
 
-function eventText() {
-  const trace = activeTrace();
-  const source = state.nodes.length ? 'Live K3S public snapshot' : 'Snapshot unavailable';
-  const route = trace ? `${trace.nodeHops.length} hops / ${trace.forwardingStack.join(' > ')}` : '--';
-  const logRows = trace
-    ? trace.forwardingStack.map((step, index) => `${trace.timeBucket} ${trace.traceId.slice(0, 12)} ${step} hop#${index + 1}`)
-    : ['snapshot unavailable'];
-  return [{
-    title: trace ? `${trace.category} trace ${trace.traceId.slice(-6)}` : 'Waiting for task trace',
-    detail: `${source}: ${route}`,
-    logs: logRows,
-  }];
-}
-
-function compactTraceRow(row) {
-  const from = nodeName(row.nodeHops[0]);
-  const to = nodeName(row.nodeHops[row.nodeHops.length - 1]);
-  return `
-    <button class="trace-row ${row.traceId === state.activeTraceId ? 'active' : ''}" type="button" data-trace-id="${row.traceId}">
-      <span><strong>${row.category}</strong><small>${row.traceId.slice(-6)} · ${row.timeBucket}</small></span>
-      <span>${from} -> ${to}</span>
-      <span>${row.durationMs}ms · ${new Intl.NumberFormat('en-US').format(row.packetCount)} pkt</span>
-    </button>`;
-}
-
-function renderTraceOverlay() {
-  const trace = activeTrace();
-  document.querySelectorAll('[data-trace-stack]').forEach((target) => {
-    target.innerHTML = trace
-      ? trace.forwardingStack.map((step) => `<span>${step}</span>`).join('')
-      : '<span>snapshot unavailable</span>';
-  });
-  document.querySelectorAll('[data-trace-table]').forEach((target) => {
-    target.innerHTML = state.traces.slice(0, 4).map(compactTraceRow).join('');
-  });
-}
-
-function renderEventText() {
-  const scenario = scenarios[state.activeScenario] || scenarios.latency;
-  const active = eventText()[0];
-  const selected = preferredNode();
-  setText('[data-event-title]', active.title);
-  setText('[data-event-detail]', active.detail);
-  setText('[data-map-selected]', selected ? `${selected.name} selected for ${scenario.label}` : 'Snapshot unavailable');
-  setText('[data-map-packets]', `${new Intl.NumberFormat('en-US').format((activeTrace()?.packetCount || scenario.packets))} packets`);
-  document.querySelectorAll('[data-event-index]').forEach((button) => {
-    button.classList.toggle('active', Number(button.dataset.eventIndex) === scenario.eventIndex);
-  });
-  document.querySelectorAll('[data-scenario]').forEach((button) => {
-    button.classList.toggle('active', button.dataset.scenario === state.activeScenario);
-  });
-  document.querySelectorAll('[data-log-stream]').forEach((stream) => {
-    stream.innerHTML = active.logs.map((line, index) => {
-      const minute = String(index * 2).padStart(2, '0');
-      const second = String((12 + index * 17) % 60).padStart(2, '0');
-      return `<div class="log-line"><time>T-${minute}:${second}</time><span>${line}</span></div>`;
-    }).join('');
-  });
-  renderTraceOverlay();
-}
-
-function applyControls() {
-  document.querySelectorAll('[data-simulation="cluster"]').forEach((stage) => {
-    stage.dataset.globeStyle = state.globeStyle;
-    stage.dataset.lensOpen = state.lensOpen ? 'true' : 'false';
-  });
-  setText('[data-flow-speed-value]', `${state.flowSpeed.toFixed(2)}x`);
-}
-
-function focusGlobe(chart, node = preferredNode()) {
-  const center = node || centerOf(state.nodes);
-  chart.globe.pointOfView({
-    lat: center.lat,
-    lng: center.lng,
-    altitude: state.lensOpen ? 0.45 : 0.8,
-  }, 900);
-}
-
-function refreshGlobe(chart) {
-  const activeNodeIds = new Set(activeTrace()?.nodeHops || []);
-  const arcs = traceArcs();
-  const rings = state.routeFocused
-    ? state.nodes.filter((node) => activeNodeIds.has(node.id))
-    : [];
-
-  chart.globe
-    .pointsData(state.nodes)
-    .pointColor((node) => activeNodeIds.has(node.id) ? roleColor(node.role) : `${roleColor(node.role)}aa`)
-    .pointRadius((node) => (node.id === state.selectedNodeId ? 0.18 : 0.105))
-    .pointAltitude((node) => (activeNodeIds.has(node.id) ? 0.035 : 0.015))
-    .arcsData(arcs)
-    .arcColor((arc) => [arc.color, state.globeStyle === 'cyan' ? '#f9d94a' : '#ffd619'])
-    .arcStroke(state.routeFocused ? 0.55 : 0.32)
-    .arcAltitudeAutoScale(0.34)
-    .arcDashLength(state.routeFocused ? 0.08 : 0)
-    .arcDashGap(state.routeFocused ? 0.028 : 1)
-    .arcDashInitialGap((arc) => Math.abs(hashCode(arc.id)) % 1000)
-    .arcDashAnimateTime(Math.max(700, 4200 / state.flowSpeed))
-    .ringsData(rings)
-    .ringColor((node) => () => roleColor(node.role))
-    .ringMaxRadius(2.8)
-    .ringPropagationSpeed(1.45)
-    .ringRepeatPeriod(900);
-
-  focusGlobe(chart);
-  renderTraceOverlay();
+function allArcs() {
+  const nodes = nodeMap();
+  const active = activeTrace();
+  return state.traces.flatMap((trace) => trace.nodeHops.slice(0, -1).map((id, index) => {
+    const from = nodes.get(id);
+    const to = nodes.get(trace.nodeHops[index + 1]);
+    if (!from || !to) return null;
+    return {
+      id: `${trace.traceId}-${index}`,
+      active: trace.traceId === active?.traceId,
+      from,
+      to,
+      startLat: from.lat,
+      startLng: from.lng,
+      endLat: to.lat,
+      endLng: to.lng,
+    };
+  })).filter(Boolean);
 }
 
 function hashCode(value) {
@@ -281,150 +215,265 @@ function hashCode(value) {
   return hash;
 }
 
+function renderStats() {
+  const regionCount = new Set(state.nodes.map(regionOf)).size;
+  const fmt = new Intl.NumberFormat(document.documentElement.lang || 'en');
+  setText('[data-stat="nodes"]', state.nodes.length ? fmt.format(state.nodes.length) : '--');
+  setText('[data-stat="regions"]', state.nodes.length ? fmt.format(regionCount) : '--');
+  ['gateway', 'control', 'worker'].forEach((layer) => {
+    const count = state.nodes.filter((node) => layerRole(node.role) === layer).length;
+    setText(`[data-role-count="${layer}"]`, state.nodes.length ? `${fmt.format(count)} ${copy.nodesUnit || 'nodes'}` : '--');
+  });
+  setText('[data-map-source]', state.preview ? (copy.hudPreview || 'Illustrative nodes') : (copy.hudLive || 'Live public snapshot'));
+  document.querySelectorAll('.globe-stage').forEach((stage) => { stage.dataset.preview = state.preview ? 'true' : 'false'; });
+}
+
+function renderRegions() {
+  const groups = ['apac', 'emea', 'americas'].map((key) => {
+    const nodes = state.nodes.filter((node) => regionOf(node) === key);
+    const cities = [...new Set(nodes.map((node) => node.city))];
+    return { key, nodes, cities };
+  });
+  const names = { apac: copy.regionApac || 'Asia Pacific', emea: copy.regionEmea || 'Europe & Africa', americas: copy.regionAmericas || 'Americas' };
+  document.querySelectorAll('[data-region-list]').forEach((target) => {
+    target.innerHTML = groups.map((group) => {
+      const shown = group.cities.slice(0, 6);
+      const more = group.cities.length - shown.length;
+      const roles = ['gateway', 'control', 'worker'].map((layer) => {
+        const count = group.nodes.filter((node) => layerRole(node.role) === layer).length;
+        const label = copy[`layer_${layer}`] || layer;
+        return `<span class="role-chip" data-role="${layer}" title="${label}" aria-label="${label}: ${count}"><i class="role-dot"></i>${count}</span>`;
+      }).join('');
+      return `
+        <button type="button" class="region-card ${state.region === group.key ? 'active' : ''}" data-region="${group.key}">
+          <span class="region-card-head"><strong>${names[group.key]}</strong><span>${group.nodes.length} ${copy.nodesUnit || 'nodes'}</span></span>
+          <span class="region-cities">${shown.map((city) => `<span>${city}</span>`).join('')}${more > 0 ? `<span class="muted">+${more} ${copy.citiesMore || 'more'}</span>` : ''}${group.cities.length ? '' : '<span class="muted">--</span>'}</span>
+          <span class="region-roles">${roles}</span>
+        </button>`;
+    }).join('');
+  });
+}
+
+function renderTraceOverlay() {
+  const trace = activeTrace();
+  document.querySelectorAll('[data-trace-stack]').forEach((target) => {
+    target.innerHTML = trace
+      ? trace.forwardingStack.map((step) => `<span>${step}</span>`).join('')
+      : '<span>snapshot unavailable</span>';
+  });
+  document.querySelectorAll('[data-trace-table]').forEach((target) => {
+    target.innerHTML = state.traces.slice(0, 4).map((row) => {
+      const from = nodeName(row.nodeHops[0]);
+      const to = nodeName(row.nodeHops[row.nodeHops.length - 1]);
+      return `
+        <button class="trace-row ${row.traceId === trace?.traceId ? 'active' : ''}" type="button" data-trace-id="${row.traceId}">
+          <span><strong>${row.category}</strong><small>${row.traceId.slice(-6)} · ${row.timeBucket}</small></span>
+          <span>${from} → ${to}</span>
+          <span>${row.durationMs}ms · ${new Intl.NumberFormat('en-US').format(row.packetCount)} pkt</span>
+        </button>`;
+    }).join('');
+  });
+}
+
+function renderEventText() {
+  const scenario = scenarios[state.activeScenario] || scenarios.latency;
+  const trace = activeTrace();
+  const selected = state.nodes.find((node) => node.id === state.selectedNodeId);
+  setText('[data-event-title]', trace ? `${trace.category} trace ${trace.traceId.slice(-6)}` : 'Waiting for task trace');
+  setText('[data-event-detail]', trace ? `${trace.nodeHops.length} hops · ${trace.durationMs}ms` : '--');
+  setText('[data-map-selected]', selected ? `${selected.name}${selected.load ? ` · ${selected.load}%` : ''}` : '');
+  setText('[data-map-packets]', `${new Intl.NumberFormat('en-US').format(trace?.packetCount || scenario.packets)} packets`);
+  document.querySelectorAll('[data-scenario]').forEach((button) => {
+    button.classList.toggle('active', button.dataset.scenario === state.activeScenario);
+  });
+  document.querySelectorAll('[data-log-stream]').forEach((stream) => {
+    const rows = trace
+      ? trace.forwardingStack.map((step, index) => `${trace.traceId.slice(0, 14)} ${step} hop#${index + 1}`)
+      : ['snapshot unavailable'];
+    stream.innerHTML = rows.map((line, index) => {
+      const minute = String(index * 2).padStart(2, '0');
+      const second = String((12 + index * 17) % 60).padStart(2, '0');
+      return `<div class="log-line"><time>T-${minute}:${second}</time><span>${line}</span></div>`;
+    }).join('');
+  });
+  renderTraceOverlay();
+}
+
+function renderAll() {
+  renderStats();
+  renderRegions();
+  renderEventText();
+  state.charts.forEach(refreshGlobe);
+}
+
+function applyTheme(chart) {
+  const colors = palette();
+  const material = chart.globe.globeMaterial();
+  material.color.set(colors.sphere);
+  if (material.emissive) {
+    material.emissive.set(colors.sphere);
+    material.emissiveIntensity = isDark() ? 0.35 : 0.6;
+  }
+  chart.globe
+    .atmosphereColor(colors.atmosphere)
+    .particlesColor(() => colors.land);
+}
+
+function refreshGlobe(chart) {
+  const colors = palette();
+  const active = activeTrace();
+  const activeIds = new Set(active?.nodeHops || []);
+  const arcs = allArcs();
+  chart.globe
+    .pointsData(state.nodes)
+    .pointColor((node) => roleColor(node.role))
+    .pointRadius((node) => (node.id === state.selectedNodeId ? 1.1 : activeIds.has(node.id) ? 0.85 : 0.65))
+    .pointAltitude((node) => (activeIds.has(node.id) ? 0.02 : 0.008))
+    .ringsData(state.nodes)
+    .ringColor((node) => (t) => `${roleColor(node.role)}${Math.round((1 - t) * 200).toString(16).padStart(2, '0')}`)
+    .ringMaxRadius((node) => (activeIds.has(node.id) ? 5 : 3.2))
+    .ringRepeatPeriod((node) => 1400 + (Math.abs(hashCode(node.id)) % 1400))
+    .arcsData(arcs)
+    .arcColor((arc) => (arc.active ? [colors.arc, colors.arcTail] : [`${colors.arc}55`, `${colors.arcTail}55`]))
+    .arcStroke((arc) => (arc.active ? 0.55 : 0.28))
+    .arcDashLength((arc) => (arc.active ? 0.5 : 0.35))
+    .arcDashGap((arc) => (arc.active ? 0.25 : 1.2))
+    .arcDashInitialGap((arc) => (Math.abs(hashCode(arc.id)) % 100) / 100)
+    .arcDashAnimateTime((arc) => (reducedMotion.matches ? 0 : arc.active ? 1800 : 3600));
+}
+
+function setRegion(region) {
+  state.region = regions[region] ? region : 'all';
+  document.querySelectorAll('.region-switch [data-region]').forEach((button) => {
+    button.classList.toggle('active', button.dataset.region === state.region);
+  });
+  document.querySelectorAll('.region-card').forEach((card) => {
+    card.classList.toggle('active', card.dataset.region === state.region);
+  });
+  state.charts.forEach((chart) => {
+    const pov = regions[state.region].pov;
+    const controls = chart.globe.controls();
+    controls.autoRotate = !pov && !reducedMotion.matches;
+    if (pov) chart.globe.pointOfView({ ...pov, altitude: chart.altitude }, 1100);
+  });
+}
+
 function start(stage) {
   const target = stage.querySelector('.globe-map');
   if (!target || !window.Globe) return;
-  const shell = stage.closest('[data-live-root]') || stage.closest('.simulation-stage') || stage;
-  const globe = window.Globe()(target)
+  const globe = window.Globe({ animateIn: !reducedMotion.matches })(target)
     .backgroundColor('rgba(0,0,0,0)')
-    .globeImageUrl(EARTH_IMAGE)
-    .bumpImageUrl(BUMP_IMAGE)
     .showAtmosphere(true)
-    .atmosphereColor('#58d7ff')
-    .atmosphereAltitude(0.16)
+    .atmosphereAltitude(0.14)
+    .particlesData([state.land])
+    .particleLat((dot) => dot[0])
+    .particleLng((dot) => dot[1])
+    .particleAltitude(0.002)
+    .particlesSize(1.6)
+    .particlesSizeAttenuation(true)
     .pointLat('lat')
     .pointLng('lng')
-    .pointResolution(18)
-    .pointLabel((node) => `${node.name}<br>${node.role} · ${node.load}%`)
+    .pointResolution(16)
+    .pointLabel((node) => `<div class="globe-tip"><strong>${node.city}</strong><span>${node.role}${node.load ? ` · ${node.load}%` : ''}</span></div>`)
     .onPointClick((node) => {
       state.selectedNodeId = node.id;
-      state.routeFocused = true;
       const trace = state.traces.find((row) => row.nodeHops.includes(node.id));
       if (trace) state.activeTraceId = trace.traceId;
       renderEventText();
-      state.charts.forEach((chart) => refreshGlobe(chart));
+      state.charts.forEach(refreshGlobe);
     })
+    .ringLat('lat')
+    .ringLng('lng')
+    .ringPropagationSpeed(1.6)
     .arcStartLat('startLat')
     .arcStartLng('startLng')
     .arcEndLat('endLat')
     .arcEndLng('endLng')
-    .arcAltitudeAutoScale(0.34)
-    .arcLabel((arc) => `${arc.from.name} -> ${arc.to.name}`)
-    .polygonGeoJsonGeometry((feature) => feature.geometry)
-    .polygonCapColor(() => 'rgba(0,0,0,0)')
-    .polygonSideColor(() => 'rgba(0,0,0,0)')
-    .polygonStrokeColor((feature) => feature.properties?.adcode ? 'rgba(171,255,232,0.42)' : 'rgba(103,211,255,0.62)')
-    .polygonAltitude(() => 0.003)
-    .polygonsTransitionDuration(0);
+    .arcAltitudeAutoScale(0.42)
+    .arcLabel((arc) => `${arc.from.city} → ${arc.to.city}`);
 
+  const chart = { stage, target, globe, altitude: 1.9 };
   const controls = globe.controls();
-  controls.autoRotate = false;
+  controls.enableZoom = false;
+  // Keep vertical page scroll on touch screens; the region switch still moves the globe.
+  controls.enableRotate = !window.matchMedia('(pointer: coarse)').matches;
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.minDistance = 145;
-  controls.maxDistance = 420;
-
-  const chart = { stage, target, globe };
-  state.charts.push(chart);
-
-  stage.querySelector('[data-lens-toggle]')?.addEventListener('click', () => {
-    state.lensOpen = !state.lensOpen;
-    applyControls();
-    focusGlobe(chart);
-  });
-
-  shell.querySelector('[data-flow-speed="slower"]')?.addEventListener('click', () => {
-    state.flowSpeed = Math.max(0.25, state.flowSpeed - 0.25);
-    applyControls();
-    state.charts.forEach((item) => refreshGlobe(item));
-  });
-  shell.querySelector('[data-flow-speed="faster"]')?.addEventListener('click', () => {
-    state.flowSpeed = Math.min(3, state.flowSpeed + 0.25);
-    applyControls();
-    state.charts.forEach((item) => refreshGlobe(item));
-  });
-  shell.querySelectorAll('[data-globe-style]').forEach((button) => {
-    button.addEventListener('click', () => {
-      state.globeStyle = button.dataset.globeStyle === 'cyan' ? 'cyan' : 'green';
-      applyControls();
-      state.charts.forEach((item) => refreshGlobe(item));
-    });
-  });
+  controls.autoRotate = !reducedMotion.matches;
+  controls.autoRotateSpeed = 0.45;
+  controls.addEventListener('start', () => { controls.autoRotate = false; });
 
   function resize() {
-    globe.width(target.clientWidth).height(target.clientHeight);
+    const size = target.clientWidth;
+    globe.width(size).height(size);
+    chart.altitude = size < 420 ? 2.05 : 1.9;
   }
 
   resize();
   window.addEventListener('resize', resize);
-  stage.classList.add('simulation-ready');
+  globe.pointOfView({ lat: 22, lng: 105, altitude: chart.altitude }, 0);
+  state.charts.push(chart);
+  applyTheme(chart);
   refreshGlobe(chart);
+  stage.classList.add('simulation-ready');
 }
 
-function applyClusterSnapshot(snapshot) {
+function applySnapshot(snapshot) {
   const liveNodes = publicNodes(snapshot);
-  state.nodes = liveNodes;
-  state.traces = publicTraces(snapshot, liveNodes);
+  state.preview = liveNodes.length === 0;
+  state.nodes = state.preview ? PREVIEW_NODES : liveNodes;
+  state.traces = state.preview ? PREVIEW_TRACES : publicTraces(snapshot, liveNodes);
   state.activeTraceId = state.traces.find((trace) => trace.category === scenarios[state.activeScenario].category)?.traceId || state.traces[0]?.traceId || '';
-  state.selectedNodeId = preferredNode()?.id || '';
-  state.routeFocused = false;
-  renderEventText();
-  state.charts.forEach((chart) => refreshGlobe(chart));
+  state.selectedNodeId = '';
+  renderAll();
 }
-
-document.querySelectorAll('[data-event-index]').forEach((button) => {
-  button.addEventListener('click', () => {
-    const index = Number(button.dataset.eventIndex);
-    state.activeScenario = Object.entries(scenarios).find(([, value]) => value.eventIndex === index)?.[0] || 'latency';
-    state.activeTraceId = state.traces.find((trace) => trace.category === scenarios[state.activeScenario].category)?.traceId || state.traces[0]?.traceId || '';
-    state.routeFocused = true;
-    renderEventText();
-    state.charts.forEach((chart) => refreshGlobe(chart));
-  });
-});
-
-document.querySelectorAll('[data-scenario]').forEach((button) => {
-  button.addEventListener('click', () => {
-    state.activeScenario = scenarios[button.dataset.scenario] ? button.dataset.scenario : 'latency';
-    state.activeTraceId = state.traces.find((trace) => trace.category === scenarios[state.activeScenario].category)?.traceId || state.traces[0]?.traceId || '';
-    state.routeFocused = true;
-    renderEventText();
-    state.charts.forEach((chart) => refreshGlobe(chart));
-  });
-});
 
 document.addEventListener('click', (event) => {
+  const regionButton = event.target.closest('[data-region]');
+  if (regionButton) {
+    const next = regionButton.dataset.region === state.region && regionButton.classList.contains('region-card') ? 'all' : regionButton.dataset.region;
+    setRegion(next);
+    if (regionButton.classList.contains('region-card')) document.getElementById('map')?.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    return;
+  }
+  const scenarioButton = event.target.closest('[data-scenario]');
+  if (scenarioButton) {
+    state.activeScenario = scenarios[scenarioButton.dataset.scenario] ? scenarioButton.dataset.scenario : 'latency';
+    state.activeTraceId = state.traces.find((trace) => trace.category === scenarios[state.activeScenario].category)?.traceId || state.traces[0]?.traceId || '';
+    renderEventText();
+    state.charts.forEach(refreshGlobe);
+    return;
+  }
   const traceRow = event.target.closest('[data-trace-id]');
   if (traceRow) {
     state.activeTraceId = traceRow.dataset.traceId;
-    state.routeFocused = true;
-    const trace = activeTrace();
-    const node = state.nodes.find((item) => item.id === trace?.nodeHops[0]);
-    if (node) state.selectedNodeId = node.id;
+    state.selectedNodeId = activeTrace()?.nodeHops[0] || '';
     renderEventText();
-    state.charts.forEach((chart) => refreshGlobe(chart));
+    state.charts.forEach(refreshGlobe);
   }
 });
 
 window.addEventListener('re8ch-live-snapshot', (event) => {
-  if (event.detail?.product === 'cluster') applyClusterSnapshot(event.detail.snapshot);
+  if (event.detail?.product === 'cluster') applySnapshot(event.detail.snapshot);
 });
 
-fetch('/china-provinces.json?v=20260718-globe')
-  .then((response) => response.json())
-  .catch(() => ({ features: [] }))
-  .then((provinces) => {
-  state.boundaries = (provinces.features || [])
-    .filter((feature) => feature.geometry && feature.geometry.coordinates && feature.geometry.coordinates.length);
-  stages.forEach((stage) => {
-    start(stage);
-  });
+window.addEventListener('re8ch-theme-change', () => {
   state.charts.forEach((chart) => {
-    chart.globe.polygonsData(state.boundaries);
+    applyTheme(chart);
     refreshGlobe(chart);
   });
+  renderRegions();
 });
 
-if (window.__re8chSnapshots?.cluster) applyClusterSnapshot(window.__re8chSnapshots.cluster);
+reducedMotion.addEventListener?.('change', () => setRegion(state.region));
 
-renderEventText();
+applySnapshot(window.__re8chSnapshots?.cluster || null);
+
+fetch('/land-dots.json?v=20261019-palm-globe-1')
+  .then((response) => response.json())
+  .catch(() => [])
+  .then((flat) => {
+    // Flat [lat, lng, lat, lng, ...] grid precomputed by scripts/generate-land-dots.py.
+    for (let index = 0; index + 1 < flat.length; index += 2) state.land.push([flat[index], flat[index + 1]]);
+    stages.forEach(start);
+  });
