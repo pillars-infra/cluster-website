@@ -9,7 +9,7 @@ const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-
 const brandAssetsDistBaseUrl = `${brandAssetsBaseUrl}${isChina ? '/dist' : '/dist/current'}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://cluster.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20260718-globe-gl-v1';
+const assetVersion = '20261019-palm-globe-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 
 const languages = [
@@ -180,12 +180,128 @@ function languageOptions(path = '') {
   return languages.map(([code, label]) => ({ label, value: code, href: `/${code}/${path}` }));
 }
 
+const ui = {
+  en: {
+    eyebrow: 'RE8CH Cloud',
+    heroTitle: 'The whole planet,<br>in the palm of your hand.',
+    heroLead: 'RE8CH Cluster stitches nodes across continents into one cloud network: edges take traffic close to users, the control plane schedules, and workers run where the data is.',
+    navMap: 'Globe', navRegions: 'Regions', navLayers: 'Layers', navReplay: 'Replay',
+    ctaRegions: 'See coverage', ctaJson: 'Snapshot JSON',
+    statNodes: 'Nodes', statRegions: 'Regions', statReady: 'Readiness', statWorkloads: 'Workloads',
+    regionAll: 'Global', regionApac: 'Asia Pacific', regionEmea: 'Europe & Africa', regionAmericas: 'Americas',
+    regionsTitle: 'Where the nodes are',
+    regionsLead: 'Every dot on the globe is an anonymised node location from the public snapshot, grouped by region. No IPs, names, or namespaces.',
+    layersTitle: 'One network, three layers',
+    layersLead: 'Requests land on the nearest edge, the control plane picks a runtime, and workers stream the result back.',
+    layerGateway: 'Edge gateways', layerGatewayText: 'Public ingress close to users. TLS, routing, and cache warm-up happen here.',
+    layerControl: 'Control plane', layerControlText: 'Schedules each task by latency, load, and data locality across regions.',
+    layerWorker: 'Worker runtime', layerWorkerText: 'CPU, GPU, and cache nodes that run workloads and stream packets back.',
+    replayTitle: 'Assume a task arrives now.',
+    replayLead: 'Pick a task type and the globe switches to that placement strategy. Traces are hash-masked.',
+    scenarioLatency: 'Low-latency API', scenarioGpu: 'GPU inference', scenarioBatch: 'Batch queue',
+    logTitle: 'Anonymous cluster log',
+    liveTitle: 'Check the raw data',
+    liveLead: 'Everything on this page comes from an anonymous public snapshot that refreshes every minute.',
+    hudLive: 'Live public snapshot', hudPreview: 'Illustrative nodes · live snapshot unavailable',
+    nodesUnit: 'nodes', citiesMore: 'more',
+  },
+  'zh-CN': {
+    eyebrow: 'RE8CH Cloud',
+    heroTitle: '整个星球，<br>一掌之间。',
+    heroLead: 'RE8CH Cluster 把分布在各大洲的节点编成一张云网络：边缘就近接入，控制面统一调度，Worker 在数据旁边运行。',
+    navMap: '地球', navRegions: '覆盖', navLayers: '分层', navReplay: '回放',
+    ctaRegions: '查看覆盖区域', ctaJson: '快照 JSON',
+    statNodes: '节点', statRegions: '区域', statReady: '就绪度', statWorkloads: '工作负载',
+    regionAll: '全球', regionApac: '亚太', regionEmea: '欧洲与非洲', regionAmericas: '美洲',
+    regionsTitle: '节点分布',
+    regionsLead: '地球上的每个光点都来自公开快照里的匿名节点位置，按区域归类，不暴露 IP、名称或 namespace。',
+    layersTitle: '一张网络，三层分工',
+    layersLead: '请求先落到最近的边缘，控制面挑选运行时，Worker 把结果流回去。',
+    layerGateway: '边缘网关', layerGatewayText: '靠近用户的公网入口，在这里完成 TLS、路由和缓存预热。',
+    layerControl: '控制面', layerControlText: '按延迟、负载和数据位置，跨区域调度每一个任务。',
+    layerWorker: 'Worker 运行时', layerWorkerText: 'CPU、GPU 与缓存节点负责运行工作负载，并把数据包流回。',
+    replayTitle: '假设一个任务现在到来。',
+    replayLead: '选择任务类型，地球会切换到对应的分发策略。所有轨迹都已哈希脱敏。',
+    scenarioLatency: '低延迟 API', scenarioGpu: 'GPU 推理', scenarioBatch: '批处理队列',
+    logTitle: '匿名集群日志',
+    liveTitle: '核对原始数据',
+    liveLead: '页面上的所有数字都来自每分钟刷新的匿名公开快照。',
+    hudLive: '实时公开快照', hudPreview: '示意节点 · 实时快照暂不可用',
+    nodesUnit: '个节点', citiesMore: '更多',
+  },
+  'zh-TW': {
+    eyebrow: 'RE8CH Cloud',
+    heroTitle: '整個星球，<br>一掌之間。',
+    heroLead: 'RE8CH Cluster 把分布在各大洲的節點編成一張雲網路：邊緣就近接入，控制面統一調度，Worker 在資料旁邊執行。',
+    navMap: '地球', navRegions: '覆蓋', navLayers: '分層', navReplay: '回放',
+    ctaRegions: '查看覆蓋區域', ctaJson: '快照 JSON',
+    statNodes: '節點', statRegions: '區域', statReady: '就緒度', statWorkloads: '工作負載',
+    regionAll: '全球', regionApac: '亞太', regionEmea: '歐洲與非洲', regionAmericas: '美洲',
+    regionsTitle: '節點分布',
+    regionsLead: '地球上的每個光點都來自公開快照裡的匿名節點位置，按區域歸類，不暴露 IP、名稱或 namespace。',
+    layersTitle: '一張網路，三層分工',
+    layersLead: '請求先落到最近的邊緣，控制面挑選執行期，Worker 把結果流回去。',
+    layerGateway: '邊緣閘道', layerGatewayText: '靠近使用者的公網入口，在這裡完成 TLS、路由與快取預熱。',
+    layerControl: '控制面', layerControlText: '依延遲、負載與資料位置，跨區域調度每一個任務。',
+    layerWorker: 'Worker 執行期', layerWorkerText: 'CPU、GPU 與快取節點負責執行工作負載，並把封包流回。',
+    replayTitle: '假設一個任務現在到來。',
+    replayLead: '選擇任務類型，地球會切換到對應的分發策略。所有軌跡都已雜湊脫敏。',
+    scenarioLatency: '低延遲 API', scenarioGpu: 'GPU 推論', scenarioBatch: '批次佇列',
+    logTitle: '匿名叢集日誌',
+    liveTitle: '核對原始資料',
+    liveLead: '頁面上的所有數字都來自每分鐘刷新的匿名公開快照。',
+    hudLive: '即時公開快照', hudPreview: '示意節點 · 即時快照暫不可用',
+    nodesUnit: '個節點', citiesMore: '更多',
+  },
+  ja: {
+    eyebrow: 'RE8CH Cloud',
+    heroTitle: '地球まるごと、<br>手のひらに。',
+    heroLead: 'RE8CH Cluster は各大陸のノードをひとつのクラウドネットワークに束ねます。エッジが近くで受け、コントロールプレーンが割り当て、ワーカーがデータのそばで動きます。',
+    navMap: '地球儀', navRegions: '拠点', navLayers: 'レイヤー', navReplay: 'リプレイ',
+    ctaRegions: '拠点を見る', ctaJson: 'スナップショット JSON',
+    statNodes: 'ノード', statRegions: 'リージョン', statReady: '準備率', statWorkloads: 'ワークロード',
+    regionAll: '全体', regionApac: 'アジア太平洋', regionEmea: '欧州・アフリカ', regionAmericas: '米州',
+    regionsTitle: 'ノードの分布',
+    regionsLead: '地球儀の光点はすべて公開スナップショットの匿名ノード位置です。IP、名前、namespace は公開しません。',
+    layersTitle: 'ひとつのネットワーク、三つの層',
+    layersLead: 'リクエストは最寄りのエッジに届き、コントロールプレーンが実行先を選び、ワーカーが結果を返します。',
+    layerGateway: 'エッジゲートウェイ', layerGatewayText: 'ユーザーに近い公開入口。TLS、ルーティング、キャッシュの予熱を担います。',
+    layerControl: 'コントロールプレーン', layerControlText: '遅延・負荷・データの位置からリージョンをまたいでタスクを割り当てます。',
+    layerWorker: 'ワーカー実行環境', layerWorkerText: 'CPU・GPU・キャッシュノードがワークロードを実行し、パケットを返します。',
+    replayTitle: 'いまタスクが届いたとしたら。',
+    replayLead: 'タスク種別を選ぶと、地球儀がその配置戦略に切り替わります。トレースはハッシュ化済みです。',
+    scenarioLatency: '低遅延 API', scenarioGpu: 'GPU 推論', scenarioBatch: 'バッチキュー',
+    logTitle: '匿名クラスターログ',
+    liveTitle: '元データを確認',
+    liveLead: 'このページの数値はすべて、毎分更新される匿名公開スナップショットに基づきます。',
+    hudLive: 'ライブ公開スナップショット', hudPreview: '説明用ノード · ライブスナップショット取得不可',
+    nodesUnit: 'ノード', citiesMore: 'ほか',
+  },
+};
+
+function uiFor(locale) {
+  const base = ui[locale] || ui.en;
+  if (ui[locale]) return base;
+  // Locales without a dedicated globe copy keep their translated hero line.
+  const t = copy[locale];
+  return { ...ui.en, heroTitle: htmlEscape(t.heroTitle), heroLead: t.heroLead };
+}
+
 function renderPage(locale) {
   const t = copy[locale];
+  const u = uiFor(locale);
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
   const links = [
-    { label: t.nav[0], href: `/${locale}/#map` },
+    { label: u.navMap, href: `/${locale}/#map` },
+    { label: u.navRegions, href: `/${locale}/#regions` },
+    { label: u.navLayers, href: `/${locale}/#layers` },
+    { label: u.navReplay, href: `/${locale}/#workflow` },
   ];
+  const clientCopy = {
+    regionAll: u.regionAll, regionApac: u.regionApac, regionEmea: u.regionEmea, regionAmericas: u.regionAmericas,
+    hudLive: u.hudLive, hudPreview: u.hudPreview, nodesUnit: u.nodesUnit, citiesMore: u.citiesMore,
+    layer_gateway: u.layerGateway, layer_control: u.layerControl, layer_worker: u.layerWorker,
+  };
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
   <head>
@@ -193,7 +309,7 @@ function renderPage(locale) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${htmlEscape(t.title)}</title>
     <meta name="description" content="${htmlEscape(t.description)}">
-    <meta name="theme-color" content="#06101c">
+    <meta name="theme-color" content="#f7f9fc">
     <meta property="og:url" content="${localeUrl(locale)}">
     <meta property="og:site_name" content="${product.name}">
     <link rel="canonical" href="${localeUrl(locale)}">
@@ -209,50 +325,91 @@ function renderPage(locale) {
   <body data-product="${product.id}">
     <div class="shell">
       <re8ch-navigator product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
-      <main data-live-root data-endpoint="${product.endpoint}">
-        <section class="hero cluster-hero" id="map">
-          <div class="brand-strip"></div>
-          <div class="hero-inner">
+      <main data-live-root data-endpoint="${product.endpoint}" data-copy="${jsonAttr(clientCopy)}">
+        <section class="hero" id="map">
+          <div class="hero-grid">
             <div class="hero-copy">
-              <p class="eyebrow">${htmlEscape(t.eyebrow)}</p>
-              <h1>${locale.startsWith('zh') ? '集群地图' : htmlEscape(t.heroTitle)}</h1>
-              <p class="hero-title-note">${locale.startsWith('zh') ? '节点、任务和数据流。' : 'Nodes, tasks, and packet flow.'}</p>
-              <p class="copy">${htmlEscape(t.heroLead)}</p>
-              <div class="map-controls" aria-label="${locale.startsWith('zh') ? '地图控制' : 'Map controls'}">
-                <div class="map-control-group">
-                  <span>${locale.startsWith('zh') ? '播放速度' : 'Playback'}</span>
-                  <div class="trace-actions">
-                    <button type="button" data-flow-speed="slower">${locale.startsWith('zh') ? '慢' : 'Slower'}</button>
-                    <span data-flow-speed-value>1.00x</span>
-                    <button type="button" data-flow-speed="faster">${locale.startsWith('zh') ? '快' : 'Faster'}</button>
-                  </div>
-                </div>
-                <div class="map-control-group">
-                  <span>${locale.startsWith('zh') ? '地图样式' : 'Style'}</span>
-                  <div class="trace-actions">
-                    <button type="button" data-globe-style="green">${locale.startsWith('zh') ? '绿色' : 'Green'}</button>
-                    <button type="button" data-globe-style="cyan">${locale.startsWith('zh') ? '蓝色' : 'Cyan'}</button>
-                  </div>
-                </div>
+              <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>${htmlEscape(u.eyebrow)}</p>
+              <h1>${u.heroTitle}</h1>
+              <p class="lead">${htmlEscape(u.heroLead)}</p>
+              <div class="hero-actions">
+                <a class="button primary" href="#regions">${htmlEscape(u.ctaRegions)}</a>
+                <a class="button" href="${product.endpoint}">${htmlEscape(u.ctaJson)}</a>
               </div>
+              <dl class="stat-row">
+                <div><dt>${htmlEscape(u.statNodes)}</dt><dd data-stat="nodes">--</dd></div>
+                <div><dt>${htmlEscape(u.statRegions)}</dt><dd data-stat="regions">--</dd></div>
+                <div><dt>${htmlEscape(u.statReady)}</dt><dd data-live-percent="quality.readiness">--</dd></div>
+                <div><dt>${htmlEscape(u.statWorkloads)}</dt><dd data-live-value="summary.workloads">--</dd></div>
+              </dl>
             </div>
-            <div class="simulation-stage">
-              <div class="simulation-card geo-card" data-simulation="cluster">
-                <div class="simulation-canvas globe-map" role="img" aria-label="Interactive spherical cluster traffic globe"></div>
-                <button class="lens-toggle" type="button" data-lens-toggle aria-label="${locale.startsWith('zh') ? '打开或关闭透镜' : 'Toggle lens'}"><span>Lens</span></button>
-                <div class="simulation-fallback" aria-hidden="true"><div class="fallback-step"><i></i>Gateway routes traffic</div><div class="fallback-step"><i></i>Control plane assigns tasks</div><div class="fallback-step"><i></i>Workers stream packets</div></div>
+            <div class="globe-stage" data-simulation="cluster">
+              <div class="globe-frame">
+                <div class="orbit orbit-a" aria-hidden="true"></div>
+                <div class="orbit orbit-b" aria-hidden="true"></div>
+                <div class="globe-map" role="img" aria-label="${locale.startsWith('zh') ? '可拖动旋转的全球集群地球' : 'Draggable globe of RE8CH cluster nodes'}"></div>
               </div>
-              <aside class="telemetry-panel" aria-label="Cluster telemetry">
-                <div class="map-hud"><span data-map-selected>Waiting for live ASN GeoIP nodes</span><strong data-map-packets>-- packets</strong></div>
-                <div class="trace-console" aria-label="Hashed task trace console"><div class="trace-console-head"><div><strong data-event-title>Task trace</strong><span data-event-detail>Loading snapshot</span></div></div><div class="trace-stack" data-trace-stack></div><div class="trace-table" data-trace-table></div></div>
-              </aside>
+              <div class="globe-hud">
+                <span class="hud-source"><i class="live-dot" aria-hidden="true"></i><span data-map-source>--</span></span>
+                <span data-map-selected></span>
+              </div>
+              <div class="region-switch" role="group" aria-label="${htmlEscape(u.statRegions)}">
+                <button type="button" class="active" data-region="all">${htmlEscape(u.regionAll)}</button>
+                <button type="button" data-region="apac">${htmlEscape(u.regionApac)}</button>
+                <button type="button" data-region="emea">${htmlEscape(u.regionEmea)}</button>
+                <button type="button" data-region="americas">${htmlEscape(u.regionAmericas)}</button>
+              </div>
             </div>
           </div>
         </section>
-        <section class="section white legacy-section" id="metrics"><div class="wrap"><div class="section-head"><h2>${htmlEscape(t.metricsTitle)}</h2><p>${htmlEscape(t.metricsLead)}</p></div><div class="metrics-row"><article class="metric-card"><small>Readiness</small><strong data-live-percent="quality.readiness">--</strong><span>Workload readiness</span></article><article class="metric-card"><small>Nodes</small><strong data-live-value="summary.nodes">--</strong><span>Control, worker, edge</span></article><article class="metric-card"><small>Workloads</small><strong data-live-value="summary.workloads">--</strong><span>Running objects</span></article></div></div></section>
-        <section class="section legacy-section" id="workflow"><div class="wrap"><article class="workflow-card map-lab"><header><h3>${htmlEscape(t.workflowTitle)}</h3><span class="status-pill"><i></i><span data-live-state>Loading snapshot</span></span></header><div class="timeline-strip" data-time-events><button class="time-chip active" type="button" data-event-index="0">T-00:12 build</button><button class="time-chip" type="button" data-event-index="1">T-02:41 infer</button><button class="time-chip" type="button" data-event-index="2">T-07:18 sync</button><button class="time-chip" type="button" data-event-index="3">T-11:06 batch</button></div><div class="flow-grid"><div class="flow-panel"><h4 data-event-title>Build cache warming</h4><p data-event-detail>Anonymous request hash routed from US West edge through APAC worker pool for warm artifact distribution.</p></div><div class="log-window" aria-label="Anonymous cluster event log"><div class="log-head"><span>${locale.startsWith('zh') ? '匿名集群日志' : 'Anonymous cluster log'}</span><small>hash masked</small></div><div class="log-stream" data-log-stream></div></div></div></article></div></section>
-        <section class="section white legacy-section" id="scenario"><div class="wrap proof-grid"><article class="proof-card"><h3>${htmlEscape(t.proofTitle)}</h3><p data-proof-note>${htmlEscape(t.proofLead)}</p><p>${locale.startsWith('zh') ? '点击下面的任务类型，地图会切换到对应的分发策略。' : 'Choose a task type and the map switches to the matching placement strategy.'}</p><div class="scenario-controls"><button class="scenario-button active" type="button" data-scenario="latency">${locale.startsWith('zh') ? '低延迟 API' : 'Low-latency API'}</button><button class="scenario-button" type="button" data-scenario="gpu">${locale.startsWith('zh') ? 'GPU 推理' : 'GPU inference'}</button><button class="scenario-button" type="button" data-scenario="batch">${locale.startsWith('zh') ? '批处理队列' : 'Batch queue'}</button></div></article><aside class="proof-card mini-proof"><div class="ring" data-compliance-ring><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="44"></circle><circle class="value" cx="60" cy="60" r="44"></circle></svg><strong>--</strong></div></aside></div></section>
-        <section class="section legacy-section" id="live"><div class="wrap"><article class="live-cta"><div><h2>${htmlEscape(t.liveTitle)}</h2><p>${htmlEscape(t.liveLead)}</p></div><a class="button primary" href="${product.endpoint}">${htmlEscape(t.json)}</a></article><p class="site-stats">Traffic sample: 31.8k page views / 30d · 6.4k unique visitors · 99.98% edge cache availability · Bot filtered by Cloudflare-style analytics.</p></div></section>
+
+        <section class="section" id="regions">
+          <div class="wrap">
+            <header class="section-head"><h2>${htmlEscape(u.regionsTitle)}</h2><p>${htmlEscape(u.regionsLead)}</p></header>
+            <div class="region-grid" data-region-list></div>
+          </div>
+        </section>
+
+        <section class="section" id="layers">
+          <div class="wrap">
+            <header class="section-head"><h2>${htmlEscape(u.layersTitle)}</h2><p>${htmlEscape(u.layersLead)}</p></header>
+            <ol class="layer-row">
+              <li class="layer-card" data-role="gateway"><span class="layer-step">01</span><h3><i class="role-dot"></i>${htmlEscape(u.layerGateway)}</h3><p>${htmlEscape(u.layerGatewayText)}</p><strong data-role-count="gateway">--</strong></li>
+              <li class="layer-card" data-role="control"><span class="layer-step">02</span><h3><i class="role-dot"></i>${htmlEscape(u.layerControl)}</h3><p>${htmlEscape(u.layerControlText)}</p><strong data-role-count="control">--</strong></li>
+              <li class="layer-card" data-role="worker"><span class="layer-step">03</span><h3><i class="role-dot"></i>${htmlEscape(u.layerWorker)}</h3><p>${htmlEscape(u.layerWorkerText)}</p><strong data-role-count="worker">--</strong></li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="section" id="workflow">
+          <div class="wrap replay">
+            <article class="panel replay-main">
+              <h2>${htmlEscape(u.replayTitle)}</h2>
+              <p>${htmlEscape(u.replayLead)}</p>
+              <div class="scenario-controls">
+                <button class="scenario-button active" type="button" data-scenario="latency">${htmlEscape(u.scenarioLatency)}</button>
+                <button class="scenario-button" type="button" data-scenario="gpu">${htmlEscape(u.scenarioGpu)}</button>
+                <button class="scenario-button" type="button" data-scenario="batch">${htmlEscape(u.scenarioBatch)}</button>
+              </div>
+              <div class="trace-head"><strong data-event-title>Task trace</strong><span data-event-detail>Loading snapshot</span></div>
+              <div class="trace-stack" data-trace-stack></div>
+              <div class="trace-table" data-trace-table></div>
+            </article>
+            <aside class="panel log-window" aria-label="${htmlEscape(u.logTitle)}">
+              <div class="log-head"><span>${htmlEscape(u.logTitle)}</span><small data-map-packets>-- packets</small></div>
+              <div class="log-stream" data-log-stream></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="section" id="live">
+          <div class="wrap">
+            <article class="panel live-cta">
+              <div><h2>${htmlEscape(u.liveTitle)}</h2><p>${htmlEscape(u.liveLead)}</p></div>
+              <a class="button primary" href="${product.endpoint}">${htmlEscape(t.json)}</a>
+            </article>
+          </div>
+        </section>
       </main>
       <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
     </div>
@@ -347,7 +504,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 'globe.gl.min.js', 'earth-night.jpg', 'earth-topology.png', 'echarts.min.js', 'china-provinces.json', '_worker.js', '_headers', 'favicon.ico', 'favicon.svg', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', '_worker.js', '_headers', 'favicon.ico', 'favicon.svg', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
