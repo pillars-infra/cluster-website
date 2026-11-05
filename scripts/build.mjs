@@ -9,7 +9,7 @@ const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-
 const brandAssetsDistBaseUrl = `${brandAssetsBaseUrl}${isChina ? '/dist' : '/dist/current'}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://cluster.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261019-palm-globe-1';
+const assetVersion = '20261105-pillars-brand-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 
 const languages = [
@@ -30,6 +30,23 @@ const product = {
   emailSubject: 'RE8CH Cluster',
   accent: '#00b559',
 };
+
+// Pillars brand (ADR-0002, phase 1). The site keeps its Cluster product id, URLs and globe;
+// Pillars becomes the visible brand. Logos load from the brand-assets CDN and are never copied here.
+const brand = {
+  name: 'Pillars Cluster',
+  iconPath: '/PRODUCTS/pillars/SVG/icon.svg',
+  // PLACEHOLDER: PRODUCTS/pillars/ does not exist in re8ch/brand-assets yet (W-1).
+  // Set to true once the icon is published at iconPath; the hero then loads it from the CDN.
+  iconReady: false,
+};
+
+function heroMark() {
+  if (brand.iconReady) {
+    return `<img class="hero-mark" src="${brandAssetsBaseUrl}${brand.iconPath}" alt="Pillars" width="48" height="48" decoding="async">`;
+  }
+  return `<!-- PLACEHOLDER: Pillars icon pending in re8ch/brand-assets (${brand.iconPath}) --><span class="hero-mark hero-mark--placeholder" role="img" aria-label="Pillars" data-brand-placeholder="pillars-icon">icon</span>`;
+}
 
 const copy = {
   en: {
@@ -182,7 +199,6 @@ function languageOptions(path = '') {
 
 const ui = {
   en: {
-    eyebrow: 'RE8CH Cloud',
     heroTitle: 'The whole planet,<br>in the palm of your hand.',
     heroLead: 'RE8CH Cluster stitches nodes across continents into one cloud network: edges take traffic close to users, the control plane schedules, and workers run where the data is.',
     navMap: 'Globe', navRegions: 'Regions', navLayers: 'Layers', navReplay: 'Replay',
@@ -206,7 +222,6 @@ const ui = {
     nodesUnit: 'nodes', citiesMore: 'more',
   },
   'zh-CN': {
-    eyebrow: 'RE8CH Cloud',
     heroTitle: '整个星球，<br>一掌之间。',
     heroLead: 'RE8CH Cluster 把分布在各大洲的节点编成一张云网络：边缘就近接入，控制面统一调度，Worker 在数据旁边运行。',
     navMap: '地球', navRegions: '覆盖', navLayers: '分层', navReplay: '回放',
@@ -230,7 +245,6 @@ const ui = {
     nodesUnit: '个节点', citiesMore: '更多',
   },
   'zh-TW': {
-    eyebrow: 'RE8CH Cloud',
     heroTitle: '整個星球，<br>一掌之間。',
     heroLead: 'RE8CH Cluster 把分布在各大洲的節點編成一張雲網路：邊緣就近接入，控制面統一調度，Worker 在資料旁邊執行。',
     navMap: '地球', navRegions: '覆蓋', navLayers: '分層', navReplay: '回放',
@@ -254,7 +268,6 @@ const ui = {
     nodesUnit: '個節點', citiesMore: '更多',
   },
   ja: {
-    eyebrow: 'RE8CH Cloud',
     heroTitle: '地球まるごと、<br>手のひらに。',
     heroLead: 'RE8CH Cluster は各大陸のノードをひとつのクラウドネットワークに束ねます。エッジが近くで受け、コントロールプレーンが割り当て、ワーカーがデータのそばで動きます。',
     navMap: '地球儀', navRegions: '拠点', navLayers: 'レイヤー', navReplay: 'リプレイ',
@@ -311,7 +324,7 @@ function renderPage(locale) {
     <meta name="description" content="${htmlEscape(t.description)}">
     <meta name="theme-color" content="#f7f9fc">
     <meta property="og:url" content="${localeUrl(locale)}">
-    <meta property="og:site_name" content="${product.name}">
+    <meta property="og:site_name" content="${brand.name}">
     <link rel="canonical" href="${localeUrl(locale)}">
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks()}
@@ -329,7 +342,10 @@ function renderPage(locale) {
         <section class="hero" id="map">
           <div class="hero-grid">
             <div class="hero-copy">
-              <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>${htmlEscape(u.eyebrow)}</p>
+              <div class="hero-brand">
+                ${heroMark()}
+                <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>${htmlEscape(brand.name)}</p>
+              </div>
               <h1>${u.heroTitle}</h1>
               <p class="lead">${htmlEscape(u.heroLead)}</p>
               <div class="hero-actions">
