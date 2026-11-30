@@ -23,20 +23,20 @@ const languages = [
 
 const product = {
   id: 'cluster',
-  name: 'RE8CH Cluster',
-  iconPath: '/PRODUCTS/cluster/SVG/icon.svg',
-  pngPath: '/PRODUCTS/cluster/PNG/icon.png',
+  name: 'Pillars Cloud',
+  iconPath: '/brand-icon.png',
+  pngPath: '/brand-icon.png',
   endpoint: '/api/public/cluster.json',
-  emailSubject: 'RE8CH Cluster',
+  emailSubject: 'Pillars Cloud',
   accent: '#00b559',
 };
 
 const copy = {
   en: {
-    title: 'RE8CH Cluster | Global runtime dispatch map',
-    description: 'RE8CH Cluster shows global node locations, anonymous cluster events, task allocation, and data-packet flow on an interactive GIS-style map.',
+    title: 'Pillars Cloud | Global runtime dispatch map',
+    description: 'Pillars Cloud shows global node locations, anonymous cluster events, task allocation, and data-packet flow on an interactive GIS-style map.',
     nav: ['Cluster Map'],
-    eyebrow: 'RE8CH CLUSTER',
+    eyebrow: 'PILLARS CLOUD',
     heroTitle: 'Cluster map',
     heroLead: 'Node placement, task routes, packet motion, and runtime response in one interactive view.',
     primary: 'Open the map',
@@ -51,10 +51,10 @@ const copy = {
     json: 'View JSON',
   },
   'zh-CN': {
-    title: 'RE8CH Cluster | 全球运行时调度地图',
-    description: 'RE8CH Cluster 用可交互 GIS 地图展示全球节点位置、任务分配、匿名集群事件和数据包流向。',
+    title: 'Pillars Cloud | 全球运行时调度地图',
+    description: 'Pillars Cloud 用可交互 GIS 地图展示全球节点位置、任务分配、匿名集群事件和数据包流向。',
     nav: ['集群地图'],
-    eyebrow: 'RE8CH 集群',
+    eyebrow: 'Pillars Cloud',
     heroTitle: '集群地图',
     heroLead: '节点位置、任务路径、数据包流向和集群响应放在同一张地图里查看。',
     primary: '进入地图演示',
@@ -69,10 +69,10 @@ const copy = {
     json: '查看 JSON',
   },
   'zh-TW': {
-    title: 'RE8CH Cluster | 執行期交付層',
-    description: 'RE8CH Cluster 展示 Gateway、Control Plane、Worker Pool 與 Service 的請求路徑，同時不暴露私有基礎設施。',
+    title: 'Pillars Cloud | 執行期交付層',
+    description: 'Pillars Cloud 展示 Gateway、Control Plane、Worker Pool 與 Service 的請求路徑，同時不暴露私有基礎設施。',
     nav: ['叢集地圖'],
-    eyebrow: 'RE8CH 叢集',
+    eyebrow: 'Pillars Cloud',
     heroTitle: '流量進入叢集，然後找到合適的執行期。',
     heroLead: '面向 RE8CH 執行層的在地化產品頁，說明建置、交付、調度與健康訊號。',
     primary: '查看流量路徑',
@@ -118,7 +118,7 @@ const localized = {
 for (const [locale, [shortTitle, heroTitle, heroLead]] of Object.entries(localized)) {
   copy[locale] = {
     ...copy.en,
-    title: `RE8CH Cluster | ${shortTitle}`,
+    title: `Pillars Cloud | ${shortTitle}`,
     description: heroLead,
     heroTitle,
     heroLead,
@@ -135,7 +135,7 @@ function jsonAttr(value) {
 
 function sharedAssetLoader() {
   return [
-    `<script>window.RE8CH_NAVIGATOR_CONFIG={products:{cluster:{label:'Cluster',href:'https://cluster.re8ch.com',icon:'SVG/logo.svg',color:'#00b559'}}};window.RE8CH_FOOTER_CONFIG={products:[{id:'compocv',label:'CompoCV',href:'https://compocv.re8ch.com',icon:'PRODUCTS/compocv/SVG/icon.svg',brandColor:'#2563eb'},{id:'anycam',label:'Anycam',href:'https://anycam.re8ch.com',icon:'PRODUCTS/anycam/SVG/icon.svg',brandColor:'#16a34a'},{id:'anysite',label:'AnySite',href:'https://anysiteonearth.re8ch.com',icon:'PRODUCTS/anysiteonearth/SVG/icon.svg',brandColor:'#14b8c4'},{id:'cluster',label:'Cluster',href:'https://cluster.re8ch.com',icon:'SVG/logo.svg',brandColor:'#00b559'},{id:'ledger',label:'Ledger',href:'https://ledger.re8ch.com',icon:'PRODUCTS/lizhang-ledger/SVG/icon.svg',brandColor:'#2563eb'},{id:'observable',label:'Observable',href:'https://observable.re8ch.com',icon:'PRODUCTS/observable/SVG/icon.svg',brandColor:'#f81018'},{id:'aesthete',label:'Aesthete',href:'https://aesthete.re8ch.com',icon:'PRODUCTS/aesthete/SVG/icon.svg',brandColor:'#d6a23e'},{id:'phonaid',label:'Phonaid',href:'https://phonaid.com',icon:'PRODUCTS/phonaid/SVG/icon.svg',brandColor:'#8b5cf6'},{id:'registry-image',label:'Registry Image',href:'https://image.re8ch.com',icon:'PRODUCTS/registry/SVG/icon.svg',brandColor:'#0a7fbe'}]};</script>`,
+    `<script>window.RE8CH_NAVIGATOR_CONFIG={products:{cluster:{label:'Pillars Cloud',href:'https://cluster.re8ch.com',icon:'SVG/logo.svg',color:'#00b559'}}};window.RE8CH_FOOTER_CONFIG={products:[{id:'compocv',label:'CompoCV',href:'https://compocv.re8ch.com',icon:'PRODUCTS/compocv/SVG/icon.svg',brandColor:'#2563eb'},{id:'anycam',label:'Anycam',href:'https://anycam.re8ch.com',icon:'PRODUCTS/anycam/SVG/icon.svg',brandColor:'#16a34a'},{id:'anysite',label:'AnySite',href:'https://anysiteonearth.re8ch.com',icon:'PRODUCTS/anysiteonearth/SVG/icon.svg',brandColor:'#14b8c4'},{id:'cluster',label:'Pillars Cloud',href:'https://cluster.re8ch.com',icon:'SVG/logo.svg',brandColor:'#00b559'},{id:'ledger',label:'Ledger',href:'https://ledger.re8ch.com',icon:'PRODUCTS/lizhang-ledger/SVG/icon.svg',brandColor:'#2563eb'},{id:'observable',label:'Siren',href:'https://observable.re8ch.com',icon:'PRODUCTS/observable/SVG/icon.svg',brandColor:'#f81018'},{id:'aesthete',label:'Aesthete',href:'https://aesthete.re8ch.com',icon:'PRODUCTS/aesthete/SVG/icon.svg',brandColor:'#d6a23e'},{id:'phonaid',label:'Phonaid',href:'https://phonaid.com',icon:'PRODUCTS/phonaid/SVG/icon.svg',brandColor:'#8b5cf6'},{id:'registry-image',label:'Strata Silica',href:'https://image.re8ch.com',icon:'PRODUCTS/registry/SVG/icon.svg',brandColor:'#0a7fbe'}]};</script>`,
     `<script src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js" defer></script>`,
     `<script src="${brandAssetsDistBaseUrl}/re8ch-navigator.js" defer></script>`,
     `<script src="${brandAssetsDistBaseUrl}/re8ch-footer.js" defer></script>`,
@@ -144,7 +144,6 @@ function sharedAssetLoader() {
 
 function faviconLinks() {
   return `<link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">`;
 }
@@ -182,9 +181,9 @@ function languageOptions(path = '') {
 
 const ui = {
   en: {
-    eyebrow: 'RE8CH Cloud',
+    eyebrow: 'Pillars Cloud',
     heroTitle: 'The whole planet,<br>in the palm of your hand.',
-    heroLead: 'RE8CH Cluster stitches nodes across continents into one cloud network: edges take traffic close to users, the control plane schedules, and workers run where the data is.',
+    heroLead: 'Pillars Cloud stitches nodes across continents into one cloud network: edges take traffic close to users, the control plane schedules, and workers run where the data is.',
     navMap: 'Globe', navRegions: 'Regions', navLayers: 'Layers', navReplay: 'Replay',
     ctaRegions: 'See coverage', ctaJson: 'Snapshot JSON',
     statNodes: 'Nodes', statRegions: 'Regions', statReady: 'Readiness', statWorkloads: 'Workloads',
@@ -206,9 +205,9 @@ const ui = {
     nodesUnit: 'nodes', citiesMore: 'more',
   },
   'zh-CN': {
-    eyebrow: 'RE8CH Cloud',
+    eyebrow: 'Pillars Cloud',
     heroTitle: '整个星球，<br>一掌之间。',
-    heroLead: 'RE8CH Cluster 把分布在各大洲的节点编成一张云网络：边缘就近接入，控制面统一调度，Worker 在数据旁边运行。',
+    heroLead: 'Pillars Cloud 把分布在各大洲的节点编成一张云网络：边缘就近接入，控制面统一调度，Worker 在数据旁边运行。',
     navMap: '地球', navRegions: '覆盖', navLayers: '分层', navReplay: '回放',
     ctaRegions: '查看覆盖区域', ctaJson: '快照 JSON',
     statNodes: '节点', statRegions: '区域', statReady: '就绪度', statWorkloads: '工作负载',
@@ -230,9 +229,9 @@ const ui = {
     nodesUnit: '个节点', citiesMore: '更多',
   },
   'zh-TW': {
-    eyebrow: 'RE8CH Cloud',
+    eyebrow: 'Pillars Cloud',
     heroTitle: '整個星球，<br>一掌之間。',
-    heroLead: 'RE8CH Cluster 把分布在各大洲的節點編成一張雲網路：邊緣就近接入，控制面統一調度，Worker 在資料旁邊執行。',
+    heroLead: 'Pillars Cloud 把分布在各大洲的節點編成一張雲網路：邊緣就近接入，控制面統一調度，Worker 在資料旁邊執行。',
     navMap: '地球', navRegions: '覆蓋', navLayers: '分層', navReplay: '回放',
     ctaRegions: '查看覆蓋區域', ctaJson: '快照 JSON',
     statNodes: '節點', statRegions: '區域', statReady: '就緒度', statWorkloads: '工作負載',
@@ -254,9 +253,9 @@ const ui = {
     nodesUnit: '個節點', citiesMore: '更多',
   },
   ja: {
-    eyebrow: 'RE8CH Cloud',
+    eyebrow: 'Pillars Cloud',
     heroTitle: '地球まるごと、<br>手のひらに。',
-    heroLead: 'RE8CH Cluster は各大陸のノードをひとつのクラウドネットワークに束ねます。エッジが近くで受け、コントロールプレーンが割り当て、ワーカーがデータのそばで動きます。',
+    heroLead: 'Pillars Cloud は各大陸のノードをひとつのクラウドネットワークに束ねます。エッジが近くで受け、コントロールプレーンが割り当て、ワーカーがデータのそばで動きます。',
     navMap: '地球儀', navRegions: '拠点', navLayers: 'レイヤー', navReplay: 'リプレイ',
     ctaRegions: '拠点を見る', ctaJson: 'スナップショット JSON',
     statNodes: 'ノード', statRegions: 'リージョン', statReady: '準備率', statWorkloads: 'ワークロード',
@@ -329,7 +328,7 @@ function renderPage(locale) {
         <section class="hero" id="map">
           <div class="hero-grid">
             <div class="hero-copy">
-              <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>${htmlEscape(u.eyebrow)}</p>
+              <p class="eyebrow"><img class="product-mark" src="/brand-icon.png" alt="">${htmlEscape(u.eyebrow)}</p>
               <h1>${u.heroTitle}</h1>
               <p class="lead">${htmlEscape(u.heroLead)}</p>
               <div class="hero-actions">
@@ -504,7 +503,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', '_worker.js', '_headers', 'favicon.ico', 'favicon.svg', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }

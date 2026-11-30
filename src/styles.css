@@ -62,6 +62,7 @@ h1, h2, h3, p { margin: 0; }
 .hero-grid { align-items: center; display: grid; gap: clamp(24px, 4vw, 56px); grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); margin: 0 auto; max-width: 1200px; padding: 0 clamp(16px, 4vw, 32px); }
 .hero-copy { display: grid; gap: 22px; }
 .eyebrow { align-items: center; color: var(--accent-ink); display: inline-flex; font-size: 13px; font-weight: 700; gap: 10px; letter-spacing: .06em; text-transform: uppercase; }
+.product-mark { height: 40px; object-fit: contain; width: 40px; }
 .hero h1 { font-size: clamp(34px, 4.4vw, 56px); font-weight: 760; letter-spacing: -0.02em; line-height: 1.05; }
 .hero .lead { color: var(--muted); font-size: clamp(16px, 1.5vw, 18px); max-width: 520px; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
