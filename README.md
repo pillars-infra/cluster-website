@@ -1,4 +1,4 @@
-# RE8CH Cluster Website
+# Pillars Cloud Website
 
 Standalone international product capability website for:
 
