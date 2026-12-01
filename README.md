@@ -61,6 +61,13 @@ https://zh-brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon.svg
   `ap-chengdu`, with EdgeOne expected at `https://cn.cluster.re8ch.com`.
 - Run `npm run verify:i18n` after build to verify generated SEO coverage.
 
+Global builds read `GA4_MEASUREMENT_ID` and `POSTHOG_HOST` from organization
+variables, plus `CLOUDFLARE_WEB_ANALYTICS_TOKEN` and `POSTHOG_PROJECT_TOKEN`
+from organization secrets. GA4 and Cloudflare remain independent page-view
+sources. PostHog loads only after explicit consent and disables autocapture,
+replay, heatmaps, surveys, exceptions, and feature flags. China builds ignore
+all third-party analytics values.
+
 ## Globe
 
 The hero globe renders a precomputed land dot grid (`src/land-dots.json`, flat
