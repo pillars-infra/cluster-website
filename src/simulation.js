@@ -22,6 +22,7 @@ const state = {
   activeScenario: 'latency',
   region: 'all',
   preview: true,
+  paused: reducedMotion.matches,
 };
 
 const scenarios = {
@@ -339,7 +340,7 @@ function refreshGlobe(chart) {
     .arcDashLength((arc) => (arc.active ? 0.5 : 0.35))
     .arcDashGap((arc) => (arc.active ? 0.25 : 1.2))
     .arcDashInitialGap((arc) => (Math.abs(hashCode(arc.id)) % 100) / 100)
-    .arcDashAnimateTime((arc) => (reducedMotion.matches ? 0 : arc.active ? 1800 : 3600));
+    .arcDashAnimateTime((arc) => (reducedMotion.matches || state.paused ? 0 : arc.active ? 1800 : 3600));
 }
 
 function setRegion(region) {
@@ -353,7 +354,7 @@ function setRegion(region) {
   state.charts.forEach((chart) => {
     const pov = regions[state.region].pov;
     const controls = chart.globe.controls();
-    controls.autoRotate = !pov && !reducedMotion.matches;
+    controls.autoRotate = !pov && !reducedMotion.matches && !state.paused;
     if (pov) chart.globe.pointOfView({ ...pov, altitude: chart.altitude }, 1100);
   });
 }
@@ -361,6 +362,10 @@ function setRegion(region) {
 function start(stage) {
   const target = stage.querySelector('.globe-map');
   if (!target || !window.Globe) return;
+  if (window.matchMedia('(max-width: 620px)').matches) {
+    stage.classList.add('simulation-ready');
+    return;
+  }
   const globe = window.Globe({ animateIn: !reducedMotion.matches })(target)
     .backgroundColor('rgba(0,0,0,0)')
     .showAtmosphere(true)
@@ -436,6 +441,17 @@ document.addEventListener('click', (event) => {
     if (regionButton.classList.contains('region-card')) document.getElementById('map')?.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth' });
     return;
   }
+  const motionButton = event.target.closest('[data-motion-toggle]');
+  if (motionButton) {
+    state.paused = !state.paused;
+    motionButton.setAttribute('aria-pressed', state.paused ? 'true' : 'false');
+    motionButton.textContent = state.paused ? (copy.motionResume || 'Resume routes') : (copy.motionPause || 'Pause routes');
+    state.charts.forEach((chart) => {
+      chart.globe.controls().autoRotate = !state.paused && !reducedMotion.matches && state.region === 'all';
+      refreshGlobe(chart);
+    });
+    return;
+  }
   const scenarioButton = event.target.closest('[data-scenario]');
   if (scenarioButton) {
     state.activeScenario = scenarios[scenarioButton.dataset.scenario] ? scenarioButton.dataset.scenario : 'latency';
@@ -465,7 +481,20 @@ window.addEventListener('re8ch-theme-change', () => {
   renderRegions();
 });
 
-reducedMotion.addEventListener?.('change', () => setRegion(state.region));
+reducedMotion.addEventListener?.('change', () => {
+  state.paused = reducedMotion.matches;
+  document.querySelectorAll('[data-motion-toggle]').forEach((button) => {
+    button.setAttribute('aria-pressed', state.paused ? 'true' : 'false');
+    button.textContent = state.paused ? (copy.motionResume || 'Resume routes') : (copy.motionPause || 'Pause routes');
+  });
+  setRegion(state.region);
+  state.charts.forEach(refreshGlobe);
+});
+
+document.querySelectorAll('[data-motion-toggle]').forEach((button) => {
+  button.setAttribute('aria-pressed', state.paused ? 'true' : 'false');
+  button.textContent = state.paused ? (copy.motionResume || 'Resume routes') : (copy.motionPause || 'Pause routes');
+});
 
 applySnapshot(window.__re8chSnapshots?.cluster || null);
 
