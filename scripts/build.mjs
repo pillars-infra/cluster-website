@@ -191,10 +191,15 @@ function languageOptions(path = '') {
 const ui = {
   en: {
     eyebrow: 'Pillars Cloud',
-    heroTitle: 'The whole planet,<br>in the palm of your hand.',
-    heroLead: 'Pillars Cloud stitches nodes across continents into one cloud network: edges take traffic close to users, the control plane schedules, and workers run where the data is.',
+    heroTitle: 'Decide where work runs<br>—and why.',
+    heroLead: 'Pillars Cloud narrows candidate nodes by latency, health, capacity, and data locality, then records an auditable placement and its operational owner.',
     navMap: 'Globe', navRegions: 'Regions', navLayers: 'Layers', navReplay: 'Replay',
-    ctaRegions: 'See coverage', ctaJson: 'Snapshot JSON',
+    ctaRegions: 'Inspect a placement', ctaJson: 'Snapshot JSON',
+    decisionLabel: 'Representative placement path', constraintLabel: 'Constraints', constraintText: 'latency · health · data locality',
+    candidateLabel: 'Candidates', candidateText: 'eligible edge and worker nodes', placementLabel: 'Decision', placementText: 'nearest healthy worker',
+    ownerLabel: 'Responsibility', ownerText: 'Pillars schedules · workload owner observes',
+    motionPause: 'Pause routes', motionResume: 'Resume routes',
+    mobileNodeLabel: 'Focused node view', mobileNodeTitle: 'Selected worker candidate', mobileNodeStatus: 'Eligible after constraints',
     statNodes: 'Nodes', statRegions: 'Regions', statReady: 'Readiness', statWorkloads: 'Workloads',
     regionAll: 'Global', regionApac: 'Asia Pacific', regionEmea: 'Europe & Africa', regionAmericas: 'Americas',
     regionsTitle: 'Where the nodes are',
@@ -215,10 +220,15 @@ const ui = {
   },
   'zh-CN': {
     eyebrow: 'Pillars Cloud',
-    heroTitle: '整个星球，<br>一掌之间。',
-    heroLead: 'Pillars Cloud 把分布在各大洲的节点编成一张云网络：边缘就近接入，控制面统一调度，Worker 在数据旁边运行。',
+    heroTitle: '决定工作在哪里运行，<br>也说明为什么。',
+    heroLead: 'Pillars Cloud 按延迟、健康、容量和数据位置缩小候选节点，再记录可审计的调度结果与运行责任。',
     navMap: '地球', navRegions: '覆盖', navLayers: '分层', navReplay: '回放',
-    ctaRegions: '查看覆盖区域', ctaJson: '快照 JSON',
+    ctaRegions: '检查一次调度', ctaJson: '快照 JSON',
+    decisionLabel: '代表性调度路径', constraintLabel: '约束', constraintText: '延迟 · 健康 · 数据位置',
+    candidateLabel: '候选节点', candidateText: '符合条件的边缘与 Worker', placementLabel: '调度结果', placementText: '最近的健康 Worker',
+    ownerLabel: '责任边界', ownerText: 'Pillars 负责调度 · 工作负载方负责观测',
+    motionPause: '暂停路由', motionResume: '继续路由',
+    mobileNodeLabel: '聚焦节点视图', mobileNodeTitle: '已选择的 Worker 候选', mobileNodeStatus: '约束检查通过',
     statNodes: '节点', statRegions: '区域', statReady: '就绪度', statWorkloads: '工作负载',
     regionAll: '全球', regionApac: '亚太', regionEmea: '欧洲与非洲', regionAmericas: '美洲',
     regionsTitle: '节点分布',
@@ -239,10 +249,15 @@ const ui = {
   },
   'zh-TW': {
     eyebrow: 'Pillars Cloud',
-    heroTitle: '整個星球，<br>一掌之間。',
-    heroLead: 'Pillars Cloud 把分布在各大洲的節點編成一張雲網路：邊緣就近接入，控制面統一調度，Worker 在資料旁邊執行。',
+    heroTitle: '決定工作在哪裡執行，<br>也說明為什麼。',
+    heroLead: 'Pillars Cloud 依延遲、健康、容量與資料位置縮小候選節點，再記錄可稽核的調度結果與執行責任。',
     navMap: '地球', navRegions: '覆蓋', navLayers: '分層', navReplay: '回放',
-    ctaRegions: '查看覆蓋區域', ctaJson: '快照 JSON',
+    ctaRegions: '檢查一次調度', ctaJson: '快照 JSON',
+    decisionLabel: '代表性調度路徑', constraintLabel: '約束', constraintText: '延遲 · 健康 · 資料位置',
+    candidateLabel: '候選節點', candidateText: '符合條件的邊緣與 Worker', placementLabel: '調度結果', placementText: '最近的健康 Worker',
+    ownerLabel: '責任邊界', ownerText: 'Pillars 負責調度 · 工作負載方負責觀測',
+    motionPause: '暫停路由', motionResume: '繼續路由',
+    mobileNodeLabel: '聚焦節點視圖', mobileNodeTitle: '已選擇的 Worker 候選', mobileNodeStatus: '約束檢查通過',
     statNodes: '節點', statRegions: '區域', statReady: '就緒度', statWorkloads: '工作負載',
     regionAll: '全球', regionApac: '亞太', regionEmea: '歐洲與非洲', regionAmericas: '美洲',
     regionsTitle: '節點分布',
@@ -263,10 +278,15 @@ const ui = {
   },
   ja: {
     eyebrow: 'Pillars Cloud',
-    heroTitle: '地球まるごと、<br>手のひらに。',
-    heroLead: 'Pillars Cloud は各大陸のノードをひとつのクラウドネットワークに束ねます。エッジが近くで受け、コントロールプレーンが割り当て、ワーカーがデータのそばで動きます。',
+    heroTitle: 'ワークロードの実行先と、<br>その理由を決める。',
+    heroLead: 'Pillars Cloud は遅延、健全性、容量、データ局所性で候補を絞り、監査可能な配置判断と運用責任を記録します。',
     navMap: '地球儀', navRegions: '拠点', navLayers: 'レイヤー', navReplay: 'リプレイ',
-    ctaRegions: '拠点を見る', ctaJson: 'スナップショット JSON',
+    ctaRegions: '配置を確認', ctaJson: 'スナップショット JSON',
+    decisionLabel: '代表的な配置パス', constraintLabel: '制約', constraintText: '遅延 · 健全性 · データ局所性',
+    candidateLabel: '候補', candidateText: '適格なエッジとワーカーノード', placementLabel: '判断', placementText: '最寄りの健全なワーカー',
+    ownerLabel: '責任', ownerText: 'Pillars が配置 · 所有者が監視',
+    motionPause: 'ルートを停止', motionResume: 'ルートを再開',
+    mobileNodeLabel: 'フォーカスノード表示', mobileNodeTitle: '選択されたワーカー候補', mobileNodeStatus: '制約を通過',
     statNodes: 'ノード', statRegions: 'リージョン', statReady: '準備率', statWorkloads: 'ワークロード',
     regionAll: '全体', regionApac: 'アジア太平洋', regionEmea: '欧州・アフリカ', regionAmericas: '米州',
     regionsTitle: 'ノードの分布',
@@ -309,6 +329,7 @@ function renderPage(locale) {
     regionAll: u.regionAll, regionApac: u.regionApac, regionEmea: u.regionEmea, regionAmericas: u.regionAmericas,
     hudLive: u.hudLive, hudPreview: u.hudPreview, nodesUnit: u.nodesUnit, citiesMore: u.citiesMore,
     layer_gateway: u.layerGateway, layer_control: u.layerControl, layer_worker: u.layerWorker,
+    motionPause: u.motionPause, motionResume: u.motionResume,
   };
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
@@ -341,8 +362,17 @@ function renderPage(locale) {
               <h1>${u.heroTitle}</h1>
               <p class="lead">${htmlEscape(u.heroLead)}</p>
               <div class="hero-actions">
-                <a class="button primary" href="#regions">${htmlEscape(u.ctaRegions)}</a>
+                <a class="button primary" href="#workflow">${htmlEscape(u.ctaRegions)}</a>
                 <a class="button" href="${product.endpoint}">${htmlEscape(u.ctaJson)}</a>
+              </div>
+              <div class="decision-card" aria-label="${htmlEscape(u.decisionLabel)}">
+                <small>${htmlEscape(u.decisionLabel)}</small>
+                <ol>
+                  <li><span>${htmlEscape(u.constraintLabel)}</span><strong>${htmlEscape(u.constraintText)}</strong></li>
+                  <li><span>${htmlEscape(u.candidateLabel)}</span><strong>${htmlEscape(u.candidateText)}</strong></li>
+                  <li><span>${htmlEscape(u.placementLabel)}</span><strong>${htmlEscape(u.placementText)}</strong></li>
+                </ol>
+                <p><span>${htmlEscape(u.ownerLabel)}</span><strong>${htmlEscape(u.ownerText)}</strong></p>
               </div>
               <dl class="stat-row">
                 <div><dt>${htmlEscape(u.statNodes)}</dt><dd data-stat="nodes">--</dd></div>
@@ -360,7 +390,14 @@ function renderPage(locale) {
               <div class="globe-hud">
                 <span class="hud-source"><i class="live-dot" aria-hidden="true"></i><span data-map-source>--</span></span>
                 <span data-map-selected></span>
+                <button class="route-toggle" type="button" data-motion-toggle aria-pressed="false">${htmlEscape(u.motionPause)}</button>
               </div>
+              <article class="mobile-node-card">
+                <small>${htmlEscape(u.mobileNodeLabel)}</small>
+                <strong>${htmlEscape(u.mobileNodeTitle)}</strong>
+                <span><i class="role-dot" aria-hidden="true"></i>${htmlEscape(u.mobileNodeStatus)}</span>
+                <p>${htmlEscape(u.placementText)}</p>
+              </article>
               <div class="region-switch" role="group" aria-label="${htmlEscape(u.statRegions)}">
                 <button type="button" class="active" data-region="all">${htmlEscape(u.regionAll)}</button>
                 <button type="button" data-region="apac">${htmlEscape(u.regionApac)}</button>
@@ -516,8 +553,10 @@ for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
-const analyticsSource = readFileSync(join(sourceDir, 'analytics.js'), 'utf8')
-  .replace('__RE8CH_ANALYTICS_CONFIG__', JSON.stringify(analyticsConfig));
+const analyticsSource = isChina
+  ? ''
+  : readFileSync(join(sourceDir, 'analytics.js'), 'utf8')
+    .replace('__RE8CH_ANALYTICS_CONFIG__', JSON.stringify(analyticsConfig));
 writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'client.js'), 'utf8')}\n${analyticsSource}\n`);
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
