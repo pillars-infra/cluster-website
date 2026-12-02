@@ -6,7 +6,8 @@ const sourceDir = join(root, 'src');
 const isChina = process.argv.includes('--china') || process.env.BRAND_ASSETS_REGION === 'zh';
 const outputDir = join(root, isChina ? 'dist-cn' : 'dist');
 const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-assets.re8ch.com').replace(/\/+$/, '');
-const brandAssetsDistBaseUrl = `${brandAssetsBaseUrl}${isChina ? '/dist' : '/dist/current'}`;
+const sharedShellRelease = '20261202-d55b88f';
+const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://cluster.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
 const assetVersion = '20261019-palm-globe-1';
@@ -146,8 +147,8 @@ function sharedAssetLoader() {
   return [
     `<script>window.RE8CH_NAVIGATOR_CONFIG={products:{cluster:{label:'Pillars Cloud',href:'https://cluster.re8ch.com',icon:'SVG/logo.svg',color:'#00b559'}}};window.RE8CH_FOOTER_CONFIG={products:[{id:'compocv',label:'CompoCV',href:'https://compocv.re8ch.com',icon:'PRODUCTS/compocv/SVG/icon.svg',brandColor:'#2563eb'},{id:'anycam',label:'Anycam',href:'https://anycam.re8ch.com',icon:'PRODUCTS/anycam/SVG/icon.svg',brandColor:'#16a34a'},{id:'anysite',label:'AnySite',href:'https://anysiteonearth.re8ch.com',icon:'PRODUCTS/anysiteonearth/SVG/icon.svg',brandColor:'#14b8c4'},{id:'cluster',label:'Pillars Cloud',href:'https://cluster.re8ch.com',icon:'SVG/logo.svg',brandColor:'#00b559'},{id:'ledger',label:'Ledger',href:'https://ledger.re8ch.com',icon:'PRODUCTS/lizhang-ledger/SVG/icon.svg',brandColor:'#2563eb'},{id:'observable',label:'Siren',href:'https://observable.re8ch.com',icon:'PRODUCTS/observable/SVG/icon.svg',brandColor:'#f81018'},{id:'aesthete',label:'Aesthete',href:'https://aesthete.re8ch.com',icon:'PRODUCTS/aesthete/SVG/icon.svg',brandColor:'#d6a23e'},{id:'phonaid',label:'Phonaid',href:'https://phonaid.com',icon:'PRODUCTS/phonaid/SVG/icon.svg',brandColor:'#8b5cf6'},{id:'registry-image',label:'Strata Silica',href:'https://image.re8ch.com',icon:'PRODUCTS/registry/SVG/icon.svg',brandColor:'#0a7fbe'}]};</script>`,
     `<script src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js" defer></script>`,
-    `<script src="${brandAssetsDistBaseUrl}/re8ch-navigator.js" defer></script>`,
-    `<script src="${brandAssetsDistBaseUrl}/re8ch-footer.js" defer></script>`,
+    `<script src="${sharedShellAsset('navigator', 're8ch-navigator.js')}" defer></script>`,
+    `<script src="${sharedShellAsset('footer', 're8ch-footer.js')}" defer></script>`,
   ].join('');
 }
 
@@ -346,8 +347,8 @@ function renderPage(locale) {
     ${alternateLinks()}
     ${faviconLinks()}
     <link rel="stylesheet" href="/styles.css?v=${assetVersion}">
-    <link rel="stylesheet" href="${brandAssetsDistBaseUrl}/re8ch-navigator.css">
-    <link rel="stylesheet" href="${brandAssetsDistBaseUrl}/re8ch-footer.css">
+    <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
+    <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
     <script>document.documentElement.dataset.theme = localStorage.getItem('re8ch-product-theme') === 'light' || localStorage.getItem('re8ch-product-theme') === 'dark' ? localStorage.getItem('re8ch-product-theme') : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
     ${sharedAssetLoader()}
   </head>
@@ -484,8 +485,8 @@ function renderAccountPage(locale) {
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks('account/')}
     ${faviconLinks()}
-    <link rel="stylesheet" href="${brandAssetsDistBaseUrl}/re8ch-navigator.css">
-    <link rel="stylesheet" href="${brandAssetsDistBaseUrl}/re8ch-footer.css">
+    <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
+    <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
     ${sharedAssetLoader()}
     <style>:root{color-scheme:light;--ink:#06101f;--muted:#56647a;--line:#dce4ef;--soft:#f6f8fb;--paper:#fff;--accent:${product.accent}}*{box-sizing:border-box}body{margin:0;background:var(--soft);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:0}.shell{min-height:100svh}.account{margin:0 auto;max-width:1040px;padding:clamp(84px,10vw,126px) clamp(18px,5vw,56px) 48px}.eyebrow{color:var(--accent);font-size:13px;font-weight:950;text-transform:uppercase}h1{font-size:clamp(42px,7vw,78px);line-height:.95;margin:16px 0}.lead{color:#26354a;font-size:clamp(19px,2.5vw,26px);font-weight:800;line-height:1.25;max-width:760px}.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);margin-top:30px}.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px}.card h2{font-size:22px;margin:0 0 14px}.kv{display:grid;gap:10px}.kv div{border-top:1px solid var(--line);display:grid;gap:4px;padding-top:10px}.kv span{color:var(--muted);font-size:12px;font-weight:900;text-transform:uppercase}.kv strong{font-size:16px;overflow-wrap:anywhere}.button{align-items:center;border:1px solid var(--line);border-radius:8px;color:var(--ink);display:inline-flex;font-weight:900;justify-content:center;min-height:44px;padding:0 16px;text-decoration:none}.primary{background:var(--ink);border-color:var(--ink);color:#fff}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.hidden{display:none}.status{background:#edf9f2;border:1px solid #bfe8cd;border-radius:8px;color:#14532d;font-weight:900;margin-top:16px;padding:12px 14px}@media(max-width:820px){.grid{grid-template-columns:1fr}}</style>
   </head>
