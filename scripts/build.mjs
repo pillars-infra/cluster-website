@@ -84,7 +84,7 @@ const copy = {
     nav: ['叢集地圖'],
     eyebrow: 'Pillars Cloud',
     heroTitle: '流量進入叢集，然後找到合適的執行期。',
-    heroLead: '面向 RE8CH 執行層的在地化產品頁，說明建置、交付、調度與健康訊號。',
+    heroLead: 'Pillars Cloud 在地化產品頁，說明建置、交付、調度與健康訊號。',
     primary: '查看流量路徑',
     secondary: '開啟 Observable',
     metricsTitle: '執行訊號',
@@ -99,30 +99,30 @@ const copy = {
 };
 
 const localized = {
-  es: ['Capa de entrega runtime', 'El tráfico entra al clúster y encuentra el runtime correcto.', 'Superficie localizada para compilación, entrega, programación y salud del runtime RE8CH.'],
-  ar: ['طبقة تسليم التشغيل', 'تدخل الحركة إلى العنقود ثم تجد بيئة التشغيل المناسبة.', 'سطح منتج محلي للبناء والتسليم والجدولة وإشارات الصحة في RE8CH.'],
-  hi: ['रनटाइम डिलीवरी लेयर', 'ट्रैफिक क्लस्टर में आता है और सही runtime खोजता है.', 'RE8CH runtime layer के build, delivery, scheduling और health signals के लिए स्थानीयकृत product surface.'],
-  'pt-BR': ['Camada de entrega runtime', 'O tráfego entra no cluster e encontra o runtime certo.', 'Superfície localizada para build, entrega, agendamento e sinais de saúde do runtime RE8CH.'],
-  bn: ['রানটাইম ডেলিভারি স্তর', 'ট্রাফিক ক্লাস্টারে ঢুকে সঠিক runtime খুঁজে পায়।', 'RE8CH runtime স্তরের build, delivery, scheduling ও health signal-এর localized product surface।'],
-  ru: ['Слой доставки runtime', 'Трафик входит в кластер и находит правильный runtime.', 'Локализованная продуктовая поверхность для сборки, доставки, планирования и health-сигналов RE8CH runtime.'],
-  ja: ['ランタイム配信レイヤー', 'トラフィックはクラスターに入り、適切なランタイムへ届きます。', 'RE8CH ランタイム層のビルド、配信、スケジューリング、健全性シグナルを説明するローカライズされた製品面です。'],
-  fr: ['Couche de livraison runtime', 'Le trafic entre dans le cluster puis trouve le bon runtime.', 'Surface produit localisée pour build, livraison, planification et signaux de santé du runtime RE8CH.'],
-  de: ['Runtime-Auslieferungsschicht', 'Traffic gelangt in den Cluster und findet die passende Runtime.', 'Lokalisierte Produktfläche für Build, Delivery, Scheduling und Health-Signale der RE8CH Runtime.'],
-  ko: ['런타임 전달 계층', '트래픽이 클러스터에 들어와 올바른 런타임을 찾습니다.', 'RE8CH 런타임 계층의 빌드, 전달, 스케줄링, 상태 신호를 설명하는 현지화 제품 화면입니다.'],
-  id: ['Lapisan pengiriman runtime', 'Trafik masuk ke cluster lalu menemukan runtime yang tepat.', 'Permukaan produk lokal untuk build, delivery, scheduling, dan sinyal kesehatan runtime RE8CH.'],
-  tr: ['Runtime teslim katmanı', 'Trafik kümeye girer ve doğru runtime yolunu bulur.', 'RE8CH runtime katmanında build, teslim, zamanlama ve sağlık sinyalleri için yerelleştirilmiş ürün yüzeyi.'],
-  vi: ['Lớp phân phối runtime', 'Lưu lượng vào cluster rồi tìm đúng runtime.', 'Bề mặt sản phẩm bản địa hóa cho build, delivery, scheduling và tín hiệu sức khỏe runtime RE8CH.'],
-  it: ['Livello di consegna runtime', 'Il traffico entra nel cluster e trova il runtime corretto.', 'Superficie prodotto localizzata per build, delivery, scheduling e segnali di salute del runtime RE8CH.'],
-  fa: ['لایه تحویل runtime', 'ترافیک وارد کلاستر می‌شود و runtime درست را پیدا می‌کند.', 'سطح محصول بومی‌سازی‌شده برای build، delivery، scheduling و سیگنال‌های سلامت runtime در RE8CH.'],
-  ur: ['رن ٹائم ڈلیوری لیئر', 'ٹریفک کلسٹر میں داخل ہو کر درست runtime تلاش کرتا ہے۔', 'RE8CH runtime layer کے build، delivery، scheduling اور health signals کے لیے مقامی product surface۔'],
-  th: ['ชั้นส่งมอบ runtime', 'ทราฟฟิกเข้าสู่คลัสเตอร์แล้วพบ runtime ที่ถูกต้อง', 'หน้าผลิตภัณฑ์ที่แปลสำหรับ build, delivery, scheduling และสัญญาณสุขภาพของ runtime RE8CH'],
-  pl: ['Warstwa dostarczania runtime', 'Ruch wchodzi do klastra i znajduje właściwy runtime.', 'Zlokalizowana powierzchnia produktu dla build, delivery, scheduling i sygnałów zdrowia runtime RE8CH.'],
-  nl: ['Runtime-leveringslaag', 'Verkeer komt het cluster binnen en vindt de juiste runtime.', 'Gelokaliseerd productoppervlak voor build, delivery, scheduling en gezondheidssignalen van RE8CH runtime.'],
-  sw: ['Tabaka la uwasilishaji runtime', 'Trafiki huingia kwenye cluster na kupata runtime sahihi.', 'Uso wa bidhaa uliotafsiriwa kwa build, delivery, scheduling na ishara za afya za runtime ya RE8CH.'],
-  ms: ['Lapisan penghantaran runtime', 'Trafik masuk ke cluster dan menemui runtime yang betul.', 'Permukaan produk setempat untuk build, delivery, scheduling dan isyarat kesihatan runtime RE8CH.'],
-  fil: ['Runtime delivery layer', 'Papasok ang traffic sa cluster at hahanapin ang tamang runtime.', 'Localized product surface para sa build, delivery, scheduling, at health signals ng RE8CH runtime.'],
-  uk: ['Шар доставки runtime', 'Трафік входить у кластер і знаходить правильний runtime.', 'Локалізована продуктова поверхня для build, delivery, scheduling і health-сигналів runtime RE8CH.'],
-  he: ['שכבת מסירת runtime', 'התעבורה נכנסת לקלאסטר ומוצאת את ה-runtime הנכון.', 'משטח מוצר מקומי ל-build, delivery, scheduling ואותות בריאות של runtime RE8CH.'],
+  es: ['Capa de entrega runtime', 'El tráfico entra al clúster y encuentra el runtime correcto.', 'Superficie localizada para compilación, entrega, programación y salud del runtime Pillars Cloud.'],
+  ar: ['طبقة تسليم التشغيل', 'تدخل الحركة إلى العنقود ثم تجد بيئة التشغيل المناسبة.', 'سطح منتج محلي للبناء والتسليم والجدولة وإشارات الصحة في Pillars Cloud.'],
+  hi: ['रनटाइम डिलीवरी लेयर', 'ट्रैफिक क्लस्टर में आता है और सही runtime खोजता है.', 'Pillars Cloud runtime layer के build, delivery, scheduling और health signals के लिए स्थानीयकृत product surface.'],
+  'pt-BR': ['Camada de entrega runtime', 'O tráfego entra no cluster e encontra o runtime certo.', 'Superfície localizada para build, entrega, agendamento e sinais de saúde do runtime Pillars Cloud.'],
+  bn: ['রানটাইম ডেলিভারি স্তর', 'ট্রাফিক ক্লাস্টারে ঢুকে সঠিক runtime খুঁজে পায়।', 'Pillars Cloud runtime স্তরের build, delivery, scheduling ও health signal-এর localized product surface।'],
+  ru: ['Слой доставки runtime', 'Трафик входит в кластер и находит правильный runtime.', 'Локализованная продуктовая поверхность для сборки, доставки, планирования и health-сигналов Pillars Cloud runtime.'],
+  ja: ['ランタイム配信レイヤー', 'トラフィックはクラスターに入り、適切なランタイムへ届きます。', 'Pillars Cloud ランタイム層のビルド、配信、スケジューリング、健全性シグナルを説明するローカライズされた製品面です。'],
+  fr: ['Couche de livraison runtime', 'Le trafic entre dans le cluster puis trouve le bon runtime.', 'Surface produit localisée pour build, livraison, planification et signaux de santé du runtime Pillars Cloud.'],
+  de: ['Runtime-Auslieferungsschicht', 'Traffic gelangt in den Cluster und findet die passende Runtime.', 'Lokalisierte Produktfläche für Build, Delivery, Scheduling und Health-Signale der Pillars Cloud Runtime.'],
+  ko: ['런타임 전달 계층', '트래픽이 클러스터에 들어와 올바른 런타임을 찾습니다.', 'Pillars Cloud 런타임 계층의 빌드, 전달, 스케줄링, 상태 신호를 설명하는 현지화 제품 화면입니다.'],
+  id: ['Lapisan pengiriman runtime', 'Trafik masuk ke cluster lalu menemukan runtime yang tepat.', 'Permukaan produk lokal untuk build, delivery, scheduling, dan sinyal kesehatan runtime Pillars Cloud.'],
+  tr: ['Runtime teslim katmanı', 'Trafik kümeye girer ve doğru runtime yolunu bulur.', 'Pillars Cloud runtime katmanında build, teslim, zamanlama ve sağlık sinyalleri için yerelleştirilmiş ürün yüzeyi.'],
+  vi: ['Lớp phân phối runtime', 'Lưu lượng vào cluster rồi tìm đúng runtime.', 'Bề mặt sản phẩm bản địa hóa cho build, delivery, scheduling và tín hiệu sức khỏe runtime Pillars Cloud.'],
+  it: ['Livello di consegna runtime', 'Il traffico entra nel cluster e trova il runtime corretto.', 'Superficie prodotto localizzata per build, delivery, scheduling e segnali di salute del runtime Pillars Cloud.'],
+  fa: ['لایه تحویل runtime', 'ترافیک وارد کلاستر می‌شود و runtime درست را پیدا می‌کند.', 'سطح محصول بومی‌سازی‌شده برای build، delivery، scheduling و سیگنال‌های سلامت runtime در Pillars Cloud.'],
+  ur: ['رن ٹائم ڈلیوری لیئر', 'ٹریفک کلسٹر میں داخل ہو کر درست runtime تلاش کرتا ہے۔', 'Pillars Cloud runtime layer کے build، delivery، scheduling اور health signals کے لیے مقامی product surface۔'],
+  th: ['ชั้นส่งมอบ runtime', 'ทราฟฟิกเข้าสู่คลัสเตอร์แล้วพบ runtime ที่ถูกต้อง', 'หน้าผลิตภัณฑ์ที่แปลสำหรับ build, delivery, scheduling และสัญญาณสุขภาพของ runtime Pillars Cloud'],
+  pl: ['Warstwa dostarczania runtime', 'Ruch wchodzi do klastra i znajduje właściwy runtime.', 'Zlokalizowana powierzchnia produktu dla build, delivery, scheduling i sygnałów zdrowia runtime Pillars Cloud.'],
+  nl: ['Runtime-leveringslaag', 'Verkeer komt het cluster binnen en vindt de juiste runtime.', 'Gelokaliseerd productoppervlak voor build, delivery, scheduling en gezondheidssignalen van Pillars Cloud runtime.'],
+  sw: ['Tabaka la uwasilishaji runtime', 'Trafiki huingia kwenye cluster na kupata runtime sahihi.', 'Uso wa bidhaa uliotafsiriwa kwa build, delivery, scheduling na ishara za afya za runtime ya Pillars Cloud.'],
+  ms: ['Lapisan penghantaran runtime', 'Trafik masuk ke cluster dan menemui runtime yang betul.', 'Permukaan produk setempat untuk build, delivery, scheduling dan isyarat kesihatan runtime Pillars Cloud.'],
+  fil: ['Runtime delivery layer', 'Papasok ang traffic sa cluster at hahanapin ang tamang runtime.', 'Localized product surface para sa build, delivery, scheduling, at health signals ng Pillars Cloud runtime.'],
+  uk: ['Шар доставки runtime', 'Трафік входить у кластер і знаходить правильний runtime.', 'Локалізована продуктова поверхня для build, delivery, scheduling і health-сигналів runtime Pillars Cloud.'],
+  he: ['שכבת מסירת runtime', 'התעבורה נכנסת לקלאסטר ומוצאת את ה-runtime הנכון.', 'משטח מוצר מקומי ל-build, delivery, scheduling ואותות בריאות של runtime Pillars Cloud.'],
 };
 
 for (const [locale, [shortTitle, heroTitle, heroLead]] of Object.entries(localized)) {
@@ -664,7 +664,7 @@ writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'cli
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
 writeFileSync(join(outputDir, '404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · Pillars Cloud</title><h1>Not found</h1><p>The requested Pillars Cloud page does not exist.</p></html>\n');
-writeFileSync(join(outputDir, 'llms.txt'), `# Pillars Cloud\n\n> Cluster and cloud service operations from RE8CH.\n\n- Website: ${siteUrl}/en/\n- Product status: Public product information; operational access requires authorization.\n`);
+writeFileSync(join(outputDir, 'llms.txt'), `# Pillars Cloud\n\n> Open-source infrastructure for Kubernetes clusters you own: AmongClusters, PublicEdge, Advanced Fabric and Pillars Network. RE8CH is a Pillars Cloud customer.\n\n- Website: ${siteUrl}/en/\n- Source: https://github.com/pillars-infra\n- Product status: Public product information; operational access requires authorization.\n`);
 writeFileSync(join(outputDir, 'sitemap.xml'), renderSitemap());
 writeFileSync(join(outputDir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeFileSync(join(outputDir, `${indexNowKey}.txt`), `${indexNowKey}\n`);
