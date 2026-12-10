@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Pillars Cloud · 网络</title>
+<style>
+html,body{margin:0;height:100%;background:#050b14;color:#dce7f5;font:13px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+#g{position:fixed;inset:0}
+.cal{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:14px;align-items:flex-end;background:rgba(8,18,32,.72);border:1px solid rgba(140,170,210,.18);border-radius:14px;padding:10px 14px;backdrop-filter:blur(8px)}
+.days{display:grid;grid-template-columns:repeat(7,26px);gap:4px}
+.days b{font-weight:600;color:#6d819b;font-size:10px;text-align:center}
+.d{height:26px;border-radius:6px;display:grid;place-items:center;font-size:11px;color:#55677f;background:rgba(255,255,255,.03)}
+.d.has{color:#dce7f5;background:rgba(67,243,140,.16);cursor:pointer}
+.d.sel{background:#43f38c;color:#04120a;font-weight:700}
+.hours{display:grid;grid-template-columns:repeat(24,10px);gap:2px;align-items:end;height:40px}
+.hours i{display:block;background:rgba(255,255,255,.07);border-radius:2px;height:6px}
+.hours i.has{background:#43f38c}
+.hours i.sel{outline:1px solid #fff}
+.cal small{color:#6d819b;display:block;margin-bottom:4px}
+.legend{position:fixed;left:24px;bottom:24px;display:grid;gap:6px}
+.legend span{display:flex;gap:8px;align-items:center;color:#9fb1c8}
+.legend i{width:16px;height:3px;border-radius:2px}
+.trace{position:fixed;right:24px;bottom:24px;width:260px;background:rgba(8,18,32,.8);border:1px solid rgba(140,170,210,.18);border-radius:12px;padding:12px 14px;display:none}
+.trace h4{margin:0 0 6px;font-size:13px}
+.trace ol{margin:6px 0 0;padding-left:18px;color:#9fb1c8}
+.feed{position:fixed;right:24px;top:24px;width:260px;display:grid;gap:4px}
+.feed button{all:unset;cursor:pointer;display:flex;gap:8px;align-items:center;padding:4px 8px;border-radius:8px;background:rgba(8,18,32,.55);color:#b9c8db;font-size:12px}
+.feed button:hover{background:rgba(40,60,90,.7)}
+.feed i{width:8px;height:8px;border-radius:50%}
+.clusters{position:fixed;left:24px;top:24px;display:grid;gap:6px;color:#9fb1c8}
+.clusters span{display:flex;gap:8px;align-items:center}.clusters i{width:9px;height:9px;border-radius:2px}
+</style></head><body>
+<div id="g"></div>
+<div class="clusters"><span><i style="background:#43f38c"></i>Cluster 1 · 5 个站点 · Hubble 实时</span><span><i style="background:#4fb8ff"></i>Cluster 2 · 4 个站点 · 待接入 Hubble</span></div>
+<div class="feed" id="feed"></div>
+<div class="legend" id="legend"></div>
+<div class="trace" id="trace"></div>
+<div class="cal"><div><small id="month"></small><div class="days" id="days"></div></div><div><small id="hourlbl">小时 (UTC)</small><div class="hours" id="hours"></div></div></div>
+<script src="/globe.gl.min.js"></script>
+<script>
+const KIND={control:['控制面','#4fb8ff'],tcp:['服务调用','#43f38c'],health:['健康检查','#ffd619'],udp:['UDP','#c08bff'],dns:['DNS','#ff7a59'],https:['HTTPS','#43f38c'],http:['HTTP','#43f38c']};
+const SITES=[
+ ['re8ch:cn-hunan','湖南',28,113,'c1'],['re8ch:cn-hubei','湖北',31,114,'c1'],['re8ch:cn-shanghai','上海',31,121,'c1'],['re8ch:cn-zhejiang','浙江',30,120,'c1'],['re8ch:cn-guangdong','广东',23,113,'c1'],
+ ['atl:de-fsn','法兰克福',50,12,'c2'],['atl:fi-hel','赫尔辛基',60,25,'c2'],['atl:us-la','洛杉矶',34,-118,'c2'],['atl:my-kul','吉隆坡',3,102,'c2']].map(([id,city,lat,lng,c])=>({id,city,lat,lng,c}));
+const S=Object.fromEntries(SITES.map(s=>[s.id,s]));
+const CC={c1:'#43f38c',c2:'#4fb8ff'};
+Promise.all([fetch('/land-dots.json').then(r=>r.json()),fetch('/network-events.json').then(r=>r.json())]).then(([flat,data])=>{
+ const land=[];for(let i=0;i+1<flat.length;i+=2)land.push([flat[i],flat[i+1]]);
+ // recolour existing land dots near each site instead of drawing new markers
+ const near=(p,s)=>Math.hypot(p[0]-s.lat,(p[1]-s.lng)*Math.cos(s.lat*Math.PI/180))<1.6;
+ const lit={c1:[],c2:[]},rest=[];
+ land.forEach(p=>{const s=SITES.find(s=>near(p,s));(s?lit[s.c]:rest).push(p)});
+ const mesh=[];const ids=c=>SITES.filter(s=>s.c===c);
+ ['c1','c2'].forEach(c=>{const a=ids(c);a.forEach((x,i)=>a.slice(i+1).forEach(y=>mesh.push({a:x,b:y,c,mesh:true})))});
+ const g=Globe()(document.getElementById('g')).backgroundColor('#050b14').showAtmosphere(true).atmosphereColor('#3d7bd9').atmosphereAltitude(.16)
+  .particlesData([rest,lit.c1,lit.c2]).particleLat(d=>d[0]).particleLng(d=>d[1]).particleAltitude(.003)
+  .particlesSize(L=>L===rest?1.5:3.4).particlesColor(L=>L===rest?'rgba(148,178,214,.45)':L===lit.c1?CC.c1:CC.c2)
+  .arcStartLat(d=>d.a.lat).arcStartLng(d=>d.a.lng).arcEndLat(d=>d.b.lat).arcEndLng(d=>d.b.lng)
+  .arcAltitudeAutoScale(.5)
+  .arcColor(d=>d.mesh?(d.c==='c1'?'rgba(67,243,140,.22)':'rgba(79,184,255,.18)'):d.hi?['#fff',KIND[d.k][1]]:KIND[d.k][1])
+  .arcStroke(d=>d.mesh?.3:d.hi?1.6:1.1).arcDashLength(d=>d.mesh?(d.c==='c2'?.02:1):.18).arcDashGap(d=>d.mesh?(d.c==='c2'?.02:0):3)
+  .arcDashInitialGap(d=>d.mesh?0:1).arcDashAnimateTime(d=>d.mesh?0:d.dur).arcsTransitionDuration(0)
+  .labelsData([]).labelLat('lat').labelLng('lng').labelText('city').labelSize(1.6).labelDotRadius(0).labelColor(s=>CC[s.c]).labelAltitude(.02).labelResolution(2);
+ g.globeMaterial().color.set('#0b1726');
+ g.pointOfView({lat:28,lng:100,altitude:2.0},0);g.controls().autoRotate=true;g.controls().autoRotateSpeed=.35;g.controls().enableZoom=false;
+ const resize=()=>g.width(innerWidth).height(innerHeight);addEventListener('resize',resize);resize();
+ // legend
+ const kinds=[...new Set(data.events.map(e=>e.k))];
+ document.getElementById('legend').innerHTML=kinds.map(k=>`<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]}</span>`).join('');
+ // replay real Hubble events at real speed, looped
+ let hov=false;document.getElementById('feed').onmouseenter=()=>hov=true;document.getElementById('feed').onmouseleave=()=>hov=false;let packets=[],seq=0,hi=null,t0=performance.now(),idx=0;const feed=[];
+ const span=data.events[data.events.length-1].s+2;
+ function tick(){
+  const now=(performance.now()-t0)/1000;
+  if(now>span){t0=performance.now();idx=0}
+  while(idx<data.events.length&&data.events[idx].s<=now){const e=data.events[idx++];const p={id:++seq,a:S[e.f],b:S[e.to],k:e.k,dur:900+Math.random()*500,born:performance.now(),e};packets.push(p);feed.unshift(p);feed.length=8}
+  packets=packets.filter(p=>performance.now()-p.born<p.dur||p===hi);
+  g.arcsData(mesh.concat(packets));
+  if(!hov)document.getElementById('feed').innerHTML=feed.map(p=>`<button data-id="${p.id}"><i style="background:${KIND[p.k][1]}"></i>${KIND[p.k][0]} · ${p.a.city} → ${p.b.city}</button>`).join('');
+  setTimeout(tick,250)}
+ tick();
+ document.getElementById('feed').addEventListener('click',ev=>{const b=ev.target.closest('[data-id]');if(!b)return;const p=feed.find(x=>x.id==b.dataset.id);if(!p)return;
+  if(hi)hi.hi=false;hi=p;p.hi=true;p.born=performance.now();p.dur=2600;
+  const t=new Date(Date.parse(data.start)+p.e.s*1000);
+  const tr=document.getElementById('trace');tr.style.display='block';
+  tr.innerHTML=`<h4 style="color:${KIND[p.k][1]}">${KIND[p.k][0]} 事件</h4><div>${t.toISOString().slice(0,19).replace('T',' ')} UTC</div><ol><li>${p.a.city}（源站点，Hubble 出口观测）</li><li>跨站点隧道</li><li>${p.b.city}（目标站点）</li></ol><div style="color:#6d819b;margin-top:6px">放行 · 只含站点级信息</div>`;
+  g.pointOfView({lat:(p.a.lat+p.b.lat)/2,lng:(p.a.lng+p.b.lng)/2,altitude:1.4},1200);g.controls().autoRotate=false});
+ // calendar: days with captured data highlighted; hours of the selected day
+ const start=new Date(data.start);const y=start.getUTCFullYear(),m=start.getUTCMonth();
+ document.getElementById('month').textContent=`${y} 年 ${m+1} 月`;
+ const first=new Date(Date.UTC(y,m,1)).getUTCDay(),dim=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+ let h='一二三四五六日'.split('').map(x=>`<b>${x}</b>`).join('');for(let i=0;i<(first+6)%7;i++)h+='<span></span>';
+ for(let d=1;d<=dim;d++){const has=d===start.getUTCDate();h+=`<span class="d ${has?'has sel':''}">${d}</span>`}
+ document.getElementById('days').innerHTML=h;
+ document.getElementById('hours').innerHTML=Array.from({length:24},(_,i)=>`<i class="${i===start.getUTCHours()?'has sel':''}" style="height:${i===start.getUTCHours()?40:6}px"></i>`).join('');
+});
+</script></body></html>

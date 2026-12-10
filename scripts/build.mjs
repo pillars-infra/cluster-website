@@ -426,7 +426,7 @@ function renderPage(locale) {
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
   const links = [
     { label: u.navMap, href: `/${locale}/#map` },
-    { label: u.navNetwork, href: `/${locale}/#map` },
+    { label: u.navNetwork, href: `/network-live.html` },
     { label: u.navRegions, href: `/${locale}/#regions` },
     { label: u.navLayers, href: `/${locale}/#layers` },
     { label: u.navReplay, href: `/${locale}/#workflow` },
@@ -652,7 +652,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', 'network.js', 'network-preview.json', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', 'network.js', 'network-preview.json', 'network-live.html', 'network-events.json', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
