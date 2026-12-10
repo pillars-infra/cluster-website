@@ -10,7 +10,7 @@ const sharedShellRelease = '20261204-c4a4ebd';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://cluster.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261019-palm-globe-1';
+const assetVersion = '20261210-network-pulse-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -218,6 +218,31 @@ const ui = {
     liveLead: 'Everything on this page comes from an anonymous public snapshot that refreshes every minute.',
     hudLive: 'Live public snapshot', hudPreview: 'Illustrative nodes · live snapshot unavailable',
     nodesUnit: 'nodes', citiesMore: 'more',
+
+    navNetwork: "Network",
+    netTitle: "A network you can watch working",
+    netLead: "Every arc is a measured path between anonymised city- or province-level sites. Pulses travel at the measured latency, denser pulses mean more requests, and each site beats with its own traffic. Scrub or replay the last 24 hours or 7 days.",
+    netP50: "Median latency (p50)",
+    netP95: "Tail latency (p95)",
+    netReach: "Path reachability",
+    netRpm: "Requests / min",
+    netServed: "Served this hour (est.)",
+    netLatest: "Latest hour",
+    netLive: "Measured, anonymised",
+    netPreview: "Illustrative data · live network snapshot not yet published",
+    netReplay: "Replay",
+    netPause: "Pause",
+    netNow: "Live",
+    net24: "24 h",
+    net7: "7 days",
+    netChartLabel: "Latency band (p50–p95) and requests per minute",
+    netFocus: "Paths touching",
+    netAllPaths: "All measured paths",
+    netClear: "Show all",
+    netScrub: "Hour",
+    netPaths: "Measured paths · sites",
+    netSince: "History since",
+    netPrivacy: "Sites are city- or province-level and coordinates are rounded to 1°. Customers appear as numbered clusters. Node counts are ranges. No IPs, hostnames, node names or namespaces leave the cluster.",
   },
   'zh-CN': {
     eyebrow: 'Pillars Cloud',
@@ -247,6 +272,31 @@ const ui = {
     liveLead: '页面上的所有数字都来自每分钟刷新的匿名公开快照。',
     hudLive: '实时公开快照', hudPreview: '示意节点 · 实时快照暂不可用',
     nodesUnit: '个节点', citiesMore: '更多',
+
+    navNetwork: "网络",
+    netTitle: "看得见的稳健网络",
+    netLead: "每条弧线都是两个匿名站点（城市或省级）之间的实测路径。脉冲按实测延迟传递，越密代表请求越多，每个站点按自身流量跳动。可以拖动或回放最近 24 小时与 7 天。",
+    netP50: "中位延迟 (p50)",
+    netP95: "尾部延迟 (p95)",
+    netReach: "路径可达率",
+    netRpm: "每分钟请求",
+    netServed: "本小时已处理（估算）",
+    netLatest: "最近一小时",
+    netLive: "实测 · 已匿名",
+    netPreview: "示意数据 · 实时网络快照尚未发布",
+    netReplay: "回放",
+    netPause: "暂停",
+    netNow: "实时",
+    net24: "24 小时",
+    net7: "7 天",
+    netChartLabel: "延迟区间（p50–p95）与每分钟请求",
+    netFocus: "经过",
+    netAllPaths: "全部实测路径",
+    netClear: "显示全部",
+    netScrub: "时间",
+    netPaths: "实测路径 · 站点",
+    netSince: "历史累积自",
+    netPrivacy: "站点只到城市或省级，坐标取整到 1°；客户以编号集群显示；节点数以区间给出。IP、主机名、节点名和 namespace 不会离开集群。",
   },
   'zh-TW': {
     eyebrow: 'Pillars Cloud',
@@ -276,6 +326,31 @@ const ui = {
     liveLead: '頁面上的所有數字都來自每分鐘刷新的匿名公開快照。',
     hudLive: '即時公開快照', hudPreview: '示意節點 · 即時快照暫不可用',
     nodesUnit: '個節點', citiesMore: '更多',
+
+    navNetwork: "網路",
+    netTitle: "看得見的穩健網路",
+    netLead: "每條弧線都是兩個匿名站點（城市或省級）之間的實測路徑。脈衝依實測延遲傳遞，越密代表請求越多，每個站點依自身流量跳動。可拖動或回放最近 24 小時與 7 天。",
+    netP50: "中位延遲 (p50)",
+    netP95: "尾端延遲 (p95)",
+    netReach: "路徑可達率",
+    netRpm: "每分鐘請求",
+    netServed: "本小時已處理（估算）",
+    netLatest: "最近一小時",
+    netLive: "實測 · 已匿名",
+    netPreview: "示意資料 · 即時網路快照尚未發布",
+    netReplay: "回放",
+    netPause: "暫停",
+    netNow: "即時",
+    net24: "24 小時",
+    net7: "7 天",
+    netChartLabel: "延遲區間（p50–p95）與每分鐘請求",
+    netFocus: "經過",
+    netAllPaths: "全部實測路徑",
+    netClear: "顯示全部",
+    netScrub: "時間",
+    netPaths: "實測路徑 · 站點",
+    netSince: "歷史累積自",
+    netPrivacy: "站點只到城市或省級，座標取整到 1°；客戶以編號叢集顯示；節點數以區間呈現。IP、主機名、節點名與 namespace 不會離開叢集。",
   },
   ja: {
     eyebrow: 'Pillars Cloud',
@@ -305,6 +380,31 @@ const ui = {
     liveLead: 'このページの数値はすべて、毎分更新される匿名公開スナップショットに基づきます。',
     hudLive: 'ライブ公開スナップショット', hudPreview: '説明用ノード · ライブスナップショット取得不可',
     nodesUnit: 'ノード', citiesMore: 'ほか',
+
+    navNetwork: "ネットワーク",
+    netTitle: "動いているのが見えるネットワーク",
+    netLead: "弧はすべて、匿名化した都市単位の拠点間で実測した経路です。パルスは実測遅延で進み、密度はリクエスト量を、拠点の鼓動はその拠点のトラフィックを表します。直近 24 時間・7 日間をスクラブ／リプレイできます。",
+    netP50: "中央値遅延 (p50)",
+    netP95: "テール遅延 (p95)",
+    netReach: "経路到達率",
+    netRpm: "リクエスト/分",
+    netServed: "今時間の処理数（推定）",
+    netLatest: "直近 1 時間",
+    netLive: "実測・匿名化済み",
+    netPreview: "説明用データ · ライブネットワークスナップショット未公開",
+    netReplay: "リプレイ",
+    netPause: "一時停止",
+    netNow: "ライブ",
+    net24: "24 時間",
+    net7: "7 日間",
+    netChartLabel: "遅延帯（p50–p95）と毎分リクエスト",
+    netFocus: "経由:",
+    netAllPaths: "すべての実測経路",
+    netClear: "すべて表示",
+    netScrub: "時刻",
+    netPaths: "実測経路 · 拠点",
+    netSince: "履歴の蓄積開始",
+    netPrivacy: "拠点は都市または省単位、座標は 1° に丸めます。顧客は番号付きクラスターとして表示し、ノード数は範囲で示します。IP・ホスト名・ノード名・namespace はクラスター外に出ません。",
   },
 };
 
@@ -322,6 +422,7 @@ function renderPage(locale) {
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
   const links = [
     { label: u.navMap, href: `/${locale}/#map` },
+    { label: u.navNetwork, href: `/${locale}/#network` },
     { label: u.navRegions, href: `/${locale}/#regions` },
     { label: u.navLayers, href: `/${locale}/#layers` },
     { label: u.navReplay, href: `/${locale}/#workflow` },
@@ -331,6 +432,8 @@ function renderPage(locale) {
     hudLive: u.hudLive, hudPreview: u.hudPreview, nodesUnit: u.nodesUnit, citiesMore: u.citiesMore,
     layer_gateway: u.layerGateway, layer_control: u.layerControl, layer_worker: u.layerWorker,
     motionPause: u.motionPause, motionResume: u.motionResume,
+    netLatest: u.netLatest, netLive: u.netLive, netPreview: u.netPreview, netReplay: u.netReplay, netPause: u.netPause,
+    netChartLabel: u.netChartLabel, netFocus: u.netFocus, netAllPaths: u.netAllPaths, netSince: u.netSince,
   };
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
@@ -409,6 +512,38 @@ function renderPage(locale) {
           </div>
         </section>
 
+        <section class="section network" id="network" data-network-root data-endpoint="/api/public/network.json">
+          <div class="wrap">
+            <header class="section-head"><h2>${htmlEscape(u.netTitle)}</h2><p>${htmlEscape(u.netLead)}</p></header>
+            <div class="net-toolbar">
+              <span class="hud-source"><i class="live-dot" aria-hidden="true"></i><span data-net-source>--</span></span>
+              <span class="net-when" data-net-when>--</span>
+              <span class="net-since" data-net-since hidden></span>
+              <div class="net-controls" role="group">
+                <button type="button" class="chip active" data-net-live>${htmlEscape(u.netNow)}</button>
+                <button type="button" class="chip" data-net-play>${htmlEscape(u.netReplay)}</button>
+                <button type="button" class="chip active" data-net-range="24">${htmlEscape(u.net24)}</button>
+                <button type="button" class="chip" data-net-range="168">${htmlEscape(u.net7)}</button>
+              </div>
+            </div>
+            <dl class="net-kpis">
+              <div><dt>${htmlEscape(u.netP50)}</dt><dd data-net="p50">--</dd></div>
+              <div><dt>${htmlEscape(u.netP95)}</dt><dd data-net="p95">--</dd></div>
+              <div><dt>${htmlEscape(u.netReach)}</dt><dd data-net="reach">--</dd></div>
+              <div data-net-needs="rpm"><dt>${htmlEscape(u.netRpm)}</dt><dd data-net="rpm">--</dd></div>
+              <div class="served" data-net-needs="rpm"><dt>${htmlEscape(u.netServed)}</dt><dd data-net="served">--</dd></div>
+              <div data-net-needs="no-rpm" hidden><dt>${htmlEscape(u.netPaths)}</dt><dd data-net="paths">--</dd></div>
+            </dl>
+            <div class="panel net-chart" data-net-chart></div>
+            <label class="net-scrub"><span>${htmlEscape(u.netScrub)}</span><input type="range" min="0" max="0" value="0" data-net-scrub></label>
+            <div class="panel net-paths">
+              <div class="net-paths-head"><strong data-net-focus>${htmlEscape(u.netAllPaths)}</strong><button type="button" class="chip" data-net-clear hidden>${htmlEscape(u.netClear)}</button></div>
+              <ol class="net-links" data-net-links></ol>
+            </div>
+            <p class="net-privacy">${htmlEscape(u.netPrivacy)}</p>
+          </div>
+        </section>
+
         <section class="section" id="regions">
           <div class="wrap">
             <header class="section-head"><h2>${htmlEscape(u.regionsTitle)}</h2><p>${htmlEscape(u.regionsLead)}</p></header>
@@ -463,6 +598,7 @@ function renderPage(locale) {
     <script src="/live-data.js?v=${assetVersion}" defer></script>
     <script src="/globe.gl.min.js?v=${assetVersion}" defer></script>
     <script src="/simulation.js?v=${assetVersion}" defer></script>
+    <script src="/network.js?v=${assetVersion}" defer></script>
   </body>
 </html>`;
 }
@@ -550,7 +686,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', 'network.js', 'network-preview.json', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }

@@ -4,6 +4,117 @@ const ENDPOINTS = new Map([
   ['/api/public/catalog.json', 'catalog.json'],
 ]);
 
+const NETWORK_PATH = '/api/public/network.json';
+const NETWORK_SOURCE = 'https://pillars-infra.github.io/network-gitops/customer-network/network.json';
+const NETWORK_SCHEMA = 'pillars-network-public-v1';
+const MAX_SITES = 64;
+const MAX_LINKS = 256;
+const MAX_POINTS = 24 * 7;
+const ROLES = new Set(['gateway', 'control', 'worker']);
+const NODE_BUCKETS = new Set(['1-3', '4-10', '11-50', '51+']);
+const SLUG = /^[a-z0-9][a-z0-9-]{0,31}$/;
+const HOUR = /^\d{4}-\d{2}-\d{2}T\d{2}:00Z$/;
+
+function num(value, min, max, digits) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < min || n > max) return null;
+  const f = 10 ** digits;
+  return Math.round(n * f) / f;
+}
+
+function series(values, min, max, digits, length) {
+  if (!Array.isArray(values) || values.length !== length) return null;
+  return values.map((value) => num(value, min, max, digits));
+}
+
+function text(value, max = 40) {
+  return typeof value === 'string' && /^[\p{L}\p{N} .,'-]{1,40}$/u.test(value) ? value.slice(0, max) : null;
+}
+
+function hourOf(value) {
+  const date = new Date(value);
+  const valid = Number.isFinite(date.getTime()) ? date : new Date();
+  valid.setUTCMinutes(0, 0, 0);
+  return valid.toISOString().replace(':00.000Z', 'Z');
+}
+
+// Rebuilds the public network document from an allowlist. Anything not named
+// here (IPs, hostnames, node names, namespaces, exact counts) is dropped even
+// if the upstream document carries it. Coordinates are rounded to 1 degree.
+export function sanitizeNetwork(raw) {
+  if (!raw || raw.schemaVersion !== NETWORK_SCHEMA) throw new Error('unexpected schema');
+  const t = (raw.history?.t || []).filter((value) => HOUR.test(value)).slice(-MAX_POINTS);
+  const len = t.length;
+  const clusters = (raw.clusters || []).slice(0, 16)
+    .filter((c) => SLUG.test(c?.id))
+    .map((c, index) => ({ id: c.id, label: `Cluster ${index + 1}` }));
+  const clusterIds = new Set(clusters.map((c) => c.id));
+  const sites = (raw.sites || []).slice(0, MAX_SITES)
+    .filter((s) => SLUG.test(s?.id) && clusterIds.has(s.cluster))
+    .map((s) => ({
+      id: s.id,
+      cluster: s.cluster,
+      city: text(s.city) || '--',
+      lat: num(s.lat, -90, 90, 0),
+      lng: num(s.lng, -180, 180, 0),
+      nodes: NODE_BUCKETS.has(s.nodes) ? s.nodes : '1-3',
+      role: ROLES.has(s.role) ? s.role : 'worker',
+    }))
+    .filter((s) => s.lat !== null && s.lng !== null);
+  const siteIds = new Set(sites.map((s) => s.id));
+  const links = (raw.links || []).slice(0, MAX_LINKS)
+    .filter((l) => siteIds.has(l?.from) && siteIds.has(l?.to) && l.from !== l.to)
+    .map((l) => ({
+      id: `${l.from}~${l.to}`,
+      from: l.from,
+      to: l.to,
+      history: {
+        p50Ms: series(l.history?.p50Ms?.slice(-len), 0, 60000, 1, len),
+        p95Ms: series(l.history?.p95Ms?.slice(-len), 0, 60000, 1, len),
+        reachability: series(l.history?.reachability?.slice(-len), 0, 1, 4, len),
+        requestsPerMinute: series(l.history?.requestsPerMinute?.slice(-len), 0, 1e9, 0, len),
+      },
+    }))
+    .filter((l) => l.history.p50Ms && l.history.reachability);
+  const h = raw.history || {};
+  return {
+    schemaVersion: NETWORK_SCHEMA,
+    preview: false,
+    generatedAt: hourOf(raw.generatedAt),
+    step: '1h',
+    clusters,
+    sites,
+    links,
+    history: {
+      t,
+      p50Ms: series(h.p50Ms?.slice(-len), 0, 60000, 1, len),
+      p95Ms: series(h.p95Ms?.slice(-len), 0, 60000, 1, len),
+      reachability: series(h.reachability?.slice(-len), 0, 1, 4, len),
+      requestsPerMinute: series(h.requestsPerMinute?.slice(-len), 0, 1e9, 0, len),
+    },
+  };
+}
+
+async function networkResponse(request, env) {
+  const source = env.NETWORK_PUBLIC_URL || NETWORK_SOURCE;
+  try {
+    const upstream = await fetch(source, { cf: { cacheTtl: 300, cacheEverything: true }, headers: { Accept: 'application/json' } });
+    if (!upstream.ok) throw new Error(`upstream ${upstream.status}`);
+    const body = sanitizeNetwork(await upstream.json());
+    if (!body.sites.length) throw new Error('no public sites');
+    return jsonResponse(request, body, { headers: { 'cache-control': 'public, max-age=300, stale-while-revalidate=900' } });
+  } catch (error) {
+    return jsonResponse(request, {
+      schemaVersion: NETWORK_SCHEMA,
+      stale: true,
+      generatedAt: new Date().toISOString(),
+      reason: 'public network snapshot unavailable',
+      sites: [],
+      links: [],
+    });
+  }
+}
+
 const allowedOrigins = new Set([
   'https://re8ch.com',
   'https://www.re8ch.com',
@@ -61,6 +172,10 @@ function jsonResponse(request, body, init = {}) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === NETWORK_PATH) {
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
+      if (request.method === 'GET') return networkResponse(request, env);
+    }
     if (request.method === 'OPTIONS' && ENDPOINTS.has(url.pathname)) {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }

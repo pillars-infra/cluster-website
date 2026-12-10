@@ -23,6 +23,7 @@ const state = {
   region: 'all',
   preview: true,
   paused: reducedMotion.matches,
+  network: null,
 };
 
 const scenarios = {
@@ -216,22 +217,38 @@ function hashCode(value) {
   return hash;
 }
 
+// Network sites publish node counts as buckets ("4-10"); count the lower bound.
+function nodeWeight(node) {
+  return typeof node.nodes === 'string' ? (parseInt(node.nodes, 10) || 1) : 1;
+}
+
+function displayNodes() {
+  return state.network?.sites?.length ? state.network.sites : state.nodes;
+}
+
+function countLabel(fmt, nodes) {
+  const total = nodes.reduce((sum, node) => sum + nodeWeight(node), 0);
+  return state.network?.sites?.length ? `${fmt.format(total)}+` : fmt.format(total);
+}
+
 function renderStats() {
-  const regionCount = new Set(state.nodes.map(regionOf)).size;
+  const nodes = displayNodes();
+  const preview = state.network?.sites?.length ? state.network.preview : state.preview;
+  const regionCount = new Set(nodes.map((node) => node.city)).size;
   const fmt = new Intl.NumberFormat(document.documentElement.lang || 'en');
-  setText('[data-stat="nodes"]', state.nodes.length ? fmt.format(state.nodes.length) : '--');
-  setText('[data-stat="regions"]', state.nodes.length ? fmt.format(regionCount) : '--');
+  setText('[data-stat="nodes"]', nodes.length ? countLabel(fmt, nodes) : '--');
+  setText('[data-stat="regions"]', nodes.length ? fmt.format(regionCount) : '--');
   ['gateway', 'control', 'worker'].forEach((layer) => {
-    const count = state.nodes.filter((node) => layerRole(node.role) === layer).length;
-    setText(`[data-role-count="${layer}"]`, state.nodes.length ? `${fmt.format(count)} ${copy.nodesUnit || 'nodes'}` : '--');
+    const group = nodes.filter((node) => layerRole(node.role) === layer);
+    setText(`[data-role-count="${layer}"]`, nodes.length ? `${countLabel(fmt, group)} ${copy.nodesUnit || 'nodes'}` : '--');
   });
-  setText('[data-map-source]', state.preview ? (copy.hudPreview || 'Illustrative nodes') : (copy.hudLive || 'Live public snapshot'));
-  document.querySelectorAll('.globe-stage').forEach((stage) => { stage.dataset.preview = state.preview ? 'true' : 'false'; });
+  setText('[data-map-source]', preview ? (copy.hudPreview || 'Illustrative nodes') : (copy.hudLive || 'Live public snapshot'));
+  document.querySelectorAll('.globe-stage').forEach((stage) => { stage.dataset.preview = preview ? 'true' : 'false'; });
 }
 
 function renderRegions() {
   const groups = ['apac', 'emea', 'americas'].map((key) => {
-    const nodes = state.nodes.filter((node) => regionOf(node) === key);
+    const nodes = displayNodes().filter((node) => regionOf(node) === key);
     const cities = [...new Set(nodes.map((node) => node.city))];
     return { key, nodes, cities };
   });
@@ -241,13 +258,13 @@ function renderRegions() {
       const shown = group.cities.slice(0, 6);
       const more = group.cities.length - shown.length;
       const roles = ['gateway', 'control', 'worker'].map((layer) => {
-        const count = group.nodes.filter((node) => layerRole(node.role) === layer).length;
+        const count = countLabel(new Intl.NumberFormat('en-US'), group.nodes.filter((node) => layerRole(node.role) === layer));
         const label = copy[`layer_${layer}`] || layer;
         return `<span class="role-chip" data-role="${layer}" title="${label}" aria-label="${label}: ${count}"><i class="role-dot"></i>${count}</span>`;
       }).join('');
       return `
         <button type="button" class="region-card ${state.region === group.key ? 'active' : ''}" data-region="${group.key}">
-          <span class="region-card-head"><strong>${names[group.key]}</strong><span>${group.nodes.length} ${copy.nodesUnit || 'nodes'}</span></span>
+          <span class="region-card-head"><strong>${names[group.key]}</strong><span>${countLabel(new Intl.NumberFormat('en-US'), group.nodes)} ${copy.nodesUnit || 'nodes'}</span></span>
           <span class="region-cities">${shown.map((city) => `<span>${city}</span>`).join('')}${more > 0 ? `<span class="muted">+${more} ${copy.citiesMore || 'more'}</span>` : ''}${group.cities.length ? '' : '<span class="muted">--</span>'}</span>
           <span class="region-roles">${roles}</span>
         </button>`;
@@ -320,8 +337,75 @@ function applyTheme(chart) {
     .particlesColor(() => colors.land);
 }
 
+function latencyColor(ms) {
+  const dark = isDark();
+  if (ms <= 60) return dark ? '#43f38c' : '#00a650';
+  if (ms <= 160) return dark ? '#4fb8ff' : '#0a7fbe';
+  if (ms <= 300) return dark ? '#ffd619' : '#d99a00';
+  return dark ? '#ff7a59' : '#d9480f';
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+// Network mode: sites are anonymised city-level locations; each arc is a
+// measured site-to-site path. Pulse travel time encodes latency, pulse density
+// and stroke encode request volume, ring cadence encodes site traffic.
+function refreshNetworkGlobe(chart) {
+  const frame = state.network;
+  const sites = new Map(frame.sites.map((site) => [site.id, site]));
+  const arcs = frame.links.map((link) => {
+    const from = sites.get(link.from);
+    const to = sites.get(link.to);
+    if (!from || !to) return null;
+    return { ...link, from, to, startLat: from.lat, startLng: from.lng, endLat: to.lat, endLng: to.lng };
+  }).filter(Boolean);
+  // Without a request-rate series every path gets the same mid density.
+  const anyRpm = arcs.some((arc) => arc.rpm > 0);
+  arcs.forEach((arc) => { arc.weight = anyRpm ? (arc.rpm || 0) : 1; });
+  const maxRpm = Math.max(1, ...arcs.map((arc) => arc.weight));
+  const siteRpm = new Map();
+  arcs.forEach((arc) => {
+    siteRpm.set(arc.from.id, (siteRpm.get(arc.from.id) || 0) + arc.weight);
+    siteRpm.set(arc.to.id, (siteRpm.get(arc.to.id) || 0) + arc.weight);
+  });
+  const maxSite = Math.max(1, ...siteRpm.values());
+  const still = reducedMotion.matches || state.paused;
+  const focus = state.selectedNodeId;
+  chart.globe
+    .pointsData(frame.sites)
+    .pointColor((site) => roleColor(site.role))
+    .pointRadius((site) => (site.id === focus ? 1.1 : site.nodes === '1-3' ? 0.6 : 0.85))
+    .pointAltitude((site) => (site.id === focus ? 0.03 : 0.01))
+    .ringsData(still ? [] : frame.sites)
+    .ringColor((site) => (t) => `${roleColor(site.role)}${Math.round((1 - t) * 220).toString(16).padStart(2, '0')}`)
+    .ringMaxRadius((site) => 2.4 + 3 * ((siteRpm.get(site.id) || 0) / maxSite))
+    .ringRepeatPeriod((site) => clamp(2600 - 1900 * ((siteRpm.get(site.id) || 0) / maxSite), 500, 2600))
+    .arcsData(arcs)
+    .arcColor((arc) => {
+      const color = latencyColor(arc.p50Ms);
+      const dim = focus && arc.from.id !== focus && arc.to.id !== focus;
+      return dim ? [`${color}33`, `${color}22`] : [color, `${color}aa`];
+    })
+    .arcStroke((arc) => 0.18 + 0.5 * Math.sqrt(arc.weight / maxRpm))
+    .arcDashLength(0.08)
+    .arcDashGap((arc) => clamp(1.4 - 1.2 * Math.sqrt(arc.weight / maxRpm), 0.15, 1.4))
+    .arcDashInitialGap((arc) => (Math.abs(hashCode(arc.id)) % 100) / 100)
+    .arcDashAnimateTime((arc) => (still ? 0 : clamp(arc.p50Ms * 14, 700, 7000)))
+    .arcLabel((arc) => `<div class="globe-tip"><strong>${arc.from.city} ⇄ ${arc.to.city}</strong><span>p50 ${arc.p50Ms} ms · p95 ${arc.p95Ms ?? '--'} ms</span><span>${arc.reachability == null ? '--' : (arc.reachability * 100).toFixed(2)}%${arc.rpm ? ` · ${new Intl.NumberFormat('en-US').format(arc.rpm)} req/min` : ''}</span></div>`)
+    .pointLabel((site) => `<div class="globe-tip"><strong>${site.city}</strong><span>${site.clusterLabel || ''} · ${site.nodes} ${copy.nodesUnit || 'nodes'}</span></div>`);
+}
+
 function refreshGlobe(chart) {
+  if (state.network?.sites?.length) {
+    refreshNetworkGlobe(chart);
+    return;
+  }
   const colors = palette();
+  chart.globe
+    .pointLabel((node) => `<div class="globe-tip"><strong>${node.city}</strong><span>${node.role}${node.load ? ` · ${node.load}%` : ''}</span></div>`)
+    .arcLabel((arc) => `${arc.from.city} → ${arc.to.city}`);
   const active = activeTrace();
   const activeIds = new Set(active?.nodeHops || []);
   const arcs = allArcs();
@@ -352,6 +436,10 @@ function setRegion(region) {
     card.classList.toggle('active', card.dataset.region === state.region);
   });
   state.charts.forEach((chart) => {
+    if (state.region === 'all' && state.network?.sites?.length) {
+      focusNetwork();
+      return;
+    }
     const pov = regions[state.region].pov;
     const controls = chart.globe.controls();
     controls.autoRotate = !pov && !reducedMotion.matches && !state.paused;
@@ -381,6 +469,12 @@ function start(stage) {
     .pointResolution(16)
     .pointLabel((node) => `<div class="globe-tip"><strong>${node.city}</strong><span>${node.role}${node.load ? ` · ${node.load}%` : ''}</span></div>`)
     .onPointClick((node) => {
+      if (state.network?.sites?.length) {
+        state.selectedNodeId = state.selectedNodeId === node.id ? '' : node.id;
+        window.dispatchEvent(new CustomEvent('pillars-network-focus', { detail: state.selectedNodeId }));
+        state.charts.forEach(refreshGlobe);
+        return;
+      }
       state.selectedNodeId = node.id;
       const trace = state.traces.find((row) => row.nodeHops.includes(node.id));
       if (trace) state.activeTraceId = trace.traceId;
@@ -420,6 +514,7 @@ function start(stage) {
   state.charts.push(chart);
   applyTheme(chart);
   refreshGlobe(chart);
+  focusNetwork();
   stage.classList.add('simulation-ready');
 }
 
@@ -467,6 +562,33 @@ document.addEventListener('click', (event) => {
     renderEventText();
     state.charts.forEach(refreshGlobe);
   }
+});
+
+// Frame the globe on the measured sites: a regional footprint gets a closer,
+// still view so its arcs are readable; a global one keeps the slow rotation.
+function focusNetwork() {
+  const sites = state.network?.sites || [];
+  if (!sites.length || state.region !== 'all') return;
+  const lats = sites.map((site) => site.lat);
+  const lngs = sites.map((site) => site.lng);
+  const span = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lngs) - Math.min(...lngs));
+  const pov = { lat: (Math.max(...lats) + Math.min(...lats)) / 2, lng: (Math.max(...lngs) + Math.min(...lngs)) / 2 };
+  state.charts.forEach((chart) => {
+    const regional = span < 60;
+    chart.globe.controls().autoRotate = !regional && !reducedMotion.matches && !state.paused;
+    chart.globe.pointOfView({ ...pov, altitude: regional ? clamp(span / 28, 0.55, 1.4) : chart.altitude }, reducedMotion.matches ? 0 : 1600);
+  });
+}
+
+window.addEventListener('pillars-network-frame', (event) => {
+  const first = !state.network || state.network.preview !== event.detail?.preview;
+  state.network = event.detail || null;
+  if (first) {
+    renderStats();
+    renderRegions();
+    focusNetwork();
+  }
+  state.charts.forEach(refreshGlobe);
 });
 
 window.addEventListener('re8ch-live-snapshot', (event) => {
