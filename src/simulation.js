@@ -361,11 +361,14 @@ function refreshNetworkGlobe(chart) {
     if (!from || !to) return null;
     return { ...link, from, to, startLat: from.lat, startLng: from.lng, endLat: to.lat, endLng: to.lng };
   }).filter(Boolean);
-  const maxRpm = Math.max(1, ...arcs.map((arc) => arc.rpm || 0));
+  // Without a request-rate series every path gets the same mid density.
+  const anyRpm = arcs.some((arc) => arc.rpm > 0);
+  arcs.forEach((arc) => { arc.weight = anyRpm ? (arc.rpm || 0) : 1; });
+  const maxRpm = Math.max(1, ...arcs.map((arc) => arc.weight));
   const siteRpm = new Map();
   arcs.forEach((arc) => {
-    siteRpm.set(arc.from.id, (siteRpm.get(arc.from.id) || 0) + (arc.rpm || 0));
-    siteRpm.set(arc.to.id, (siteRpm.get(arc.to.id) || 0) + (arc.rpm || 0));
+    siteRpm.set(arc.from.id, (siteRpm.get(arc.from.id) || 0) + arc.weight);
+    siteRpm.set(arc.to.id, (siteRpm.get(arc.to.id) || 0) + arc.weight);
   });
   const maxSite = Math.max(1, ...siteRpm.values());
   const still = reducedMotion.matches || state.paused;
@@ -385,12 +388,12 @@ function refreshNetworkGlobe(chart) {
       const dim = focus && arc.from.id !== focus && arc.to.id !== focus;
       return dim ? [`${color}33`, `${color}22`] : [color, `${color}aa`];
     })
-    .arcStroke((arc) => 0.18 + 0.5 * Math.sqrt((arc.rpm || 0) / maxRpm))
+    .arcStroke((arc) => 0.18 + 0.5 * Math.sqrt(arc.weight / maxRpm))
     .arcDashLength(0.08)
-    .arcDashGap((arc) => clamp(1.4 - 1.2 * Math.sqrt((arc.rpm || 0) / maxRpm), 0.15, 1.4))
+    .arcDashGap((arc) => clamp(1.4 - 1.2 * Math.sqrt(arc.weight / maxRpm), 0.15, 1.4))
     .arcDashInitialGap((arc) => (Math.abs(hashCode(arc.id)) % 100) / 100)
     .arcDashAnimateTime((arc) => (still ? 0 : clamp(arc.p50Ms * 14, 700, 7000)))
-    .arcLabel((arc) => `<div class="globe-tip"><strong>${arc.from.city} ⇄ ${arc.to.city}</strong><span>p50 ${arc.p50Ms} ms · p95 ${arc.p95Ms ?? '--'} ms</span><span>${arc.reachability == null ? '--' : (arc.reachability * 100).toFixed(2)}% · ${new Intl.NumberFormat('en-US').format(arc.rpm || 0)} req/min</span></div>`)
+    .arcLabel((arc) => `<div class="globe-tip"><strong>${arc.from.city} ⇄ ${arc.to.city}</strong><span>p50 ${arc.p50Ms} ms · p95 ${arc.p95Ms ?? '--'} ms</span><span>${arc.reachability == null ? '--' : (arc.reachability * 100).toFixed(2)}%${arc.rpm ? ` · ${new Intl.NumberFormat('en-US').format(arc.rpm)} req/min` : ''}</span></div>`)
     .pointLabel((site) => `<div class="globe-tip"><strong>${site.city}</strong><span>${site.clusterLabel || ''} · ${site.nodes} ${copy.nodesUnit || 'nodes'}</span></div>`);
 }
 
@@ -433,6 +436,10 @@ function setRegion(region) {
     card.classList.toggle('active', card.dataset.region === state.region);
   });
   state.charts.forEach((chart) => {
+    if (state.region === 'all' && state.network?.sites?.length) {
+      focusNetwork();
+      return;
+    }
     const pov = regions[state.region].pov;
     const controls = chart.globe.controls();
     controls.autoRotate = !pov && !reducedMotion.matches && !state.paused;
@@ -507,6 +514,7 @@ function start(stage) {
   state.charts.push(chart);
   applyTheme(chart);
   refreshGlobe(chart);
+  focusNetwork();
   stage.classList.add('simulation-ready');
 }
 
@@ -556,12 +564,29 @@ document.addEventListener('click', (event) => {
   }
 });
 
+// Frame the globe on the measured sites: a regional footprint gets a closer,
+// still view so its arcs are readable; a global one keeps the slow rotation.
+function focusNetwork() {
+  const sites = state.network?.sites || [];
+  if (!sites.length || state.region !== 'all') return;
+  const lats = sites.map((site) => site.lat);
+  const lngs = sites.map((site) => site.lng);
+  const span = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lngs) - Math.min(...lngs));
+  const pov = { lat: (Math.max(...lats) + Math.min(...lats)) / 2, lng: (Math.max(...lngs) + Math.min(...lngs)) / 2 };
+  state.charts.forEach((chart) => {
+    const regional = span < 60;
+    chart.globe.controls().autoRotate = !regional && !reducedMotion.matches && !state.paused;
+    chart.globe.pointOfView({ ...pov, altitude: regional ? clamp(span / 28, 0.55, 1.4) : chart.altitude }, reducedMotion.matches ? 0 : 1600);
+  });
+}
+
 window.addEventListener('pillars-network-frame', (event) => {
   const first = !state.network || state.network.preview !== event.detail?.preview;
   state.network = event.detail || null;
   if (first) {
     renderStats();
     renderRegions();
+    focusNetwork();
   }
   state.charts.forEach(refreshGlobe);
 });

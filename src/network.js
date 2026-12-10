@@ -74,9 +74,25 @@
     window.dispatchEvent(new CustomEvent('pillars-network-frame', { detail: frame(index()) }));
   }
 
+  function hasRpm() {
+    return (state.data.history.requestsPerMinute || []).some((v) => v != null);
+  }
+
   function renderKpis() {
     const i = index();
     const h = state.data.history;
+    const rpm = hasRpm();
+    root.querySelectorAll('[data-net-needs="rpm"]').forEach((node) => { node.hidden = !rpm; });
+    root.querySelectorAll('[data-net-needs="no-rpm"]').forEach((node) => { node.hidden = rpm; });
+    const live = state.data.links.filter((link) => link.history.p50Ms?.[i] != null).length;
+    const paths = root.querySelector('[data-net="paths"]');
+    if (paths) paths.textContent = `${fmt.format(live)} · ${fmt.format(state.data.sites.length)}`;
+    const since = $('[data-net-since]');
+    if (since) {
+      const short = h.t.length < state.range;
+      since.hidden = !short || state.data.preview;
+      if (short) since.textContent = `${copy.netSince || 'History since'} ${new Date(h.t[0]).toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+    }
     root.querySelector('[data-net="p50"]').textContent = ms(h.p50Ms?.[i]);
     root.querySelector('[data-net="p95"]').textContent = ms(h.p95Ms?.[i]);
     root.querySelector('[data-net="reach"]').textContent = pct(h.reachability?.[i]);
@@ -121,7 +137,7 @@
         <polygon class="band" points="${band}"></polygon>
         <polyline class="p95" points="${path(p95, x, y)}"></polyline>
         <polyline class="p50" points="${path(p50, x, y)}"></polyline>
-        ${rpm.map((v, k) => `<rect class="bar ${reach[k] != null && reach[k] < 0.995 ? 'warn' : ''}" x="${(x(k) - bw / 2).toFixed(1)}" y="${(barTop + barH - (v / maxRpm) * barH).toFixed(1)}" width="${bw.toFixed(1)}" height="${((v / maxRpm) * barH).toFixed(1)}"></rect>`).join('')}
+        ${rpm.filter((v) => v != null).length === 0 ? '' : rpm.map((v, k) => v == null ? '' : `<rect class="bar ${reach[k] != null && reach[k] < 0.995 ? 'warn' : ''}" x="${(x(k) - bw / 2).toFixed(1)}" y="${(barTop + barH - (v / maxRpm) * barH).toFixed(1)}" width="${bw.toFixed(1)}" height="${((v / maxRpm) * barH).toFixed(1)}"></rect>`).join('')}
         ${xTicks.map((k) => `<text class="xtick" x="${x(k)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : k === n ? 'end' : 'middle'}">${esc(label(k))}</text>`).join('')}
         <line class="cursor" x1="${x(cursorK)}" x2="${x(cursorK)}" y1="${pad.t}" y2="${barTop + barH}"></line>
         <circle class="cursor-dot" cx="${x(cursorK)}" cy="${y(p50[cursorK] ?? 0)}" r="5"></circle>
@@ -154,7 +170,7 @@
       <li class="net-link" data-latency="${row.p50 <= 60 ? 'fast' : row.p50 <= 160 ? 'mid' : row.p50 <= 300 ? 'slow' : 'far'}">
         <span class="net-pair"><i class="pulse-dot" style="--pulse:${Math.max(0.6, Math.min(4, row.p50 / 60)).toFixed(2)}s"></i>${esc(data.cityOf.get(row.link.from))} ⇄ ${esc(data.cityOf.get(row.link.to))}</span>
         <span class="net-num"><strong>${ms(row.p50)}</strong><small>p95 ${ms(row.p95)}</small></span>
-        <span class="net-num"><strong>${pct(row.reach)}</strong><small>${row.rpm == null ? '--' : fmt.format(row.rpm)} req/min</small></span>
+        <span class="net-num"><strong>${pct(row.reach)}</strong>${row.rpm == null ? '' : `<small>${fmt.format(row.rpm)} req/min</small>`}</span>
         <span class="net-spark">${spark(row.link.history.p50Ms.slice(start, lastIndex() + 1))}</span>
       </li>`).join('') || `<li class="net-link muted">--</li>`;
     const focusCity = state.focus ? data.cityOf.get(state.focus) : '';
@@ -167,7 +183,7 @@
   function tick() {
     const h = state.data?.history;
     const target = $('[data-net="served"]');
-    if (!h || !target) return;
+    if (!h || !target || !hasRpm()) return;
     const rate = h.requestsPerMinute?.[lastIndex()] || 0;
     const minute = new Date().getUTCMinutes() + new Date().getUTCSeconds() / 60;
     state.served = Math.round(rate * minute);

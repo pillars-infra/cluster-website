@@ -260,3 +260,6 @@ h1, h2, h3, p { margin: 0; }
   .net-controls { margin-inline-start: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .pulse-dot::after { animation: none; } }
+.net-since { color: var(--muted); font-size: 12px; }
+.net-kpis [hidden] { display: none; }
+.net-kpis:has(> [data-net-needs="no-rpm"]:not([hidden])) { grid-template-columns: repeat(4, minmax(0, 1fr)); }

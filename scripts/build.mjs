@@ -221,7 +221,7 @@ const ui = {
 
     navNetwork: "Network",
     netTitle: "A network you can watch working",
-    netLead: "Every arc is a measured path between anonymised city-level sites. Pulses travel at the measured latency, denser pulses mean more requests, and each site beats with its own traffic. Scrub or replay the last 24 hours or 7 days.",
+    netLead: "Every arc is a measured path between anonymised city- or province-level sites. Pulses travel at the measured latency, denser pulses mean more requests, and each site beats with its own traffic. Scrub or replay the last 24 hours or 7 days.",
     netP50: "Median latency (p50)",
     netP95: "Tail latency (p95)",
     netReach: "Path reachability",
@@ -240,7 +240,9 @@ const ui = {
     netAllPaths: "All measured paths",
     netClear: "Show all",
     netScrub: "Hour",
-    netPrivacy: "Sites are city-level and coordinates are rounded to 1°. Customers appear as numbered clusters. Node counts are ranges. No IPs, hostnames, node names or namespaces leave the cluster.",
+    netPaths: "Measured paths · sites",
+    netSince: "History since",
+    netPrivacy: "Sites are city- or province-level and coordinates are rounded to 1°. Customers appear as numbered clusters. Node counts are ranges. No IPs, hostnames, node names or namespaces leave the cluster.",
   },
   'zh-CN': {
     eyebrow: 'Pillars Cloud',
@@ -273,7 +275,7 @@ const ui = {
 
     navNetwork: "网络",
     netTitle: "看得见的稳健网络",
-    netLead: "每条弧线都是两个匿名站点（城市级）之间的实测路径。脉冲按实测延迟传递，越密代表请求越多，每个站点按自身流量跳动。可以拖动或回放最近 24 小时与 7 天。",
+    netLead: "每条弧线都是两个匿名站点（城市或省级）之间的实测路径。脉冲按实测延迟传递，越密代表请求越多，每个站点按自身流量跳动。可以拖动或回放最近 24 小时与 7 天。",
     netP50: "中位延迟 (p50)",
     netP95: "尾部延迟 (p95)",
     netReach: "路径可达率",
@@ -292,7 +294,9 @@ const ui = {
     netAllPaths: "全部实测路径",
     netClear: "显示全部",
     netScrub: "时间",
-    netPrivacy: "站点只到城市级，坐标取整到 1°；客户以编号集群显示；节点数以区间给出。IP、主机名、节点名和 namespace 不会离开集群。",
+    netPaths: "实测路径 · 站点",
+    netSince: "历史累积自",
+    netPrivacy: "站点只到城市或省级，坐标取整到 1°；客户以编号集群显示；节点数以区间给出。IP、主机名、节点名和 namespace 不会离开集群。",
   },
   'zh-TW': {
     eyebrow: 'Pillars Cloud',
@@ -325,7 +329,7 @@ const ui = {
 
     navNetwork: "網路",
     netTitle: "看得見的穩健網路",
-    netLead: "每條弧線都是兩個匿名站點（城市級）之間的實測路徑。脈衝依實測延遲傳遞，越密代表請求越多，每個站點依自身流量跳動。可拖動或回放最近 24 小時與 7 天。",
+    netLead: "每條弧線都是兩個匿名站點（城市或省級）之間的實測路徑。脈衝依實測延遲傳遞，越密代表請求越多，每個站點依自身流量跳動。可拖動或回放最近 24 小時與 7 天。",
     netP50: "中位延遲 (p50)",
     netP95: "尾端延遲 (p95)",
     netReach: "路徑可達率",
@@ -344,7 +348,9 @@ const ui = {
     netAllPaths: "全部實測路徑",
     netClear: "顯示全部",
     netScrub: "時間",
-    netPrivacy: "站點只到城市級，座標取整到 1°；客戶以編號叢集顯示；節點數以區間呈現。IP、主機名、節點名與 namespace 不會離開叢集。",
+    netPaths: "實測路徑 · 站點",
+    netSince: "歷史累積自",
+    netPrivacy: "站點只到城市或省級，座標取整到 1°；客戶以編號叢集顯示；節點數以區間呈現。IP、主機名、節點名與 namespace 不會離開叢集。",
   },
   ja: {
     eyebrow: 'Pillars Cloud',
@@ -396,7 +402,9 @@ const ui = {
     netAllPaths: "すべての実測経路",
     netClear: "すべて表示",
     netScrub: "時刻",
-    netPrivacy: "拠点は都市単位、座標は 1° に丸めます。顧客は番号付きクラスターとして表示し、ノード数は範囲で示します。IP・ホスト名・ノード名・namespace はクラスター外に出ません。",
+    netPaths: "実測経路 · 拠点",
+    netSince: "履歴の蓄積開始",
+    netPrivacy: "拠点は都市または省単位、座標は 1° に丸めます。顧客は番号付きクラスターとして表示し、ノード数は範囲で示します。IP・ホスト名・ノード名・namespace はクラスター外に出ません。",
   },
 };
 
@@ -425,7 +433,7 @@ function renderPage(locale) {
     layer_gateway: u.layerGateway, layer_control: u.layerControl, layer_worker: u.layerWorker,
     motionPause: u.motionPause, motionResume: u.motionResume,
     netLatest: u.netLatest, netLive: u.netLive, netPreview: u.netPreview, netReplay: u.netReplay, netPause: u.netPause,
-    netChartLabel: u.netChartLabel, netFocus: u.netFocus, netAllPaths: u.netAllPaths,
+    netChartLabel: u.netChartLabel, netFocus: u.netFocus, netAllPaths: u.netAllPaths, netSince: u.netSince,
   };
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
@@ -510,6 +518,7 @@ function renderPage(locale) {
             <div class="net-toolbar">
               <span class="hud-source"><i class="live-dot" aria-hidden="true"></i><span data-net-source>--</span></span>
               <span class="net-when" data-net-when>--</span>
+              <span class="net-since" data-net-since hidden></span>
               <div class="net-controls" role="group">
                 <button type="button" class="chip active" data-net-live>${htmlEscape(u.netNow)}</button>
                 <button type="button" class="chip" data-net-play>${htmlEscape(u.netReplay)}</button>
@@ -521,8 +530,9 @@ function renderPage(locale) {
               <div><dt>${htmlEscape(u.netP50)}</dt><dd data-net="p50">--</dd></div>
               <div><dt>${htmlEscape(u.netP95)}</dt><dd data-net="p95">--</dd></div>
               <div><dt>${htmlEscape(u.netReach)}</dt><dd data-net="reach">--</dd></div>
-              <div><dt>${htmlEscape(u.netRpm)}</dt><dd data-net="rpm">--</dd></div>
-              <div class="served"><dt>${htmlEscape(u.netServed)}</dt><dd data-net="served">--</dd></div>
+              <div data-net-needs="rpm"><dt>${htmlEscape(u.netRpm)}</dt><dd data-net="rpm">--</dd></div>
+              <div class="served" data-net-needs="rpm"><dt>${htmlEscape(u.netServed)}</dt><dd data-net="served">--</dd></div>
+              <div data-net-needs="no-rpm" hidden><dt>${htmlEscape(u.netPaths)}</dt><dd data-net="paths">--</dd></div>
             </dl>
             <div class="panel net-chart" data-net-chart></div>
             <label class="net-scrub"><span>${htmlEscape(u.netScrub)}</span><input type="range" min="0" max="0" value="0" data-net-scrub></label>
