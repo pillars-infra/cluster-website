@@ -10,7 +10,7 @@ const sharedShellRelease = '20261204-c4a4ebd';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://cluster.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261210-network-pulse-1';
+const assetVersion = '20261210-network-globe-2';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -241,6 +241,7 @@ const ui = {
     netClear: "Show all",
     netScrub: "Hour",
     netPaths: "Measured paths · sites",
+    netPathsShort: "paths", netSitesShort: "sites",
     netSince: "History since",
     netPrivacy: "Sites are city- or province-level and coordinates are rounded to 1°. Customers appear as numbered clusters. Node counts are ranges. No IPs, hostnames, node names or namespaces leave the cluster.",
   },
@@ -295,6 +296,7 @@ const ui = {
     netClear: "显示全部",
     netScrub: "时间",
     netPaths: "实测路径 · 站点",
+    netPathsShort: "条路径", netSitesShort: "个站点",
     netSince: "历史累积自",
     netPrivacy: "站点只到城市或省级，坐标取整到 1°；客户以编号集群显示；节点数以区间给出。IP、主机名、节点名和 namespace 不会离开集群。",
   },
@@ -349,6 +351,7 @@ const ui = {
     netClear: "顯示全部",
     netScrub: "時間",
     netPaths: "實測路徑 · 站點",
+    netPathsShort: "條路徑", netSitesShort: "個站點",
     netSince: "歷史累積自",
     netPrivacy: "站點只到城市或省級，座標取整到 1°；客戶以編號叢集顯示；節點數以區間呈現。IP、主機名、節點名與 namespace 不會離開叢集。",
   },
@@ -403,6 +406,7 @@ const ui = {
     netClear: "すべて表示",
     netScrub: "時刻",
     netPaths: "実測経路 · 拠点",
+    netPathsShort: "経路", netSitesShort: "拠点",
     netSince: "履歴の蓄積開始",
     netPrivacy: "拠点は都市または省単位、座標は 1° に丸めます。顧客は番号付きクラスターとして表示し、ノード数は範囲で示します。IP・ホスト名・ノード名・namespace はクラスター外に出ません。",
   },
@@ -422,7 +426,7 @@ function renderPage(locale) {
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
   const links = [
     { label: u.navMap, href: `/${locale}/#map` },
-    { label: u.navNetwork, href: `/${locale}/#network` },
+    { label: u.navNetwork, href: `/${locale}/#map` },
     { label: u.navRegions, href: `/${locale}/#regions` },
     { label: u.navLayers, href: `/${locale}/#layers` },
     { label: u.navReplay, href: `/${locale}/#workflow` },
@@ -433,7 +437,8 @@ function renderPage(locale) {
     layer_gateway: u.layerGateway, layer_control: u.layerControl, layer_worker: u.layerWorker,
     motionPause: u.motionPause, motionResume: u.motionResume,
     netLatest: u.netLatest, netLive: u.netLive, netPreview: u.netPreview, netReplay: u.netReplay, netPause: u.netPause,
-    netChartLabel: u.netChartLabel, netFocus: u.netFocus, netAllPaths: u.netAllPaths, netSince: u.netSince,
+    netChartLabel: u.netChartLabel, netFocus: u.netFocus, netAllPaths: u.netAllPaths, netSince: u.netSince, netPaths: u.netPaths, netPathsShort: u.netPathsShort, netSitesShort: u.netSitesShort,
+    cityNames: locale === 'zh-CN' ? { Guangdong: '广东', Hubei: '湖北', Hunan: '湖南', Shanghai: '上海', Zhejiang: '浙江', Beijing: '北京', 'Hong Kong': '香港' } : locale === 'zh-TW' ? { Guangdong: '廣東', Hubei: '湖北', Hunan: '湖南', Shanghai: '上海', Zhejiang: '浙江', Beijing: '北京', 'Hong Kong': '香港' } : {},
   };
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
@@ -478,69 +483,30 @@ function renderPage(locale) {
                 </ol>
                 <p><span>${htmlEscape(u.ownerLabel)}</span><strong>${htmlEscape(u.ownerText)}</strong></p>
               </div>
-              <dl class="stat-row">
-                <div><dt>${htmlEscape(u.statNodes)}</dt><dd data-stat="nodes">--</dd></div>
-                <div><dt>${htmlEscape(u.statRegions)}</dt><dd data-stat="regions">--</dd></div>
-                <div><dt>${htmlEscape(u.statReady)}</dt><dd data-live-percent="quality.readiness">--</dd></div>
-                <div><dt>${htmlEscape(u.statWorkloads)}</dt><dd data-live-value="summary.workloads">--</dd></div>
-              </dl>
             </div>
-            <div class="globe-stage" data-simulation="cluster">
-              <div class="globe-frame">
-                <div class="orbit orbit-a" aria-hidden="true"></div>
-                <div class="orbit orbit-b" aria-hidden="true"></div>
-                <div class="globe-map" role="img" aria-label="${locale.startsWith('zh') ? '可拖动旋转的全球集群地球' : 'Draggable globe of RE8CH cluster nodes'}"></div>
+            <div class="globe-stage" data-simulation="cluster" data-network-root data-endpoint="/api/public/network.json">
+              <div class="globe-wrap">
+                <div class="globe-frame">
+                  <div class="orbit orbit-a" aria-hidden="true"></div>
+                  <div class="orbit orbit-b" aria-hidden="true"></div>
+                  <div class="globe-map" role="img" aria-label="${locale.startsWith('zh') ? '可拖动旋转的地球：客户站点与实测网络路径' : 'Draggable globe of customer sites and measured network paths'}"></div>
+                </div>
+                <div class="net-corner net-corner-tl">
+                  <span class="hud-source"><i class="live-dot" aria-hidden="true"></i><span data-net-source>--</span></span>
+                  <span class="net-when" data-net-when>--</span>
+                </div>
+                <div class="net-corner net-corner-tr"><small>${htmlEscape(u.netP50)}</small><strong data-net="p50">--</strong></div>
+                <div class="net-corner net-corner-bl"><small>${htmlEscape(u.netReach)}</small><strong data-net="reach">--</strong></div>
+                <div class="net-corner net-corner-br"><small>${htmlEscape(u.netP95)}</small><strong data-net="p95">--</strong><span class="net-sub" data-net="paths"></span></div>
               </div>
-              <div class="globe-hud">
-                <span class="hud-source"><i class="live-dot" aria-hidden="true"></i><span data-map-source>--</span></span>
-                <span data-map-selected></span>
-                <button class="route-toggle" type="button" data-motion-toggle aria-pressed="false">${htmlEscape(u.motionPause)}</button>
-              </div>
-              <article class="mobile-node-card">
-                <small>${htmlEscape(u.mobileNodeLabel)}</small>
-                <strong>${htmlEscape(u.mobileNodeTitle)}</strong>
-                <span><i class="role-dot" aria-hidden="true"></i>${htmlEscape(u.mobileNodeStatus)}</span>
-                <p>${htmlEscape(u.placementText)}</p>
-              </article>
-              <div class="region-switch" role="group" aria-label="${htmlEscape(u.statRegions)}">
-                <button type="button" class="active" data-region="all">${htmlEscape(u.regionAll)}</button>
-                <button type="button" data-region="apac">${htmlEscape(u.regionApac)}</button>
-                <button type="button" data-region="emea">${htmlEscape(u.regionEmea)}</button>
-                <button type="button" data-region="americas">${htmlEscape(u.regionAmericas)}</button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="section network" id="network" data-network-root data-endpoint="/api/public/network.json">
-          <div class="wrap">
-            <header class="section-head"><h2>${htmlEscape(u.netTitle)}</h2><p>${htmlEscape(u.netLead)}</p></header>
-            <div class="net-toolbar">
-              <span class="hud-source"><i class="live-dot" aria-hidden="true"></i><span data-net-source>--</span></span>
-              <span class="net-when" data-net-when>--</span>
-              <span class="net-since" data-net-since hidden></span>
-              <div class="net-controls" role="group">
+              <div class="net-timeline">
+                <button type="button" class="net-play" data-net-play aria-label="${htmlEscape(u.netReplay)}">${htmlEscape(u.netReplay)}</button>
+                <div class="net-strip" data-net-strip role="slider" tabindex="0" aria-label="${htmlEscape(u.netScrub)}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
                 <button type="button" class="chip active" data-net-live>${htmlEscape(u.netNow)}</button>
-                <button type="button" class="chip" data-net-play>${htmlEscape(u.netReplay)}</button>
-                <button type="button" class="chip active" data-net-range="24">${htmlEscape(u.net24)}</button>
-                <button type="button" class="chip" data-net-range="168">${htmlEscape(u.net7)}</button>
               </div>
+              <ol class="net-rail" data-net-links></ol>
+              <p class="net-privacy">${htmlEscape(u.netPrivacy)}</p>
             </div>
-            <dl class="net-kpis">
-              <div><dt>${htmlEscape(u.netP50)}</dt><dd data-net="p50">--</dd></div>
-              <div><dt>${htmlEscape(u.netP95)}</dt><dd data-net="p95">--</dd></div>
-              <div><dt>${htmlEscape(u.netReach)}</dt><dd data-net="reach">--</dd></div>
-              <div data-net-needs="rpm"><dt>${htmlEscape(u.netRpm)}</dt><dd data-net="rpm">--</dd></div>
-              <div class="served" data-net-needs="rpm"><dt>${htmlEscape(u.netServed)}</dt><dd data-net="served">--</dd></div>
-              <div data-net-needs="no-rpm" hidden><dt>${htmlEscape(u.netPaths)}</dt><dd data-net="paths">--</dd></div>
-            </dl>
-            <div class="panel net-chart" data-net-chart></div>
-            <label class="net-scrub"><span>${htmlEscape(u.netScrub)}</span><input type="range" min="0" max="0" value="0" data-net-scrub></label>
-            <div class="panel net-paths">
-              <div class="net-paths-head"><strong data-net-focus>${htmlEscape(u.netAllPaths)}</strong><button type="button" class="chip" data-net-clear hidden>${htmlEscape(u.netClear)}</button></div>
-              <ol class="net-links" data-net-links></ol>
-            </div>
-            <p class="net-privacy">${htmlEscape(u.netPrivacy)}</p>
           </div>
         </section>
 

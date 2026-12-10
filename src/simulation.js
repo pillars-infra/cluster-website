@@ -24,6 +24,7 @@ const state = {
   preview: true,
   paused: reducedMotion.matches,
   network: null,
+  hoverLink: '',
 };
 
 const scenarios = {
@@ -349,9 +350,59 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
+function median(values) {
+  const rows = values.filter((value) => value != null).sort((x, y) => x - y);
+  if (!rows.length) return null;
+  const mid = Math.floor(rows.length / 2);
+  return rows.length % 2 ? rows[mid] : (rows[mid - 1] + rows[mid]) / 2;
+}
+
+function fmtMs(value) {
+  if (value == null) return '--';
+  return `${value < 100 ? value.toFixed(1).replace(/\.0$/, '') : Math.round(value)} ms`;
+}
+
+// Push each site label outward from the footprint's centre, spreading labels
+// that would point the same way (Shanghai and Zhejiang are one degree apart).
+function labelDirections(sites) {
+  const cLat = sites.reduce((sum, site) => sum + site.lat, 0) / sites.length;
+  const cLng = sites.reduce((sum, site) => sum + site.lng, 0) / sites.length;
+  const rows = sites.map((site) => ({ id: site.id, angle: Math.atan2(site.lat - cLat, site.lng - cLng) || 0 }))
+    .sort((x, y) => x.angle - y.angle);
+  const gap = Math.min(Math.PI / 3, (2 * Math.PI) / Math.max(1, rows.length));
+  for (let pass = 0; pass < 4; pass += 1) {
+    for (let index = 1; index < rows.length; index += 1) {
+      const delta = rows[index].angle - rows[index - 1].angle;
+      if (delta < gap) {
+        rows[index - 1].angle -= (gap - delta) / 2;
+        rows[index].angle += (gap - delta) / 2;
+      }
+    }
+  }
+  return new Map(rows.map((row) => [row.id, row.angle]));
+}
+
+function siteLabel(item) {
+  const el = document.createElement('div');
+  el.className = `globe-label${item.kind === 'link' ? ' is-link' : ''}${item.dim ? ' is-dim' : ''}`;
+  const dx = Math.round(Math.cos(item.angle || 0) * 46);
+  const dy = Math.round(-Math.sin(item.angle || 0) * 34);
+  el.style.setProperty('--dx', `${dx}px`);
+  el.style.setProperty('--dy', `${dy}px`);
+  el.style.setProperty('--len', `${Math.max(0, Math.hypot(dx, dy) - 4)}px`);
+  el.style.setProperty('--rot', `${Math.atan2(dy, dx)}rad`);
+  el.style.setProperty('--tx', `${Math.round(((Math.cos(item.angle || 0) - 1) / 2) * 100)}%`);
+  el.style.setProperty('--tone', item.color);
+  el.innerHTML = item.kind === 'link'
+    ? `<span class="globe-label-box"><b>${item.text}</b><em>${item.value}</em></span>`
+    : `<i class="globe-label-line"></i><span class="globe-label-box"><b>${item.text}</b><em>${item.value}</em></span>`;
+  return el;
+}
+
 // Network mode: sites are anonymised city-level locations; each arc is a
-// measured site-to-site path. Pulse travel time encodes latency, pulse density
-// and stroke encode request volume, ring cadence encodes site traffic.
+// measured site-to-site path. Arc colour and pulse travel time are the
+// measured p50, labels carry the same numbers, and hovering a path anywhere
+// on the page lights the arc it belongs to.
 function refreshNetworkGlobe(chart) {
   const frame = state.network;
   const sites = new Map(frame.sites.map((site) => [site.id, site]));
@@ -359,42 +410,69 @@ function refreshNetworkGlobe(chart) {
     const from = sites.get(link.from);
     const to = sites.get(link.to);
     if (!from || !to) return null;
-    return { ...link, from, to, startLat: from.lat, startLng: from.lng, endLat: to.lat, endLng: to.lng };
+    const span = Math.hypot(from.lat - to.lat, from.lng - to.lng);
+    return { ...link, from, to, span, startLat: from.lat, startLng: from.lng, endLat: to.lat, endLng: to.lng };
   }).filter(Boolean);
-  // Without a request-rate series every path gets the same mid density.
   const anyRpm = arcs.some((arc) => arc.rpm > 0);
   arcs.forEach((arc) => { arc.weight = anyRpm ? (arc.rpm || 0) : 1; });
   const maxRpm = Math.max(1, ...arcs.map((arc) => arc.weight));
-  const siteRpm = new Map();
-  arcs.forEach((arc) => {
-    siteRpm.set(arc.from.id, (siteRpm.get(arc.from.id) || 0) + arc.weight);
-    siteRpm.set(arc.to.id, (siteRpm.get(arc.to.id) || 0) + arc.weight);
-  });
-  const maxSite = Math.max(1, ...siteRpm.values());
   const still = reducedMotion.matches || state.paused;
   const focus = state.selectedNodeId;
+  const hover = state.hoverLink;
+  const lit = (arc) => (hover ? arc.id === hover : !focus || arc.from.id === focus || arc.to.id === focus);
+  const touching = (site) => arcs.filter((arc) => arc.from.id === site.id || arc.to.id === site.id);
+  const directions = labelDirections(frame.sites);
+  const hovered = arcs.find((arc) => arc.id === hover);
+  const labels = frame.sites.map((site) => {
+    const p50 = median(touching(site).map((arc) => arc.p50Ms));
+    const dim = hovered ? hovered.from.id !== site.id && hovered.to.id !== site.id : focus && focus !== site.id && !touching(site).some((arc) => arc.from.id === focus || arc.to.id === focus);
+    return { kind: 'site', id: site.id, lat: site.lat, lng: site.lng, alt: 0.012, angle: directions.get(site.id), text: site.city, value: fmtMs(p50), color: p50 == null ? '#8aa0b8' : latencyColor(p50), dim };
+  });
+  if (hovered) {
+    labels.push({
+      kind: 'link', id: `link-${hovered.id}`,
+      lat: (hovered.from.lat + hovered.to.lat) / 2, lng: (hovered.from.lng + hovered.to.lng) / 2,
+      alt: Math.min(0.45, 0.1 + hovered.span / 35) * 0.75,
+      text: `${hovered.from.city} ⇄ ${hovered.to.city}`,
+      value: `p50 ${fmtMs(hovered.p50Ms)} · p95 ${fmtMs(hovered.p95Ms)} · ${hovered.reachability == null ? '--' : `${(hovered.reachability * 100).toFixed(hovered.reachability >= 0.9995 ? 2 : 1)}%`}`,
+      color: latencyColor(hovered.p50Ms),
+    });
+  }
   chart.globe
     .pointsData(frame.sites)
     .pointColor((site) => roleColor(site.role))
-    .pointRadius((site) => (site.id === focus ? 1.1 : site.nodes === '1-3' ? 0.6 : 0.85))
-    .pointAltitude((site) => (site.id === focus ? 0.03 : 0.01))
+    .pointRadius((site) => (site.id === focus ? 1.25 : 0.95))
+    .pointAltitude((site) => (site.id === focus ? 0.03 : 0.012))
     .ringsData(still ? [] : frame.sites)
-    .ringColor((site) => (t) => `${roleColor(site.role)}${Math.round((1 - t) * 220).toString(16).padStart(2, '0')}`)
-    .ringMaxRadius((site) => 2.4 + 3 * ((siteRpm.get(site.id) || 0) / maxSite))
-    .ringRepeatPeriod((site) => clamp(2600 - 1900 * ((siteRpm.get(site.id) || 0) / maxSite), 500, 2600))
+    .ringColor((site) => (t) => `${roleColor(site.role)}${Math.round((1 - t) * 200).toString(16).padStart(2, '0')}`)
+    .ringMaxRadius(() => 3.2)
+    .ringRepeatPeriod((site) => clamp((median(touching(site).map((arc) => arc.p50Ms)) || 60) * 40, 900, 4000))
     .arcsData(arcs)
+    .arcAltitudeAutoScale(null)
+    .arcAltitude((arc) => Math.min(0.45, 0.1 + arc.span / 35))
     .arcColor((arc) => {
       const color = latencyColor(arc.p50Ms);
-      const dim = focus && arc.from.id !== focus && arc.to.id !== focus;
-      return dim ? [`${color}33`, `${color}22`] : [color, `${color}aa`];
+      return lit(arc) ? [color, `${color}cc`] : [`${color}30`, `${color}18`];
     })
-    .arcStroke((arc) => 0.18 + 0.5 * Math.sqrt(arc.weight / maxRpm))
-    .arcDashLength(0.08)
-    .arcDashGap((arc) => clamp(1.4 - 1.2 * Math.sqrt(arc.weight / maxRpm), 0.15, 1.4))
+    .arcStroke((arc) => (arc.id === hover ? 0.9 : 0.32 + 0.4 * Math.sqrt(arc.weight / maxRpm)))
+    .arcDashLength(0.12)
+    .arcDashGap((arc) => (arc.id === hover ? 0.18 : clamp(1.1 - 0.8 * Math.sqrt(arc.weight / maxRpm), 0.25, 1.1)))
     .arcDashInitialGap((arc) => (Math.abs(hashCode(arc.id)) % 100) / 100)
-    .arcDashAnimateTime((arc) => (still ? 0 : clamp(arc.p50Ms * 14, 700, 7000)))
-    .arcLabel((arc) => `<div class="globe-tip"><strong>${arc.from.city} ⇄ ${arc.to.city}</strong><span>p50 ${arc.p50Ms} ms · p95 ${arc.p95Ms ?? '--'} ms</span><span>${arc.reachability == null ? '--' : (arc.reachability * 100).toFixed(2)}%${arc.rpm ? ` · ${new Intl.NumberFormat('en-US').format(arc.rpm)} req/min` : ''}</span></div>`)
-    .pointLabel((site) => `<div class="globe-tip"><strong>${site.city}</strong><span>${site.clusterLabel || ''} · ${site.nodes} ${copy.nodesUnit || 'nodes'}</span></div>`);
+    .arcDashAnimateTime((arc) => (still ? 0 : clamp(arc.p50Ms * 40, 900, 9000)))
+    .arcLabel(() => '')
+    .onArcHover((arc) => {
+      const next = arc?.id || '';
+      if (next === state.hoverLink) return;
+      state.hoverLink = next;
+      window.dispatchEvent(new CustomEvent('pillars-network-hover', { detail: { id: next, source: 'globe' } }));
+      state.charts.forEach(refreshGlobe);
+    })
+    .htmlElementsData(labels)
+    .htmlLat('lat')
+    .htmlLng('lng')
+    .htmlAltitude('alt')
+    .htmlElement(siteLabel)
+    .pointLabel(() => '');
 }
 
 function refreshGlobe(chart) {
@@ -404,6 +482,7 @@ function refreshGlobe(chart) {
   }
   const colors = palette();
   chart.globe
+    .htmlElementsData([])
     .pointLabel((node) => `<div class="globe-tip"><strong>${node.city}</strong><span>${node.role}${node.load ? ` · ${node.load}%` : ''}</span></div>`)
     .arcLabel((arc) => `${arc.from.city} → ${arc.to.city}`);
   const active = activeTrace();
@@ -491,7 +570,7 @@ function start(stage) {
     .arcAltitudeAutoScale(0.42)
     .arcLabel((arc) => `${arc.from.city} → ${arc.to.city}`);
 
-  const chart = { stage, target, globe, altitude: 1.9 };
+  const chart = { stage, target, globe, altitude: 1.55 };
   const controls = globe.controls();
   controls.enableZoom = false;
   // Keep vertical page scroll on touch screens; the region switch still moves the globe.
@@ -505,7 +584,7 @@ function start(stage) {
   function resize() {
     const size = target.clientWidth;
     globe.width(size).height(size);
-    chart.altitude = size < 420 ? 2.05 : 1.9;
+    chart.altitude = size < 420 ? 1.7 : 1.55;
   }
 
   resize();
@@ -564,21 +643,26 @@ document.addEventListener('click', (event) => {
   }
 });
 
-// Frame the globe on the measured sites: a regional footprint gets a closer,
-// still view so its arcs are readable; a global one keeps the slow rotation.
+// Face the measured sites but keep the whole sphere in view: the footprint
+// sits a little below centre so the lifted arcs read against open sky.
 function focusNetwork() {
   const sites = state.network?.sites || [];
   if (!sites.length || state.region !== 'all') return;
   const lats = sites.map((site) => site.lat);
   const lngs = sites.map((site) => site.lng);
   const span = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lngs) - Math.min(...lngs));
-  const pov = { lat: (Math.max(...lats) + Math.min(...lats)) / 2, lng: (Math.max(...lngs) + Math.min(...lngs)) / 2 };
+  const pov = { lat: (Math.max(...lats) + Math.min(...lats)) / 2 - 6, lng: (Math.max(...lngs) + Math.min(...lngs)) / 2 };
   state.charts.forEach((chart) => {
-    const regional = span < 60;
-    chart.globe.controls().autoRotate = !regional && !reducedMotion.matches && !state.paused;
-    chart.globe.pointOfView({ ...pov, altitude: regional ? clamp(span / 28, 0.55, 1.4) : chart.altitude }, reducedMotion.matches ? 0 : 1600);
+    chart.globe.controls().autoRotate = span >= 60 && !reducedMotion.matches && !state.paused;
+    chart.globe.pointOfView({ ...pov, altitude: chart.altitude }, reducedMotion.matches ? 0 : 1600);
   });
 }
+
+window.addEventListener('pillars-network-hover', (event) => {
+  if (event.detail?.source === 'globe') return;
+  state.hoverLink = event.detail?.id || '';
+  state.charts.forEach(refreshGlobe);
+});
 
 window.addEventListener('pillars-network-frame', (event) => {
   const first = !state.network || state.network.preview !== event.detail?.preview;
