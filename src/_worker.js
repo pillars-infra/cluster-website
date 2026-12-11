@@ -6,6 +6,8 @@ const ENDPOINTS = new Map([
 
 const NETWORK_PATH = '/api/public/network.json';
 const NETWORK_SOURCE = 'https://pillars-infra.github.io/network-gitops/customer-network/network.json';
+const FLOWS_PATH = '/api/public/flows.json';
+const FLOWS_SOURCE = 'https://pillars-infra.github.io/network-gitops/customer-network/flows.json';
 const NETWORK_SCHEMA = 'pillars-network-public-v1';
 const MAX_SITES = 64;
 const MAX_LINKS = 256;
@@ -115,6 +117,40 @@ async function networkResponse(request, env) {
   }
 }
 
+const FLOW_KINDS = new Set(['control', 'tcp', 'udp', 'icmp', 'health', 'dns', 'https', 'http', 'db', 'cache', 'tunnel', 'telemetry', 'mail']);
+const FLOW_ID = /^c\d{1,2}-[a-z0-9-]{1,40}$/;
+const FLOW_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z?$/;
+const FLOW_EXT = /^(\d{1,3}\.){3}0\/24$/;
+
+export function sanitizeFlows(raw) {
+  const clusters = (Array.isArray(raw?.clusters) ? raw.clusters : []).slice(0, 8)
+    .filter((c) => /^c\d{1,2}$/.test(c?.id)).map((c) => ({ id: c.id, live: Boolean(c.live) }));
+  const sites = (Array.isArray(raw?.sites) ? raw.sites : []).slice(0, 64)
+    .filter((s) => FLOW_ID.test(s?.id) && Number.isFinite(s.lat) && Number.isFinite(s.lng))
+    .map((s) => ({ id: s.id, cluster: String(s.cluster).slice(0, 4), city: String(s.city || '').slice(0, 40),
+      lat: Math.round(s.lat), lng: Math.round(s.lng), role: String(s.role || '').slice(0, 16) }));
+  const known = new Set(sites.map((s) => s.id));
+  const events = (Array.isArray(raw?.events) ? raw.events : []).slice(-20000).flatMap((e) => {
+    if (!FLOW_TIME.test(e?.t) || !FLOW_KINDS.has(e.k) || !known.has(e.to)) return [];
+    const out = { t: e.t, k: e.k, to: e.to };
+    if (known.has(e.f)) out.f = e.f;
+    else if (FLOW_EXT.test(e.ext)) { out.ext = e.ext; if (/^[A-Z]{2}$/.test(e.cc)) out.cc = e.cc; }
+    else return [];
+    return [out];
+  });
+  return { schemaVersion: 'pillars-network-flows-public-v1', generatedAt: String(raw?.generatedAt || '').slice(0, 24), clusters, sites, events };
+}
+
+async function flowsResponse(request, env) {
+  try {
+    const upstream = await fetch(env.FLOWS_PUBLIC_URL || FLOWS_SOURCE, { cf: { cacheTtl: 300, cacheEverything: true }, headers: { Accept: 'application/json' } });
+    if (!upstream.ok) throw new Error(`upstream ${upstream.status}`);
+    return jsonResponse(request, sanitizeFlows(await upstream.json()), { headers: { 'cache-control': 'public, max-age=300, stale-while-revalidate=900' } });
+  } catch (error) {
+    return jsonResponse(request, { schemaVersion: 'pillars-network-flows-public-v1', stale: true, clusters: [], sites: [], events: [] });
+  }
+}
+
 const allowedOrigins = new Set([
   'https://re8ch.com',
   'https://www.re8ch.com',
@@ -176,6 +212,7 @@ export default {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
       if (request.method === 'GET') return networkResponse(request, env);
     }
+    if (url.pathname === FLOWS_PATH && request.method === 'GET') return flowsResponse(request, env);
     if (request.method === 'OPTIONS' && ENDPOINTS.has(url.pathname)) {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
