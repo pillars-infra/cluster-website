@@ -134,7 +134,7 @@ export function sanitizeFlows(raw) {
     if (!FLOW_TIME.test(e?.t) || !FLOW_KINDS.has(e.k) || !known.has(e.to)) return [];
     const out = { t: e.t, k: e.k, to: e.to };
     if (known.has(e.f)) out.f = e.f;
-    else if (FLOW_EXT.test(e.ext)) { out.ext = e.ext; if (/^[A-Z]{2}$/.test(e.cc)) out.cc = e.cc; }
+    else if (FLOW_EXT.test(e.ext)) { out.ext = e.ext; if (/^[A-Z]{2}$/.test(e.cc)) out.cc = e.cc; if (e.d === 'in' || e.d === 'out') out.d = e.d; }
     else return [];
     return [out];
   });
