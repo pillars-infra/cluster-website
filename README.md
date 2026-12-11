@@ -7,8 +7,13 @@ https://cluster.re8ch.com
 https://cn.cluster.re8ch.com
 ```
 
-This site showcases RE8CH cluster build and operations capability. Long-lived
-brand assets remain governed by `re8ch/brand-assets`.
+This is the product website of Pillars Cloud (創生雲), open-source
+infrastructure for Kubernetes clusters you own. Source, releases and the
+organization profile live at [github.com/pillars-infra](https://github.com/pillars-infra).
+RE8CH is a Pillars Cloud customer; the site is hosted on RE8CH's platform and
+reuses its shared navigator, footer, sign-in and brand-asset CDN
+(`re8ch/brand-assets`). That hosting relationship does not make RE8CH the
+product owner, so page copy names Pillars Cloud, not RE8CH.
 
 ## Local build
 
