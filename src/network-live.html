@@ -69,7 +69,7 @@ Promise.all([load('/land-dots.json'),load('/api/public/flows.json'),load('/netwo
   .particlesSize(L=>L===rest?1.5:3.4).particlesColor(L=>L===rest?'rgba(148,178,214,.45)':L===lit.c1?CLR.c1:CLR.c2)
   .arcStartLat(d=>d.a.lat).arcStartLng(d=>d.a.lng).arcEndLat(d=>d.b.lat).arcEndLng(d=>d.b.lng)
   .arcAltitudeAutoScale(.5)
-  .arcColor(d=>d.mesh?(d.c==='c1'?'rgba(67,243,140,.22)':'rgba(79,184,255,.18)'):d.hi?['#fff',K(d.k)[1]]:d.a.ext?['rgba(255,255,255,.15)',K(d.k)[1]]:K(d.k)[1])
+  .arcColor(d=>d.mesh?(d.c==='c1'?'rgba(67,243,140,.22)':'rgba(79,184,255,.18)'):d.hi?['#fff',K(d.k)[1]]:(d.a.ext||d.b.ext)?['rgba(255,255,255,.15)',K(d.k)[1]]:K(d.k)[1])
   .arcStroke(d=>d.mesh?.3:d.hi?1.6:1.1).arcDashLength(d=>d.mesh?(d.c==='c2'?.02:1):.18).arcDashGap(d=>d.mesh?(d.c==='c2'?.02:0):3)
   .arcDashInitialGap(d=>d.mesh?0:1).arcDashAnimateTime(d=>d.mesh?0:d.dur).arcsTransitionDuration(0)
   .ringsData([]).ringLat('lat').ringLng('lng').ringColor(()=>t=>`rgba(255,79,163,${1-t})`).ringMaxRadius(3).ringPropagationSpeed(2).ringRepeatPeriod(900);
@@ -77,7 +77,7 @@ Promise.all([load('/land-dots.json'),load('/api/public/flows.json'),load('/netwo
  g.pointOfView({lat:28,lng:100,altitude:2.0},0);g.controls().autoRotate=true;g.controls().autoRotateSpeed=.35;g.controls().enableZoom=false;
  const resize=()=>g.width(innerWidth).height(innerHeight);addEventListener('resize',resize);resize();
  const kinds=[...new Set(EV.map(e=>e.k))];
- document.getElementById('legend').innerHTML=kinds.map(k=>`<span><i style="background:${K(k)[1]}"></i>${K(k)[0]}</span>`).join('')+(EV.some(e=>e.ext)?`<span><i style="background:linear-gradient(90deg,transparent,#ff4fa3)"></i>外部来源 (/24)</span>`:'')+`<span style="color:#6d819b">${isLive?'Hubble 实时 · 每 10 分钟更新':'Hubble 采样回放'}</span>`;
+ document.getElementById('legend').innerHTML=kinds.map(k=>`<span><i style="background:${K(k)[1]}"></i>${K(k)[0]}</span>`).join('')+(EV.some(e=>e.ext)?`<span><i style="background:linear-gradient(90deg,transparent,#ff4fa3)"></i>与公网往来 (/24 · 国家)</span>`:'')+`<span style="color:#6d819b">${isLive?'Hubble 实时 · 每 10 分钟更新':'Hubble 采样回放'}</span>`;
  // time selection: hour buckets that hold events
  const HR=3600e3,hourOf=ms=>Math.floor(ms/HR)*HR,hours=[...new Set(EV.map(e=>hourOf(e.ms)))];
  let sel=hours[hours.length-1],win=[],span=0;
@@ -86,7 +86,7 @@ Promise.all([load('/land-dots.json'),load('/api/public/flows.json'),load('/netwo
  function tick(){
   const now=(performance.now()-t0)/1000;
   if(now>span){t0=performance.now();idx=0}
-  while(idx<win.length&&win[idx].s<=now){const e=win[idx++];const p={id:++seq,a:src(e),b:S[e.to],k:e.k,dur:e.ext?1600:900+Math.random()*500,born:performance.now(),e};packets.push(p);feed.unshift(p);feed.length=Math.min(feed.length,8)}
+  while(idx<win.length&&win[idx].s<=now){const e=win[idx++];const r=src(e),out=e.ext&&e.d==='out';const p={id:++seq,a:out?S[e.to]:r,b:out?r:S[e.to],k:e.k,dur:e.ext?1600:900+Math.random()*500,born:performance.now(),e};packets.push(p);feed.unshift(p);feed.length=Math.min(feed.length,8)}
   packets=packets.filter(p=>performance.now()-p.born<p.dur||p===hi);
   g.arcsData(mesh.concat(packets));g.ringsData(packets.filter(p=>p.a.ext).map(p=>p.b));
   if(!hov)fd.innerHTML=feed.map(p=>`<button data-id="${p.id}"><i style="background:${K(p.k)[1]}"></i>${K(p.k)[0]} · ${p.a.city} → ${p.b.city}</button>`).join('');
@@ -94,8 +94,8 @@ Promise.all([load('/land-dots.json'),load('/api/public/flows.json'),load('/netwo
  fd.addEventListener('click',ev=>{const b=ev.target.closest('[data-id]');if(!b)return;const p=feed.find(x=>x.id==b.dataset.id);if(!p)return;
   if(hi)hi.hi=false;hi=p;p.hi=true;p.born=performance.now();p.dur=2600;
   const tr=document.getElementById('trace');tr.style.display='block';
-  const hop=p.a.ext?`<li>${p.e.ext}${p.e.cc?'（'+p.e.cc+'）':''} 外部客户端</li><li>公网入口</li>`:`<li>${p.a.city}（源站点，Hubble 出口观测）</li><li>跨站点隧道</li>`;
-  tr.innerHTML=`<h4 style="color:${K(p.k)[1]}">${K(p.k)[0]} 事件</h4><div>${new Date(p.e.ms).toISOString().slice(0,23).replace('T',' ')} UTC</div><ol>${hop}<li>${p.b.city}（目标站点）</li></ol><div style="color:#6d819b;margin-top:6px">${p.e.v==='D'?'丢弃':'放行'} · 外部地址只保留 /24</div>`;
+  const ext=`${p.e.ext}${p.e.cc?'（'+p.e.cc+'）':''}`;const hops=!p.e.ext?`<li>${p.a.city}（源站点，Hubble 出口观测）</li><li>跨站点隧道</li><li>${p.b.city}（目标站点）</li>`:p.e.d==='out'?`<li>${p.a.city}（站点发起）</li><li>公网出口</li><li>${ext} 外部服务</li>`:`<li>${ext} 外部客户端</li><li>公网入口</li><li>${p.b.city}（目标站点）</li>`;
+  tr.innerHTML=`<h4 style="color:${K(p.k)[1]}">${K(p.k)[0]} 事件</h4><div>${new Date(p.e.ms).toISOString().slice(0,23).replace('T',' ')} UTC</div><ol>${hops}</ol><div style="color:#6d819b;margin-top:6px">${p.e.v==='D'?'丢弃':'放行'} · 外部地址只保留 /24</div>`;
   g.pointOfView({lat:(p.a.lat+p.b.lat)/2,lng:(p.a.lng+p.b.lng)/2,altitude:1.6},1200);g.controls().autoRotate=false});
  // calendar: days and hours that hold captured data
 
