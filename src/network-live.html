@@ -3,7 +3,9 @@
 <style>
 html,body{margin:0;height:100%;background:#050b14;color:#dce7f5;font:13px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
 #g{position:fixed;inset:0}
-.cal{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:14px;align-items:flex-end;background:rgba(8,18,32,.72);border:1px solid rgba(140,170,210,.18);border-radius:14px;padding:10px 14px;backdrop-filter:blur(8px)}
+.calbtn{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);all:unset;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);cursor:pointer;padding:8px 14px;border-radius:999px;background:rgba(8,18,32,.72);border:1px solid rgba(140,170,210,.25);color:#dce7f5;font-size:12px}
+.cal{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);display:none;gap:14px;align-items:flex-end;background:rgba(8,18,32,.72);border:1px solid rgba(140,170,210,.18);border-radius:14px;padding:10px 14px;backdrop-filter:blur(8px)}
+.cal.open{display:flex}
 .days{display:grid;grid-template-columns:repeat(7,26px);gap:4px}
 .days b{font-weight:600;color:#6d819b;font-size:10px;text-align:center}
 .d{height:26px;border-radius:6px;display:grid;place-items:center;font-size:11px;color:#55677f;background:rgba(255,255,255,.03)}
@@ -32,7 +34,7 @@ html,body{margin:0;height:100%;background:#050b14;color:#dce7f5;font:13px/1.4 In
 <div class="feed" id="feed"></div>
 <div class="legend" id="legend"></div>
 <div class="trace" id="trace"></div>
-<div class="cal"><div><small id="month"></small><div class="days" id="days"></div></div><div><small id="hourlbl">小时 (UTC)</small><div class="hours" id="hours"></div></div></div>
+<button class="calbtn" id="calbtn">📅 <span id="callbl">时间</span></button><div class="cal" id="cal"><div><small id="month"></small><div class="days" id="days"></div></div><div><small id="hourlbl">小时 (UTC)</small><div class="hours" id="hours"></div></div></div>
 <script src="/globe.gl.min.js"></script>
 <script>
 const KIND={control:['控制面','#4fb8ff'],tcp:['服务调用','#43f38c'],health:['健康检查','#ffd619'],udp:['UDP','#c08bff'],dns:['DNS','#ff7a59'],https:['HTTPS','#43f38c'],http:['HTTP','#43f38c']};
@@ -84,7 +86,7 @@ Promise.all([fetch('/land-dots.json').then(r=>r.json()),fetch('/network-events.j
   g.pointOfView({lat:(p.a.lat+p.b.lat)/2,lng:(p.a.lng+p.b.lng)/2,altitude:1.4},1200);g.controls().autoRotate=false});
  // calendar: days with captured data highlighted; hours of the selected day
  const start=new Date(data.start);const y=start.getUTCFullYear(),m=start.getUTCMonth();
- document.getElementById('month').textContent=`${y} 年 ${m+1} 月`;
+ document.getElementById('calbtn').onclick=()=>document.getElementById('cal').classList.toggle('open');document.getElementById('callbl').textContent=`${m+1}月${start.getUTCDate()}日 ${String(start.getUTCHours()).padStart(2,'0')}:00 UTC`;document.getElementById('month').textContent=`${y} 年 ${m+1} 月`;
  const first=new Date(Date.UTC(y,m,1)).getUTCDay(),dim=new Date(Date.UTC(y,m+1,0)).getUTCDate();
  let h='一二三四五六日'.split('').map(x=>`<b>${x}</b>`).join('');for(let i=0;i<(first+6)%7;i++)h+='<span></span>';
  for(let d=1;d<=dim;d++){const has=d===start.getUTCDate();h+=`<span class="d ${has?'has sel':''}">${d}</span>`}
