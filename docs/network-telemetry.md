@@ -1,36 +1,18 @@
-# Public network view
+# Network telemetry
 
-The `#network` section and the hero globe read `/api/public/network.json`.
-The Worker fetches the anonymised document published by
-`pillars-infra/network-gitops` Pages (`customer-network/network.json`), then
-rebuilds it from the allowlist in `sanitizeNetwork` (`src/_worker.js`). When
-no published document has sites, the page loads `network-preview.json` and
-labels it as illustrative.
+The globe uses hourly site aggregates from `/api/public/network.json`.
+Missing readings remain null. The public flow endpoint contains a sampled
+summary. Neither document can reconstruct the original Hubble records.
+The website does not synthesize substitute events on fetch failure.
 
-## Schema `pillars-network-public-v1`
+The local viewer at `/network-live.html` accepts UTF-8 Hubble JSON Lines.
+It has no external dependencies or upload path. It displays the input text
+in file order, including duplicate lines and loss notifications. It never
+serializes parsed events. With aliasing disabled and the identifier list
+empty, saving returns the original file. With aliasing enabled, recognized
+IP addresses or exact listed string values receive random file-local names.
+Other sensitive values may remain. Keep both files private.
 
-| Field | Meaning | Never published |
-| --- | --- | --- |
-| `clusters[].id`, label | opaque slug, rendered as "Cluster N" | customer names |
-| `sites[].city`, `lat`, `lng` | city-level centroid, rounded to 1° | IPs, hostnames, node names |
-| `sites[].nodes` | bucket `1-3`, `4-10`, `11-50`, `51+` | exact node count |
-| `sites[].role` | `gateway`, `control`, `worker` | labels, namespaces |
-| `links[].history.p50Ms/p95Ms` | hourly site-to-site latency | per-probe samples |
-| `links[].history.reachability` | hourly probe success ratio | probe targets |
-| `links[].history.requestsPerMinute` | hourly aggregate request rate | paths, tenants, users |
-| `history.*` | the same series aggregated over all links | |
-
-`history.t` is a list of whole UTC hours (`2026-12-10T00:00Z`), at most 168.
-Every series must have the same length as `history.t`.
-
-## How the motion maps to data
-
-- Arc pulse travel time = p50 latency × 14 (clamped 0.7–7 s).
-- Arc stroke and pulse density = square root of the link's share of requests.
-- Site ring cadence and radius = the site's share of request volume.
-- Arc colour = latency band (≤60 ms, ≤160 ms, ≤300 ms, slower).
-- "Served this hour (est.)" advances in real time at the latest measured hourly
-  rate; it is an estimate and labelled so.
-
-Regenerate the illustrative fixture with
-`node scripts/generate-network-preview.mjs`.
+The separate controlled HTTP echo path is documented in
+[the relay contract](../relay/README.md). Its application receipts are
+distinct from eBPF observations. Loopback sites are hidden on the homepage.

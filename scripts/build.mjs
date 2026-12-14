@@ -11,7 +11,7 @@ const sharedShellRelease = '20261204-c4a4ebd';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://cluster.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261215-echo';
+const assetVersion = '20261215-source';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -154,12 +154,12 @@ const cityNames = {
 function renderPage(locale) {
   const t = homeFor(locale);
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
-  const [signal, overview, source, relay, target, send, arrived, blocked, events] = ({
-    'zh-CN': ['网络工作台', '全部路径', '起点', '中继', '终点', '发包', '回执已确认', '路径不可用', '流量采样回放'],
-    'zh-TW': ['網路工作台', '全部路徑', '起點', '中繼', '終點', '發送', '回執已確認', '路徑無法使用', '流量取樣重播'],
-  })[locale] || ['Network console', 'All paths', 'From', 'Via', 'To', 'Send echo', 'Reply verified', 'Unavailable route', 'Sampled flow replay'];
+  const [signal, overview, source, relay, target, send, arrived, blocked] = ({
+    'zh-CN': ['网络工作台', '全部路径', '起点', '中继', '终点', '发包', '回执已确认', '路径不可用'],
+    'zh-TW': ['網路工作台', '全部路徑', '起點', '中繼', '終點', '發送', '回執已確認', '路徑無法使用'],
+  })[locale] || ['Network console', 'All paths', 'From', 'Via', 'To', 'Send echo', 'Reply verified', 'Unavailable route'];
   const clientCopy = {
-    arrived, blocked, events,
+    arrived, blocked,
     nodesUnit: t.nodesUnit, netLatest: t.netLatest, netLive: t.netLive, netPreview: t.netPreview,
     netReplay: t.netReplay, netPause: t.netPause, netSince: t.netSince, netPathsShort: t.netPathsShort, netSitesShort: t.netSitesShort,
     cityNames: cityNames[locale] || {},
@@ -226,7 +226,7 @@ function renderPage(locale) {
                 </div>
               </aside>
             </div>
-            <div class="flow-log" dir="auto" data-events></div>
+            <a class="flow-log" href="/network-live.html">${htmlEscape(t.liveLink)} ↗</a>
             <div class="net-timeline">
               <button type="button" class="net-play" data-net-play>${htmlEscape(t.netReplay)}</button>
               <div class="net-strip" data-net-strip role="slider" tabindex="0" aria-label="${htmlEscape(t.netScrub)}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
@@ -356,7 +356,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'pillars.css', 'client.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', 'network.js', 'network-preview.json', 'network-live.html', 'network-events.json', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'pillars.css', 'client.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', 'network.js', 'network-live.html', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }

@@ -162,3 +162,6 @@
   .receipt li { grid-template-columns: 42px 1fr auto; padding: 3px 6px; }
   .orbit:has(.receipt:not([hidden])) .routes { display: none; }
 }
+
+[data-network-root]:not([data-echo=available]) :is(.dispatch, .speeds) { display: none; }
+[data-network-root]:not([data-echo=available]) .globe-label-box { pointer-events: none; }

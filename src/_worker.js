@@ -18,6 +18,7 @@ const SLUG = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const HOUR = /^\d{4}-\d{2}-\d{2}T\d{2}:00Z$/;
 
 function num(value, min, max, digits) {
+  if (value == null) return null;
   const n = Number(value);
   if (!Number.isFinite(n) || n < min || n > max) return null;
   const f = 10 ** digits;
@@ -209,7 +210,7 @@ function jsonResponse(request, body, init = {}) {
 async function echo(request, env) {
   const reply = (status, value = {}) => Response.json(value, { status, headers: { 'cache-control': 'no-store' } });
   const configured = env.ECHO_ROUTES && env.ECHO_PEERS && env.ECHO_LIMIT?.limit && env.ECHO_SECRET?.length >= 32;
-  if (request.method === 'GET') return reply(200, { enabled: Boolean(configured) });
+  if (request.method === 'GET') return reply(200, { enabled: Boolean(configured), local: env.LOCAL_ECHO === true });
   if (request.method !== 'POST') return reply(405);
   const origin = new URL(request.url).origin;
   if (request.headers.get('origin') !== origin || request.headers.get('content-type') !== 'application/json') return reply(403);

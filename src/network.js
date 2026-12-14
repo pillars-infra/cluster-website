@@ -33,14 +33,10 @@
       data = await fetchJson(endpoint);
       if (!data?.sites?.length || !data?.history?.t?.length) data = null;
     } catch (error) { data = null; }
-    if (!data) {
-      try {
-        data = await fetchJson('/network-preview.json');
-        data.preview = true;
-      } catch (error) {
-        root.dataset.state = 'unavailable';
-        return;
-      }
+    if (!data || data.preview || data.stale) {
+      root.dataset.state = 'unavailable';
+      $('[data-source]').textContent = locale.startsWith('zh') ? '暂无最新观测' : 'No current observations';
+      return;
     }
     const labels = new Map((data.clusters || []).map((cluster) => [cluster.id, cluster.label]));
     const names = copy.cityNames || {};
@@ -50,7 +46,6 @@
     root.dataset.state = data.preview ? 'preview' : 'live';
     if (state.cursor !== null && state.cursor >= data.history.t.length) state.cursor = null;
     updateSites();
-    loadFlows();
     render();
   }
 
@@ -141,14 +136,10 @@
   const to = $('[data-to]');
   const send = $('[data-send]');
   const result = $('[data-result]');
-  const log = $('[data-events]');
   let choosing = from;
   let echoEnabled = false;
   let flight = 0;
-  let samples = [];
   let timer;
-  let sampleIndex = 0;
-  let activeHour;
 
   function updateSites() {
     const sites = state.data.sites;
@@ -302,53 +293,8 @@
     editRoute();
   });
 
-  // External events expose country only. Omit geometry for unknown regions.
-  const regions = { CN: [35,104], SG: [1,104], DE: [51,10], US: [39,-98], CA: [56,-106], MZ: [-18,35] };
-  async function loadFlows() {
-    try {
-      const data = await fetchJson('/api/public/flows.json');
-      samples = (data.events || []).map(row => ({
-        ...row, time: Date.parse(row.t.endsWith('Z') ? row.t : row.t + 'Z'),
-      })).sort((a, b) => a.time - b.time);
-    } catch { samples = []; }
-    if (state.data) selectHour();
-  }
-
-  let hourly = [];
-  function selectHour() {
-    activeHour = state.data.history.t[index()];
-    const hour = Math.floor(Date.parse(activeHour) / 3600000);
-    hourly = state.data.preview ? [] : samples.filter(row =>
-      Math.floor(row.time / 3600000) === hour && state.data.cityOf.has(row.to) &&
-      (state.data.cityOf.has(row.f) || (row.ext && ['in', 'out'].includes(row.d))));
-    // Compress bursts while retaining the order of external transfers.
-    const stride = Math.ceil(hourly.length / 40);
-    hourly = hourly.filter((row, i) => row.ext || i % stride === 0);
-    sampleIndex = 0;
-    log.textContent = copy.events + ' · ' + hourly.length;
-  }
-
-  function showEvent() {
-    if (!trace.hidden || pending || !speed || !hourly.length || state.playing || document.hidden) return;
-    const row = hourly[sampleIndex++ % hourly.length];
-    const coordinates = regions[row.cc];
-    const region = coordinates && { lat: coordinates[0], lng: coordinates[1] };
-    const external = row.cc ? '≈ ' + row.cc : 'WAN';
-    const site = state.data.cityOf.get(row.to);
-    const peer = row.f ? state.data.cityOf.get(row.f) : external;
-    const outbound = row.d === 'out';
-    const path = outbound ? [site, peer] : [peer, site];
-    log.textContent = [copy.events, new Date(row.time).toLocaleTimeString(locale), row.k.toUpperCase(), path.join(' → ')].join(' · ');
-    const endpoints = outbound ? { from: row.to, destination: region } : { from: row.f, origin: region, to: row.to };
-    pulse({ ...endpoints, duration: 1050 / speed });
-  }
-
-  let replayTimer;
-
   function setSpeed(value) {
     speed = value;
-    clearInterval(replayTimer);
-    if (speed) replayTimer = setInterval(showEvent, 1650 / speed);
     cancelFlight();
     root.dataset.still = String(!speed);
     root.querySelectorAll('[data-speed]').forEach(button => {
@@ -396,7 +342,6 @@
   function render() {
     if (!state.data) return;
     cancelFlight();
-    if (activeHour !== state.data.history.t[index()]) selectHour();
     renderCorners();
     renderStrip();
     renderRail();
@@ -501,7 +446,8 @@
   window.addEventListener('re8ch-theme-change', () => { if (state.data) render(); });
 
   fetchJson('/api/public/echo').then(info => {
-    echoEnabled = info.enabled === true;
+    echoEnabled = info.enabled === true && !info.local;
+    if (echoEnabled) root.dataset.echo = 'available';
     if (state.data) updateDispatch();
   }).catch(() => {});
   load();
