@@ -68,3 +68,53 @@
   .trio { grid-template-columns: 1fr; gap: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { .pulse-dot::after, .live-dot::after { animation: none; } }
+
+.hero { padding-top: 0; grid-template-rows: auto auto; }
+.hero-copy { order: 2; padding-block: 100px; }
+.globe-stage {
+  --mint: #63ffbc;
+  background: radial-gradient(ellipse at center, #10443470, transparent 68%),
+    linear-gradient(#88ffe808 1px, transparent 1px),
+    linear-gradient(90deg, #88ffe808 1px, transparent 1px), #02090a;
+  background-size: auto, 38px 38px, 38px 38px, auto;
+  padding: 0 4vw 22px;
+  gap: 0;
+  font: 12px/1.5 var(--mono);
+}
+.scope-head, .net-timeline, .orbit { width: 100%; max-width: 1500px; }
+.scope-head, .net-timeline { border-block: 1px solid #73ffd631; padding: 14px 0; }
+.scope-head { display: flex; align-items: center; gap: 20px; color: #a4c6bd; }
+.scope-head b { margin-inline-end: auto; letter-spacing: .14em; text-transform: uppercase; color: var(--mint); }
+.orbit { position: relative; display: grid; place-items: center; }
+.globe-map { margin: 0; width: min(59vw, clamp(480px, 100svh - 225px, 900px)); }
+.orbit aside { position: absolute; width: 22%; background: #051513e0; border-block: 1px solid #69f7c948; text-align: start; padding: 12px; }
+.routes { left: 0; }
+.monitor { right: 0; }
+.net-rail { display: grid; gap: 2px; justify-content: stretch; max-height: 44svh; overflow: auto; }
+.orbit button, .net-timeline button { cursor: pointer; border: 1px solid transparent; border-radius: 2px; background: #7fffc407; color: #c8ebe0; font: inherit; padding: 6px; }
+.orbit button:hover, .orbit button.active, .orbit button[aria-pressed=true], .net-timeline button.active { background: #51ffae1a; border-color: #66ffc485; color: var(--mint); }
+.orbit [data-reset] { color: var(--mint); width: 100%; text-align: start; margin-bottom: 8px; }
+.net-chip { width: 100%; text-align: start; flex-wrap: wrap; }
+.net-chip strong { margin-inline-start: auto; }
+.monitor strong { font-size: 15px; }
+.monitor dt { color: #98b6ae; }
+.monitor dd { margin: 0 0 12px; font-size: 19px; }
+.monitor dd:first-of-type { color: var(--lat); font-size: 29px; }
+.speeds { display: flex; gap: 3px; }
+.speeds button { flex: auto; }
+.signal-line { margin: 18px 0; background: #94ffda40; height: 2px; position: relative; overflow: hidden; }
+.signal-line i { position: absolute; width: 30%; height: 100%; background: linear-gradient(90deg, transparent, var(--lat), white); animation: trace var(--period) linear infinite; }
+@keyframes trace { from { left: -30%; } to { left: 100%; } }
+[data-offline=true]::after, [data-still=true] .pulse-dot::after, [data-still=true] .signal-line i { animation-play-state: paused; }
+@media(max-width: 960px) {
+  .scope-head { flex-wrap: wrap; gap: 4px 12px; font-size: 11px; }
+  .scope-head b { width: 100%; text-align: start; }
+  .globe-map { width: min(90vw, 52svh); }
+  .orbit { grid-template-columns: minmax(0, 1fr); }
+  .orbit aside { position: static; width: 100%; padding: 6px; }
+  .net-rail { display: flex; flex-wrap: nowrap; justify-content: start; }
+  .net-chip { flex-wrap: nowrap; white-space: nowrap; }
+  .monitor dl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 6px 0; }
+  .monitor dl dd { margin: 0; font-size: 14px; }
+  .signal-line { margin: 6px 0; }
+}

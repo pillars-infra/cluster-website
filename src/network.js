@@ -129,6 +129,44 @@
     strip.dataset.offset = String(offset);
   }
 
+  const route = $('[data-route]');
+  const overview = route.textContent;
+  let pinned = '';
+  let speed = reducedMotion.matches ? 0 : 1;
+
+  function setSpeed(value) {
+    speed = value;
+    root.dataset.still = String(!speed);
+    root.querySelectorAll('[data-speed]').forEach(button => {
+      button.setAttribute('aria-pressed', Number(button.dataset.speed) === speed);
+      button.disabled = reducedMotion.matches && Number(button.dataset.speed) > 0;
+    });
+    window.dispatchEvent(new CustomEvent('pillars-speed', { detail: speed }));
+  }
+  setSpeed(speed);
+  reducedMotion.addEventListener('change', () => {
+    stop();
+    setSpeed(reducedMotion.matches ? 0 : 1);
+    render();
+  });
+
+  function inspectPath() {
+    const link = frame(index()).links.find(row => row.id === state.hover);
+    const city = state.data.cityOf;
+    route.textContent = link ? city.get(link.from) + ' ⇄ ' + city.get(link.to) : overview;
+    const p50 = link ? link.p50Ms : state.data.history.p50Ms[index()];
+    $('[data-reading="p50"]').textContent = ms(p50);
+    $('[data-reading="p95"]').textContent = ms(link ? link.p95Ms : state.data.history.p95Ms?.[index()]);
+    $('[data-reading="reach"]').textContent = pct(link ? link.reachability : state.data.history.reachability?.[index()]);
+    $('.monitor').dataset.tone = link?.reachability === 0 ? 'far' : tone(p50);
+    root.style.setProperty('--period', Math.max(0.7, Math.min(6, p50 * .04)) / (speed || 1) + 's');
+    $('.signal-line').hidden = p50 == null || link?.reachability === 0;
+    root.querySelectorAll('[data-link]').forEach(chip => {
+      chip.classList.toggle('active', chip.dataset.link === state.hover);
+      chip.setAttribute('aria-pressed', chip.dataset.link === pinned);
+    });
+  }
+
   function renderRail() {
     const i = index();
     const { data } = state;
@@ -137,8 +175,8 @@
       .filter((row) => row.p50 != null)
       .sort((a, b) => a.p50 - b.p50);
     $('[data-net-links]').innerHTML = rows.map((row) => `
-      <li><button type="button" class="net-chip ${row.link.id === state.hover ? 'active' : ''}" data-link="${esc(row.link.id)}" data-tone="${tone(row.p50)}">
-        <i class="pulse-dot" style="--pulse:${Math.max(0.6, Math.min(4, row.p50 / 25)).toFixed(2)}s"></i>
+      <li><button type="button" class="net-chip ${row.link.id === state.hover ? 'active' : ''}" data-link="${esc(row.link.id)}" data-tone="${row.reach === 0 ? 'far' : tone(row.p50)}">
+        <i class="pulse-dot" data-offline="${row.reach === 0}" style="--pulse:${Math.max(0.6, Math.min(4, row.p50 / 25)).toFixed(2)}s"></i>
         <span>${esc(data.cityOf.get(row.link.from))} ⇄ ${esc(data.cityOf.get(row.link.to))}</span>
         <strong>${ms(row.p50)}</strong>${row.reach != null && row.reach < 0.995 ? `<small>${pct(row.reach)}</small>` : ''}
       </button></li>`).join('');
@@ -149,6 +187,11 @@
     renderCorners();
     renderStrip();
     renderRail();
+    $('[data-source]').textContent = $('[data-net-source]').textContent;
+    $('[data-hour]').textContent = $('[data-net-when]').textContent;
+    $('[data-reset]').textContent = '◎  ' + $('[data-net="paths"]').textContent;
+    if (state.hover && !frame(index()).links.some(link => link.id === state.hover)) pin('');
+    inspectPath();
     $('[data-net-live]').classList.toggle('active', state.cursor === null && !state.playing);
     $('[data-net-play]').textContent = state.playing ? (copy.netPause || 'Pause') : (copy.netReplay || 'Replay');
     $('[data-net-play]').disabled = lastIndex() < 1 || reducedMotion.matches;
@@ -185,15 +228,26 @@
   function setHover(id, source) {
     if (id === state.hover) return;
     state.hover = id;
-    root.querySelectorAll('[data-link]').forEach((chip) => chip.classList.toggle('active', chip.dataset.link === id));
+    inspectPath();
     if (source !== 'globe') window.dispatchEvent(new CustomEvent('pillars-network-hover', { detail: { id, source } }));
   }
 
+  function pin(id) {
+    pinned = id;
+    setHover(id, 'rail');
+    inspectPath();
+    window.dispatchEvent(new CustomEvent('pillars-pin', { detail: id }));
+  }
+  window.addEventListener('pillars-select', event => pin(event.detail === pinned ? '' : event.detail));
   root.addEventListener('click', (event) => {
+    const rate = event.target.closest('[data-speed]');
+    if (rate) { setSpeed(Number(rate.dataset.speed)); if (state.data) inspectPath(); return; }
+    if (!state.data) return;
+    if (event.target.closest('[data-reset]')) { pin(''); return; }
     if (event.target.closest('[data-net-live]')) { stop(); state.cursor = null; render(); return; }
     if (event.target.closest('[data-net-play]')) { if (state.playing) { stop(); render(); } else play(); return; }
     const chip = event.target.closest('[data-link]');
-    if (chip) setHover(state.hover === chip.dataset.link ? '' : chip.dataset.link, 'rail');
+    if (chip) pin(pinned === chip.dataset.link ? '' : chip.dataset.link);
   });
   const strip = $('[data-net-strip]');
   strip.addEventListener('pointerdown', (event) => {
@@ -216,9 +270,9 @@
   });
   root.addEventListener('pointerover', (event) => {
     const chip = event.target.closest('[data-link]');
-    if (chip && event.pointerType !== 'touch') setHover(chip.dataset.link, 'rail');
+    if (!pinned && chip && event.pointerType !== 'touch') setHover(chip.dataset.link, 'rail');
   });
-  $('[data-net-links]').addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') setHover('', 'rail'); });
+  $('[data-net-links]').addEventListener('pointerleave', (event) => { if (!pinned && event.pointerType !== 'touch') setHover('', 'rail'); });
 
   window.addEventListener('pillars-network-hover', (event) => { if (event.detail?.source === 'globe') setHover(event.detail.id || '', 'globe'); });
   window.addEventListener('re8ch-theme-change', () => { if (state.data) render(); });

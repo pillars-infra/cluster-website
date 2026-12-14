@@ -12,6 +12,8 @@ function readCopy() {
 
 const copy = readCopy();
 
+let pinnedPath = '';
+let speed = reducedMotion.matches ? 0 : 1;
 const state = {
   nodes: [],
   traces: [],
@@ -280,7 +282,7 @@ function refreshNetworkGlobe(chart) {
   const anyRpm = arcs.some((arc) => arc.rpm > 0);
   arcs.forEach((arc) => { arc.weight = anyRpm ? (arc.rpm || 0) : 1; });
   const maxRpm = Math.max(1, ...arcs.map((arc) => arc.weight));
-  const still = reducedMotion.matches;
+  const still = !speed;
   const focus = state.selectedNodeId;
   const hover = state.hoverLink;
   const lit = (arc) => (hover ? arc.id === hover : !focus || arc.from.id === focus || arc.to.id === focus);
@@ -292,16 +294,6 @@ function refreshNetworkGlobe(chart) {
     const dim = hovered ? hovered.from.id !== site.id && hovered.to.id !== site.id : focus && focus !== site.id && !touching(site).some((arc) => arc.from.id === focus || arc.to.id === focus);
     return { kind: 'site', id: site.id, lat: site.lat, lng: site.lng, alt: 0.012, angle: directions.get(site.id), text: site.city, value: fmtMs(p50), color: p50 == null ? '#8aa0b8' : latencyColor(p50), dim };
   });
-  if (hovered) {
-    labels.push({
-      kind: 'link', id: `link-${hovered.id}`,
-      lat: (hovered.from.lat + hovered.to.lat) / 2, lng: (hovered.from.lng + hovered.to.lng) / 2,
-      alt: Math.min(0.45, 0.1 + hovered.span / 35) * 0.75,
-      text: `${hovered.from.city} ⇄ ${hovered.to.city}`,
-      value: `p50 ${fmtMs(hovered.p50Ms)} · p95 ${fmtMs(hovered.p95Ms)} · ${hovered.reachability == null ? '--' : `${(hovered.reachability * 100).toFixed(hovered.reachability >= 0.9995 ? 2 : 1)}%`}`,
-      color: latencyColor(hovered.p50Ms),
-    });
-  }
   chart.globe
     .pointsData(frame.sites)
     .pointColor((site) => roleColor(site.role))
@@ -311,20 +303,24 @@ function refreshNetworkGlobe(chart) {
     .ringColor((site) => (t) => `${roleColor(site.role)}${Math.round((1 - t) * 200).toString(16).padStart(2, '0')}`)
     .ringMaxRadius(() => 3.2)
     .ringRepeatPeriod((site) => clamp((median(touching(site).map((arc) => arc.p50Ms)) || 60) * 40, 900, 4000))
-    .arcsData(arcs)
+    .arcsData(arcs.flatMap(arc => arc.reachability === 0 ? [arc] : [arc, { ...arc, track: true }]))
     .arcAltitudeAutoScale(null)
-    .arcAltitude((arc) => Math.min(0.45, 0.1 + arc.span / 35))
+    .arcAltitude((arc) => Math.min(0.34, 0.045 + arc.span / 88))
     .arcColor((arc) => {
       const color = latencyColor(arc.p50Ms);
+      if (arc.reachability === 0) return lit(arc) ? '#ff7948' : '#713827';
+      if (arc.track) return lit(arc) ? '#278664' : '#12352e';
       return lit(arc) ? [color, `${color}cc`] : [`${color}30`, `${color}18`];
     })
-    .arcStroke((arc) => (arc.id === hover ? 0.9 : 0.32 + 0.4 * Math.sqrt(arc.weight / maxRpm)))
-    .arcDashLength(0.12)
-    .arcDashGap((arc) => (arc.id === hover ? 0.18 : clamp(1.1 - 0.8 * Math.sqrt(arc.weight / maxRpm), 0.25, 1.1)))
-    .arcDashInitialGap((arc) => (Math.abs(hashCode(arc.id)) % 100) / 100)
-    .arcDashAnimateTime((arc) => (still ? 0 : clamp(arc.p50Ms * 40, 900, 9000)))
+    .arcStroke((arc) => arc.track ? 0.065 : (arc.id === hover ? 0.52 : 0.25 + 0.4 * Math.sqrt(arc.weight / maxRpm)))
+    .arcDashLength(arc => arc.track ? 1 : 0.065)
+    .arcDashGap((arc) => arc.track ? 0 : arc.reachability === 0 ? 0.05 : (arc.id === hover ? 0.18 : clamp(1.1 - 0.8 * Math.sqrt(arc.weight / maxRpm), 0.25, 1.1)))
+    .arcDashInitialGap((arc) => arc.track ? 0 : (Math.abs(hashCode(arc.id)) % 100) / 100)
+    .arcDashAnimateTime((arc) => (still || arc.track || arc.reachability === 0 ? 0 : clamp(arc.p50Ms * 40, 700, 6000) / speed))
     .arcLabel(() => '')
+    .onArcClick(arc => window.dispatchEvent(new CustomEvent('pillars-select', { detail: arc.id })))
     .onArcHover((arc) => {
+      if (pinnedPath) return;
       const next = arc?.id || '';
       if (next === state.hoverLink) return;
       state.hoverLink = next;
@@ -450,10 +446,33 @@ function focusNetwork() {
   const span = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lngs) - Math.min(...lngs));
   const pov = { lat: median(lats) - 6, lng: median(lngs) };
   state.charts.forEach((chart) => {
-    chart.globe.controls().autoRotate = span >= 60 && !reducedMotion.matches;
-    chart.globe.pointOfView({ ...pov, altitude: chart.altitude }, reducedMotion.matches ? 0 : 1600);
+    chart.globe.controls().autoRotate = span >= 60 && !!speed;
+    chart.globe.pointOfView({ ...pov, altitude: chart.altitude }, speed ? 1200 : 0);
   });
 }
+
+window.addEventListener('pillars-speed', event => {
+  speed = event.detail;
+  state.charts.forEach(chart => {
+    if (!speed) chart.globe.controls().autoRotate = false;
+    refreshGlobe(chart);
+  });
+});
+
+window.addEventListener('pillars-pin', event => {
+  pinnedPath = event.detail;
+  state.selectedNodeId = '';
+  const link = state.network?.links.find(row => row.id === pinnedPath);
+  if (!link) { focusNetwork(); return; }
+  const [a, b] = state.network.sites.filter(site => [link.from, link.to].includes(site.id));
+  if (!a || !b) return;
+  const delta = ((b.lng - a.lng + 540) % 360) - 180;
+  const altitude = clamp(Math.hypot(delta, b.lat - a.lat) / 14, .56, 2);
+  state.charts.forEach(({ globe }) => {
+    globe.controls().autoRotate = false;
+    globe.pointOfView({ lat: (a.lat + b.lat) / 2 - altitude * 10, lng: a.lng + delta / 2 + (Math.abs(delta) < 3 ? 6 : 0), altitude }, speed ? 850 : 0);
+  });
+});
 
 window.addEventListener('pillars-network-hover', (event) => {
   if (event.detail?.source === 'globe') return;

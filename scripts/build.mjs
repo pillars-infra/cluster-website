@@ -11,7 +11,7 @@ const sharedShellRelease = '20261204-c4a4ebd';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://cluster.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261211-stage-1';
+const assetVersion = '20261215-orbit';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -154,6 +154,10 @@ const cityNames = {
 function renderPage(locale) {
   const t = homeFor(locale);
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
+  const [signal, overview] = ({
+    'zh-CN': ['信号模拟', '全部路径'],
+    'zh-TW': ['訊號模擬', '全部路徑'],
+  })[locale] || ['Signal simulation', 'All paths'];
   const clientCopy = {
     nodesUnit: t.nodesUnit, netLatest: t.netLatest, netLive: t.netLive, netPreview: t.netPreview,
     netReplay: t.netReplay, netPause: t.netPause, netSince: t.netSince, netPathsShort: t.netPathsShort, netSitesShort: t.netSitesShort,
@@ -193,13 +197,33 @@ function renderPage(locale) {
             ${feedback(locale, contactHref)}
           </div>
           <div class="globe-stage" data-simulation="cluster">
-            <div class="globe-map" role="img" aria-label="${htmlEscape(t.globeLabel)}"></div>
+            <div class="scope-head"><b>PILLARS / ${signal}</b><span data-source></span><time data-hour></time></div>
+            <div class="orbit">
+              <div class="globe-map" role="img" aria-label="${htmlEscape(t.globeLabel)}"></div>
+              <aside class="routes">
+                <button type="button" data-reset></button>
+                <ol class="net-rail" data-net-links></ol>
+              </aside>
+              <aside class="monitor">
+                <strong data-route>${overview}</strong>
+                <div class="signal-line" aria-hidden="true"><i></i></div>
+                <dl>
+                  <dt>${htmlEscape(t.netP50)}</dt><dd data-reading="p50"></dd>
+                  <dt>${htmlEscape(t.netP95)}</dt><dd data-reading="p95"></dd>
+                  <dt>${htmlEscape(t.netReach)}</dt><dd data-reading="reach"></dd>
+                </dl>
+                <div class="speeds" role="group" aria-label="${signal}">
+                  <button data-speed="0">${htmlEscape(t.netPause)}</button>
+                  <button data-speed="0.5">½×</button><button data-speed="1">1×</button><button data-speed="2">2×</button>
+                </div>
+              </aside>
+            </div>
             <div class="net-timeline">
               <button type="button" class="net-play" data-net-play>${htmlEscape(t.netReplay)}</button>
               <div class="net-strip" data-net-strip role="slider" tabindex="0" aria-label="${htmlEscape(t.netScrub)}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
               <button type="button" class="chip active" data-net-live>${htmlEscape(t.netNow)}</button>
             </div>
-            <ol class="net-rail" data-net-links></ol>
+
           </div>
         </header>
 
