@@ -11,7 +11,7 @@ const sharedShellRelease = '20261204-c4a4ebd';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://cluster.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261215-orbit';
+const assetVersion = '20261215-relay';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -154,11 +154,12 @@ const cityNames = {
 function renderPage(locale) {
   const t = homeFor(locale);
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
-  const [signal, overview] = ({
-    'zh-CN': ['信号模拟', '全部路径'],
-    'zh-TW': ['訊號模擬', '全部路徑'],
-  })[locale] || ['Signal simulation', 'All paths'];
+  const [signal, overview, source, relay, target, send, arrived, blocked, events] = ({
+    'zh-CN': ['网络工作台', '全部路径', '起点', '中继', '终点', '本地发包', '本地送达', '路径不可用', '流量采样回放'],
+    'zh-TW': ['網路工作台', '全部路徑', '起點', '中繼', '終點', '本機發送', '本機送達', '路徑無法使用', '流量取樣重播'],
+  })[locale] || ['Network console', 'All paths', 'From', 'Via', 'To', 'Send locally', 'Delivered locally', 'Unavailable route', 'Sampled flow replay'];
   const clientCopy = {
+    arrived, blocked, events,
     nodesUnit: t.nodesUnit, netLatest: t.netLatest, netLive: t.netLive, netPreview: t.netPreview,
     netReplay: t.netReplay, netPause: t.netPause, netSince: t.netSince, netPathsShort: t.netPathsShort, netSitesShort: t.netSitesShort,
     cityNames: cityNames[locale] || {},
@@ -206,7 +207,13 @@ function renderPage(locale) {
               </aside>
               <aside class="monitor">
                 <strong data-route>${overview}</strong>
-                <div class="signal-line" aria-hidden="true"><i></i></div>
+                <div class="dispatch">
+                  <label>${source}<select data-from></select></label>
+                  <label>${relay}<select data-via><option value="">—</option></select></label>
+                  <label>${target}<select data-to></select></label>
+                  <button type="button" data-send disabled>${send} ↗</button>
+                  <output data-result></output>
+                </div>
                 <dl>
                   <dt>${htmlEscape(t.netP50)}</dt><dd data-reading="p50"></dd>
                   <dt>${htmlEscape(t.netP95)}</dt><dd data-reading="p95"></dd>
@@ -218,6 +225,7 @@ function renderPage(locale) {
                 </div>
               </aside>
             </div>
+            <div class="flow-log" dir="auto" data-events></div>
             <div class="net-timeline">
               <button type="button" class="net-play" data-net-play>${htmlEscape(t.netReplay)}</button>
               <div class="net-strip" data-net-strip role="slider" tabindex="0" aria-label="${htmlEscape(t.netScrub)}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>

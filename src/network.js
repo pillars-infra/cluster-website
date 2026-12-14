@@ -49,6 +49,8 @@
     state.data = data;
     root.dataset.state = data.preview ? 'preview' : 'live';
     if (state.cursor !== null && state.cursor >= data.history.t.length) state.cursor = null;
+    updateSites();
+    loadFlows();
     render();
   }
 
@@ -134,8 +136,155 @@
   let pinned = '';
   let speed = reducedMotion.matches ? 0 : 1;
 
+  const from = $('[data-from]');
+  const via = $('[data-via]');
+  const to = $('[data-to]');
+  const send = $('[data-send]');
+  const result = $('[data-result]');
+  const log = $('[data-events]');
+  let choosing = from;
+  let flight = 0;
+  let sequence = 0;
+  let samples = [];
+  let timer;
+  let sampleIndex = 0;
+  let activeHour;
+
+  function updateSites() {
+    const sites = state.data.sites;
+    connectSites(sites);
+    for (const field of [from, via, to]) {
+      const previous = field.value;
+      field.replaceChildren(...sites.map(site => new Option(site.city, site.id)));
+      if (field === via) field.prepend(new Option('—', ''));
+      if (state.data.cityOf.has(previous)) field.value = previous;
+      else field.selectedIndex = field === to && sites.length > 1 ? 1 : 0;
+    }
+    updateDispatch();
+  }
+
+  function routeIds() {
+    return [from.value, via.value, to.value].filter(Boolean);
+  }
+
+  function updateDispatch() {
+    const ids = routeIds();
+    const links = frame(index()).links;
+    const valid = ids.length >= 2 && new Set(ids).size === ids.length && ids.slice(1).every((id, i) =>
+      links.some(link => link.reachability > 0 &&
+        ((link.from === ids[i] && link.to === id) || (link.to === ids[i] && link.from === id))));
+    send.disabled = !valid || state.playing || (!speed && !reducedMotion.matches);
+    result.textContent = valid ? ids.map(id => state.data.cityOf.get(id)).join(' → ') : copy.blocked;
+  }
+
+  function cancelFlight() {
+    ++flight;
+    window.dispatchEvent(new Event('pillars-cancel'));
+    clearTimeout(timer);
+    if (state.data) updateDispatch();
+  }
+
+  function pulse(detail) {
+    window.dispatchEvent(new CustomEvent('pillars-packet', { detail }));
+  }
+
+  // These ports never leave this tab. Only the receiving site's handler can
+  // advance a packet or acknowledge the final hop.
+  const channels = new Map();
+  function connectSites(sites) {
+    for (const channel of channels.values()) {
+      channel.port1.close();
+      channel.port2.close();
+    }
+    channels.clear();
+    for (const site of sites) {
+      const channel = new MessageChannel();
+      channels.set(site.id, channel);
+      channel.port2.onmessage = ({ data: packet }) => {
+        if (packet.token !== flight || packet.ids[packet.index] !== site.id) return;
+        const path = packet.ids.slice(0, packet.index + 1).map(id => state.data.cityOf.get(id)).join(' → ');
+        const next = packet.ids[packet.index + 1];
+        if (!next) {
+          result.textContent = '#' + packet.number + ' ' + path + ' · ' + copy.arrived;
+          send.disabled = false;
+          return;
+        }
+        const duration = speed ? 1250 / speed : 0;
+        result.textContent = '#' + packet.number + ' ' + path + ' → ' + state.data.cityOf.get(next) + ' …';
+        pulse({ from: site.id, to: next, manual: true, duration });
+        timer = setTimeout(() => {
+          if (packet.token === flight) channels.get(next).port1.postMessage({ ...packet, index: packet.index + 1 });
+        }, duration * 1.14);
+      };
+    }
+  }
+
+  send.addEventListener('click', () => {
+    const ids = routeIds();
+    send.disabled = true;
+    channels.get(ids[0]).port1.postMessage({ ids, token: ++flight, number: ++sequence, index: 0 });
+  });
+
+  function editRoute() {
+    if (pinned) pin('');
+    cancelFlight();
+  }
+
+  for (const field of [from, via, to]) field.addEventListener('change', editRoute);
+  window.addEventListener('pillars-site', ({ detail }) => {
+    choosing.value = detail;
+    choosing = choosing === from ? to : from;
+    editRoute();
+  });
+
+  // External events expose country only. Omit geometry for unknown regions.
+  const regions = { CN: [35,104], SG: [1,104], DE: [51,10], US: [39,-98], CA: [56,-106], MZ: [-18,35] };
+  async function loadFlows() {
+    try {
+      const data = await fetchJson('/api/public/flows.json');
+      samples = (data.events || []).map(row => ({
+        ...row, time: Date.parse(row.t.endsWith('Z') ? row.t : row.t + 'Z'),
+      })).sort((a, b) => a.time - b.time);
+    } catch { samples = []; }
+    if (state.data) selectHour();
+  }
+
+  let hourly = [];
+  function selectHour() {
+    activeHour = state.data.history.t[index()];
+    const hour = Math.floor(Date.parse(activeHour) / 3600000);
+    hourly = state.data.preview ? [] : samples.filter(row =>
+      Math.floor(row.time / 3600000) === hour && state.data.cityOf.has(row.to) &&
+      (state.data.cityOf.has(row.f) || (row.ext && ['in', 'out'].includes(row.d))));
+    // Compress bursts while retaining the order of external transfers.
+    const stride = Math.ceil(hourly.length / 40);
+    hourly = hourly.filter((row, i) => row.ext || i % stride === 0);
+    sampleIndex = 0;
+    log.textContent = copy.events + ' · ' + hourly.length;
+  }
+
+  function showEvent() {
+    if (!speed || !hourly.length || state.playing || document.hidden) return;
+    const row = hourly[sampleIndex++ % hourly.length];
+    const coordinates = regions[row.cc];
+    const region = coordinates && { lat: coordinates[0], lng: coordinates[1] };
+    const external = row.cc ? '≈ ' + row.cc : 'WAN';
+    const site = state.data.cityOf.get(row.to);
+    const peer = row.f ? state.data.cityOf.get(row.f) : external;
+    const outbound = row.d === 'out';
+    const path = outbound ? [site, peer] : [peer, site];
+    log.textContent = [copy.events, new Date(row.time).toLocaleTimeString(locale), row.k.toUpperCase(), path.join(' → ')].join(' · ');
+    const endpoints = outbound ? { from: row.to, destination: region } : { from: row.f, origin: region, to: row.to };
+    pulse({ ...endpoints, duration: 1050 / speed });
+  }
+
+  let replayTimer;
+
   function setSpeed(value) {
     speed = value;
+    clearInterval(replayTimer);
+    if (speed) replayTimer = setInterval(showEvent, 1650 / speed);
+    cancelFlight();
     root.dataset.still = String(!speed);
     root.querySelectorAll('[data-speed]').forEach(button => {
       button.setAttribute('aria-pressed', Number(button.dataset.speed) === speed);
@@ -159,8 +308,6 @@
     $('[data-reading="p95"]').textContent = ms(link ? link.p95Ms : state.data.history.p95Ms?.[index()]);
     $('[data-reading="reach"]').textContent = pct(link ? link.reachability : state.data.history.reachability?.[index()]);
     $('.monitor').dataset.tone = link?.reachability === 0 ? 'far' : tone(p50);
-    root.style.setProperty('--period', Math.max(0.7, Math.min(6, p50 * .04)) / (speed || 1) + 's');
-    $('.signal-line').hidden = p50 == null || link?.reachability === 0;
     root.querySelectorAll('[data-link]').forEach(chip => {
       chip.classList.toggle('active', chip.dataset.link === state.hover);
       chip.setAttribute('aria-pressed', chip.dataset.link === pinned);
@@ -176,7 +323,6 @@
       .sort((a, b) => a.p50 - b.p50);
     $('[data-net-links]').innerHTML = rows.map((row) => `
       <li><button type="button" class="net-chip ${row.link.id === state.hover ? 'active' : ''}" data-link="${esc(row.link.id)}" data-tone="${row.reach === 0 ? 'far' : tone(row.p50)}">
-        <i class="pulse-dot" data-offline="${row.reach === 0}" style="--pulse:${Math.max(0.6, Math.min(4, row.p50 / 25)).toFixed(2)}s"></i>
         <span>${esc(data.cityOf.get(row.link.from))} ⇄ ${esc(data.cityOf.get(row.link.to))}</span>
         <strong>${ms(row.p50)}</strong>${row.reach != null && row.reach < 0.995 ? `<small>${pct(row.reach)}</small>` : ''}
       </button></li>`).join('');
@@ -184,6 +330,8 @@
 
   function render() {
     if (!state.data) return;
+    cancelFlight();
+    if (activeHour !== state.data.history.t[index()]) selectHour();
     renderCorners();
     renderStrip();
     renderRail();
@@ -234,6 +382,13 @@
 
   function pin(id) {
     pinned = id;
+    const link = state.data.links.find(row => row.id === id);
+    if (link) {
+      from.value = link.from;
+      to.value = link.to;
+      via.value = '';
+      cancelFlight();
+    }
     setHover(id, 'rail');
     inspectPath();
     window.dispatchEvent(new CustomEvent('pillars-pin', { detail: id }));
@@ -243,7 +398,11 @@
     const rate = event.target.closest('[data-speed]');
     if (rate) { setSpeed(Number(rate.dataset.speed)); if (state.data) inspectPath(); return; }
     if (!state.data) return;
-    if (event.target.closest('[data-reset]')) { pin(''); return; }
+    if (event.target.closest('[data-reset]')) {
+      pin('');
+      window.dispatchEvent(new Event('pillars-overview'));
+      return;
+    }
     if (event.target.closest('[data-net-live]')) { stop(); state.cursor = null; render(); return; }
     if (event.target.closest('[data-net-play]')) { if (state.playing) { stop(); render(); } else play(); return; }
     const chip = event.target.closest('[data-link]');
@@ -274,7 +433,6 @@
   });
   $('[data-net-links]').addEventListener('pointerleave', (event) => { if (!pinned && event.pointerType !== 'touch') setHover('', 'rail'); });
 
-  window.addEventListener('pillars-network-hover', (event) => { if (event.detail?.source === 'globe') setHover(event.detail.id || '', 'globe'); });
   window.addEventListener('re8ch-theme-change', () => { if (state.data) render(); });
 
   load();
