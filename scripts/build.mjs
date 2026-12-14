@@ -11,7 +11,7 @@ const sharedShellRelease = '20261204-c4a4ebd';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://cluster.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261215-relay';
+const assetVersion = '20261215-echo';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -155,9 +155,9 @@ function renderPage(locale) {
   const t = homeFor(locale);
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
   const [signal, overview, source, relay, target, send, arrived, blocked, events] = ({
-    'zh-CN': ['网络工作台', '全部路径', '起点', '中继', '终点', '本地发包', '本地送达', '路径不可用', '流量采样回放'],
-    'zh-TW': ['網路工作台', '全部路徑', '起點', '中繼', '終點', '本機發送', '本機送達', '路徑無法使用', '流量取樣重播'],
-  })[locale] || ['Network console', 'All paths', 'From', 'Via', 'To', 'Send locally', 'Delivered locally', 'Unavailable route', 'Sampled flow replay'];
+    'zh-CN': ['网络工作台', '全部路径', '起点', '中继', '终点', '发包', '回执已确认', '路径不可用', '流量采样回放'],
+    'zh-TW': ['網路工作台', '全部路徑', '起點', '中繼', '終點', '發送', '回執已確認', '路徑無法使用', '流量取樣重播'],
+  })[locale] || ['Network console', 'All paths', 'From', 'Via', 'To', 'Send echo', 'Reply verified', 'Unavailable route', 'Sampled flow replay'];
   const clientCopy = {
     arrived, blocked, events,
     nodesUnit: t.nodesUnit, netLatest: t.netLatest, netLive: t.netLive, netPreview: t.netPreview,
@@ -212,8 +212,9 @@ function renderPage(locale) {
                   <label>${relay}<select data-via><option value="">—</option></select></label>
                   <label>${target}<select data-to></select></label>
                   <button type="button" data-send disabled>${send} ↗</button>
-                  <output data-result></output>
+                  <output data-result aria-live="polite"></output>
                 </div>
+                <div class="receipt" data-trace hidden></div>
                 <dl>
                   <dt>${htmlEscape(t.netP50)}</dt><dd data-reading="p50"></dd>
                   <dt>${htmlEscape(t.netP95)}</dt><dd data-reading="p95"></dd>

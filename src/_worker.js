@@ -205,9 +205,51 @@ function jsonResponse(request, body, init = {}) {
   });
 }
 
+// The browser chooses a reviewed route, never a target URL or payload.
+async function echo(request, env) {
+  const reply = (status, value = {}) => Response.json(value, { status, headers: { 'cache-control': 'no-store' } });
+  const configured = env.ECHO_ROUTES && env.ECHO_PEERS && env.ECHO_LIMIT?.limit && env.ECHO_SECRET?.length >= 32;
+  if (request.method === 'GET') return reply(200, { enabled: Boolean(configured) });
+  if (request.method !== 'POST') return reply(405);
+  const origin = new URL(request.url).origin;
+  if (request.headers.get('origin') !== origin || request.headers.get('content-type') !== 'application/json') return reply(403);
+  if (!request.headers.has('content-length') || Number(request.headers.get('content-length')) > 256) return reply(413);
+  if (!configured) return reply(503);
+  const local = new URL(origin).hostname === '127.0.0.1' && env.LOCAL_ECHO === true;
+  try {
+    const { success } = await env.ECHO_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || 'shared' });
+    if (!success) return reply(429);
+    const route = await request.json().catch(() => null);
+    const routes = JSON.parse(env.ECHO_ROUTES);
+    if (!Array.isArray(route) || ![2, 3].includes(route.length) || !route.every(id => typeof id === 'string' && SLUG.test(id)) ||
+        new Set(route).size !== route.length || !Array.isArray(routes) || !routes.includes(route.join('>'))) return reply(400);
+    const peers = JSON.parse(env.ECHO_PEERS);
+    if (!route.every(id => Object.hasOwn(peers, id))) return reply(400);
+    const target = new URL(peers[route[0]]);
+    if (target.origin !== peers[route[0]] || (target.protocol !== 'https:' &&
+        !(local && target.protocol === 'http:' && target.hostname === '127.0.0.1'))) return reply(503);
+    const requestId = crypto.randomUUID();
+    const response = await fetch(target.origin + '/echo', {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5500),
+      headers: { authorization: 'Bearer ' + env.ECHO_SECRET, 'content-type': 'application/json' },
+      body: JSON.stringify({ requestId, route, index: 0, expires: Date.now() + 8000 }),
+    });
+    if (!response.ok) return reply(502);
+    const receipt = await response.json();
+    if (receipt.requestId !== requestId || receipt.ack !== route.at(-1) || receipt.hops?.length !== route.length ||
+        !receipt.hops.every((hop, i) => hop.site === route[i] && Number.isFinite(Date.parse(hop.received)) &&
+          Number.isFinite(Date.parse(hop.responded)))) return reply(502);
+    const hops = receipt.hops.map(({ site, received, responded }) => ({
+      site, received: new Date(received).toISOString(), responded: new Date(responded).toISOString(),
+    }));
+    return reply(200, { requestId, ack: receipt.ack, hops, local });
+  } catch { return reply(502); }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/public/echo') return echo(request, env);
     if (url.pathname === NETWORK_PATH) {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
       if (request.method === 'GET') return networkResponse(request, env);

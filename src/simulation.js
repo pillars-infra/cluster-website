@@ -198,7 +198,7 @@ window.addEventListener('pillars-packet', ({ detail }) => {
     if (!from || !to || !speed) continue;
     // Globe.gl counts relative distance down from 1 at the source.
     // An initial gap of 1 therefore reveals the head there first.
-    const packet = { a: from, b: to, duration: detail.duration, manual: detail.manual };
+    const packet = { a: from, b: to, duration: detail.duration, manual: detail.manual, reply: detail.reply };
     chart.packets.add(packet);
     drawTracks(chart);
     setTimeout(() => {
@@ -226,11 +226,11 @@ function start(stage) {
     .arcAltitude(({ a, b }) => Math.min(.28, .018 + Math.hypot(a.lat - b.lat, a.lng - b.lng) / 130))
     .arcsTransitionDuration(0)
     .arcColor(row => {
-      if (row.duration) return row.manual ? '#edfff7' : '#74ffcd';
+      if (row.duration) return row.reply ? '#9bdcff' : row.manual ? '#caffeb' : '#74ffcd';
       if (row.reachability === 0) return '#825646';
       return row.id === state.hoverLink ? '#5bd3ac' : '#24564e';
     })
-    .arcStroke(row => row.duration ? (row.manual ? .28 : .19) : null)
+    .arcStroke(row => row.duration ? (row.manual ? .36 : .19) : null)
     .arcDashLength(row => row.duration ? .14 : row.reachability === 0 ? .055 : 1)
     .arcDashGap(row => row.duration ? 3 : row.reachability === 0 ? .06 : 0)
     .arcDashInitialGap(row => row.duration ? 1 : 0)

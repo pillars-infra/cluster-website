@@ -143,8 +143,8 @@
   const result = $('[data-result]');
   const log = $('[data-events]');
   let choosing = from;
+  let echoEnabled = false;
   let flight = 0;
-  let sequence = 0;
   let samples = [];
   let timer;
   let sampleIndex = 0;
@@ -152,7 +152,6 @@
 
   function updateSites() {
     const sites = state.data.sites;
-    connectSites(sites);
     for (const field of [from, via, to]) {
       const previous = field.value;
       field.replaceChildren(...sites.map(site => new Option(site.city, site.id)));
@@ -173,12 +172,23 @@
     const valid = ids.length >= 2 && new Set(ids).size === ids.length && ids.slice(1).every((id, i) =>
       links.some(link => link.reachability > 0 &&
         ((link.from === ids[i] && link.to === id) || (link.to === ids[i] && link.from === id))));
-    send.disabled = !valid || state.playing || (!speed && !reducedMotion.matches);
+    send.disabled = !echoEnabled || !valid || state.data.preview || state.cursor !== null || state.playing || (!speed && !reducedMotion.matches);
+    if (state.data.preview || state.cursor !== null) {
+      result.textContent = zh ? '仅最新实测视图可发包' : 'Select the latest measured hour to send';
+      return;
+    }
+    if (!echoEnabled) {
+      result.textContent = zh ? '回显服务未接入' : 'Echo service unavailable';
+      return;
+    }
     result.textContent = valid ? ids.map(id => state.data.cityOf.get(id)).join(' → ') : copy.blocked;
   }
 
   function cancelFlight() {
     ++flight;
+    pending?.abort();
+    pending = null;
+    trace.hidden = true;
     window.dispatchEvent(new Event('pillars-cancel'));
     clearTimeout(timer);
     if (state.data) updateDispatch();
@@ -188,41 +198,96 @@
     window.dispatchEvent(new CustomEvent('pillars-packet', { detail }));
   }
 
-  // These ports never leave this tab. Only the receiving site's handler can
-  // advance a packet or acknowledge the final hop.
-  const channels = new Map();
-  function connectSites(sites) {
-    for (const channel of channels.values()) {
-      channel.port1.close();
-      channel.port2.close();
+  const trace = $('[data-trace]');
+  const zh = locale.startsWith('zh');
+  let pending;
+
+  function showReceipt(receipt, rtt, token) {
+    const { hops, local, requestId } = receipt;
+    const city = id => state.data.cityOf.get(id);
+    const steps = [];
+    const label = local ? (zh ? '本机联调' : 'Loopback') : (zh ? '站点服务' : 'Site service');
+    const replay = zh ? '回执回放' : 'Receipt replay';
+    const head = document.createElement('div');
+    head.className = 'receipt-head';
+    head.textContent = label + ' · HTTP 200 · ' + rtt + ' ms RTT';
+    const detail = document.createElement('div');
+    detail.className = 'receipt-detail';
+    detail.textContent = replay + '   #' + requestId.slice(0, 8) + '   UTC';
+    detail.title = requestId;
+    const list = document.createElement('ol');
+    trace.replaceChildren(head, detail, list);
+    trace.hidden = false;
+    function add(kind, message, time, a, b) {
+      const li = document.createElement('li');
+      li.dataset.kind = kind;
+      const action = document.createElement('b');
+      action.textContent = kind;
+      const path = document.createElement('span');
+      path.textContent = message;
+      const stamp = document.createElement('time');
+      stamp.dateTime = time;
+      stamp.textContent = time.slice(11, 23);
+      li.append(action, path, stamp);
+      list.append(li);
+      steps.push({ li, a, b, kind });
     }
-    channels.clear();
-    for (const site of sites) {
-      const channel = new MessageChannel();
-      channels.set(site.id, channel);
-      channel.port2.onmessage = ({ data: packet }) => {
-        if (packet.token !== flight || packet.ids[packet.index] !== site.id) return;
-        const path = packet.ids.slice(0, packet.index + 1).map(id => state.data.cityOf.get(id)).join(' → ');
-        const next = packet.ids[packet.index + 1];
-        if (!next) {
-          result.textContent = '#' + packet.number + ' ' + path + ' · ' + copy.arrived;
-          send.disabled = false;
-          return;
-        }
-        const duration = speed ? 1250 / speed : 0;
-        result.textContent = '#' + packet.number + ' ' + path + ' → ' + state.data.cityOf.get(next) + ' …';
-        pulse({ from: site.id, to: next, manual: true, duration });
-        timer = setTimeout(() => {
-          if (packet.token === flight) channels.get(next).port1.postMessage({ ...packet, index: packet.index + 1 });
-        }, duration * 1.14);
-      };
+    hops.forEach((hop, i) => {
+      const prev = hops[i - 1]?.site;
+      add(i ? 'FWD' : 'REQ', (prev ? city(prev) : (zh ? '网关' : 'Edge')) + ' → ' + city(hop.site), hop.received, prev, hop.site);
+    });
+    for (let i = hops.length - 1; i >= 0; i--) {
+      const hop = hops[i];
+      const prev = hops[i - 1]?.site;
+      add('ACK', city(hop.site) + ' → ' + (prev ? city(prev) : (zh ? '网关' : 'Edge')), hop.responded, hop.site, prev);
     }
+    function advance(i) {
+      if (flight !== token) return;
+      if (i) steps[i - 1].li.classList.remove('current');
+      if (i === steps.length) {
+        send.disabled = false;
+        result.textContent = copy.arrived + ' · ' + city(receipt.ack) + ' · ' + rtt + ' ms';
+        return;
+      }
+      const { li, a, b, kind } = steps[i];
+      li.classList.add('current');
+      const duration = speed ? 1100 / speed : 0;
+      if (a && b && speed) pulse({ from: a, to: b, manual: true, reply: kind === 'ACK', duration });
+      timer = setTimeout(() => advance(i + 1), speed ? (a && b ? duration * 1.14 : 420 / speed) : 0);
+    }
+    advance(0);
   }
 
-  send.addEventListener('click', () => {
+  send.addEventListener('click', async () => {
     const ids = routeIds();
+    const token = ++flight;
     send.disabled = true;
-    channels.get(ids[0]).port1.postMessage({ ids, token: ++flight, number: ++sequence, index: 0 });
+    trace.hidden = true;
+    result.textContent = zh ? '请求已发出 · 等待回执…' : 'Request sent · awaiting reply…';
+    pending = new AbortController();
+    const start = performance.now();
+    try {
+      const response = await fetch('/api/public/echo', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ids),
+        signal: AbortSignal.any([pending.signal, AbortSignal.timeout(8000)]),
+      });
+      if (!response.ok) throw Error('HTTP ' + response.status);
+      const receipt = await response.json();
+      if (token !== flight) return;
+      if (!receipt.requestId || receipt.ack !== ids.at(-1) || receipt.hops?.length !== ids.length ||
+          !receipt.hops.every((hop, i) => hop.site === ids[i])) throw Error();
+      const rtt = (performance.now() - start).toFixed(1);
+      result.textContent = zh ? '已收到响应 · 逐跳回放' : 'Reply received · tracing hops';
+      showReceipt(receipt, rtt, token);
+    } catch (error) {
+      if (token !== flight) return;
+      trace.hidden = true;
+      const code = /^HTTP \d{3}$/.test(error.message) ? ' · ' + error.message : '';
+      result.textContent = (zh ? '未收到有效回执' : 'No valid receipt') + code;
+      send.disabled = false;
+    } finally {
+      if (token === flight) pending = null;
+    }
   });
 
   function editRoute() {
@@ -264,7 +329,7 @@
   }
 
   function showEvent() {
-    if (!speed || !hourly.length || state.playing || document.hidden) return;
+    if (!trace.hidden || pending || !speed || !hourly.length || state.playing || document.hidden) return;
     const row = hourly[sampleIndex++ % hourly.length];
     const coordinates = regions[row.cc];
     const region = coordinates && { lat: coordinates[0], lng: coordinates[1] };
@@ -435,6 +500,10 @@
 
   window.addEventListener('re8ch-theme-change', () => { if (state.data) render(); });
 
+  fetchJson('/api/public/echo').then(info => {
+    echoEnabled = info.enabled === true;
+    if (state.data) updateDispatch();
+  }).catch(() => {});
   load();
   window.setInterval(load, 300_000);
 })();

@@ -146,3 +146,19 @@
   .globe-stage { padding-inline: 2vw; }
   .speeds button { min-height: 36px; }
 }
+
+.receipt { margin: 8px 0; font: 11px/1.5 var(--mono); }
+.receipt-head { color: var(--mint); font-weight: 650; }
+.receipt-detail { white-space: pre-wrap; color: #a0bfb6; margin-bottom: 6px; }
+.receipt ol { margin: 0; padding: 0; }
+.receipt li { display: grid; grid-template-columns: 32px 1fr auto; padding: 4px; align-items: center; color: #d3ebe3; border-inline-start: 2px solid transparent; }
+.receipt li b { color: var(--mint); }
+.receipt li[data-kind=ACK] { --mint: #99d7ff; }
+.receipt li.current { background: color-mix(in srgb, var(--mint) 15%, transparent); border-color: var(--mint); }
+.receipt time { font-variant-numeric: tabular-nums; color: #a0bfb6; }
+.monitor:has(.receipt:not([hidden])) dl { display: none; }
+@media (max-width: 960px) {
+  .receipt { font-size: 12px; }
+  .receipt li { grid-template-columns: 42px 1fr auto; padding: 3px 6px; }
+  .orbit:has(.receipt:not([hidden])) .routes { display: none; }
+}
