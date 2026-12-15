@@ -124,7 +124,7 @@ get('file').onchange = async event => {
     for (const line of input.split('\n')) {
       if (!line.trim()) continue;
       const item = JSON.parse(line.trim());
-      if (item && typeof item === 'object' && (item.flow || item.node_status || item.lost_events ||
+      if (item && typeof item === 'object' && (item.flow || item.node_status || item.lost_events || item.nodeStatus || item.lostEvents ||
           (item.time && (item.IP || item.verdict || item.event_type)))) valid = true;
     }
     if (!valid) throw Error();
@@ -142,8 +142,9 @@ get('next').onclick = () => { get('page').stepUp(); display(); };
 get('save').onclick = () => {
   const view = rows.join('');
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(view === original ? source : new Blob([view], {type:'application/x-ndjson'}));
-  link.download = view === original ? source.name : 'hubble-aliases.jsonl';
+  const bytes = view === original ? source : new TextEncoder().encode(view);
+  link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+  link.download = view === original ? 'hubble-original.jsonl' : 'hubble-aliases.jsonl';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
