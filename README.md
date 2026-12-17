@@ -1,4 +1,4 @@
-# RE8CH Cluster Website
+# Pillars Cloud Website
 
 Standalone international product capability website for:
 
@@ -7,8 +7,13 @@ https://cluster.re8ch.com
 https://cn.cluster.re8ch.com
 ```
 
-This site showcases RE8CH cluster build and operations capability. Long-lived
-brand assets remain governed by `re8ch/brand-assets`.
+This is the product website of Pillars Cloud (創生雲), open-source
+infrastructure for Kubernetes clusters you own. Source, releases and the
+organization profile live at [github.com/pillars-infra](https://github.com/pillars-infra).
+RE8CH is a Pillars Cloud customer; the site is hosted on RE8CH's platform and
+reuses its shared navigator, footer, sign-in and brand-asset CDN
+(`re8ch/brand-assets`). That hosting relationship does not make RE8CH the
+product owner, so page copy names Pillars Cloud, not RE8CH.
 
 ## Local build
 
@@ -61,6 +66,20 @@ https://zh-brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon.svg
   `ap-chengdu`, with EdgeOne expected at `https://cn.cluster.re8ch.com`.
 - Run `npm run verify:i18n` after build to verify generated SEO coverage.
 
+
+## Globe
+
+The hero globe renders a precomputed land dot grid (`src/land-dots.json`, flat
+`[lat, lng, ...]`) with the node, ring and arc layers of `globe.gl`. To
+regenerate the grid from any countries GeoJSON:
+
+```bash
+python3 scripts/generate-land-dots.py countries.geojson 36000 src/land-dots.json
+```
+
+When the public snapshot has no geolocated nodes, the page shows a small set of
+illustrative nodes and labels them as such in the globe HUD.
+
 ## Product Resource Isolation
 
 `infra/product-resources.yaml` records Cluster's independent Pigsty database,
@@ -71,3 +90,11 @@ workspace root, verify all product declarations with:
 ```bash
 node ops/product-platform/verify-product-tenants.mjs
 ```
+
+## Measurement
+
+Global pages use Cloudflare Web Analytics by default. GPC and DNT disable
+this site's analytics scripts. Optional Google Analytics and PostHog events
+require a page-local action. No choice or session ID is persisted. Count
+page views and contact clicks, not returning visitors or confirmed inquiries.
+China builds exclude these scripts. Run `node scripts/check-analytics.cjs`.

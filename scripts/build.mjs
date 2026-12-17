@@ -1,16 +1,27 @@
-import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { homeCopy } from './home-copy.mjs';
 
 const root = process.cwd();
 const sourceDir = join(root, 'src');
 const isChina = process.argv.includes('--china') || process.env.BRAND_ASSETS_REGION === 'zh';
 const outputDir = join(root, isChina ? 'dist-cn' : 'dist');
 const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-assets.re8ch.com').replace(/\/+$/, '');
-const brandAssetsDistBaseUrl = `${brandAssetsBaseUrl}${isChina ? '/dist' : '/dist/current'}`;
+const sharedShellRelease = '20261217-87e5a0c';
+const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://cluster.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20260718-globe-gl-v1';
+const assetVersion = '20261211-stage-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
+const analyticsConfig = {
+  enabled: !isChina,
+  siteId: 'pillars-cloud',
+  brand: 'Pillars Cloud',
+  ga4MeasurementId: process.env.ANALYTICS_GA4_MEASUREMENT_ID || '',
+  cloudflareToken: process.env.ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN || '',
+  posthogToken: process.env.ANALYTICS_POSTHOG_PROJECT_TOKEN || '',
+  posthogHost: process.env.ANALYTICS_POSTHOG_HOST || '',
+};
 
 const languages = [
   ['en', 'English'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['es', 'Español'], ['ar', 'العربية'],
@@ -23,107 +34,39 @@ const languages = [
 
 const product = {
   id: 'cluster',
-  name: 'RE8CH Cluster',
-  iconPath: '/PRODUCTS/cluster/SVG/icon.svg',
-  pngPath: '/PRODUCTS/cluster/PNG/icon.png',
+  name: 'Pillars Cloud',
+  iconPath: '/brand-icon.png',
+  pngPath: '/brand-icon.png',
   endpoint: '/api/public/cluster.json',
-  emailSubject: 'RE8CH Cluster',
+  emailSubject: 'Pillars Cloud',
   accent: '#00b559',
 };
 
-const copy = {
-  en: {
-    title: 'RE8CH Cluster | Global runtime dispatch map',
-    description: 'RE8CH Cluster shows global node locations, anonymous cluster events, task allocation, and data-packet flow on an interactive GIS-style map.',
-    nav: ['Cluster Map'],
-    eyebrow: 'RE8CH CLUSTER',
-    heroTitle: 'Cluster map',
-    heroLead: 'Node placement, task routes, packet motion, and runtime response in one interactive view.',
-    primary: 'Open the map',
-    secondary: 'Simulate a task',
-    metricsTitle: 'Public signals without private infrastructure',
-    metricsLead: 'The page keeps public numbers compact: readiness, node count, running workloads, and the recent event window.',
-    workflowTitle: 'Recent time-slice flow',
-    proofTitle: 'Assume a task arrives now.',
-    proofLead: 'Names, IPs, users, and namespaces stay private. The map shows topology behavior, hash-masked events, and aggregate readiness only.',
-    liveTitle: 'Snapshot',
-    liveLead: 'Open the anonymous public data behind this view.',
-    json: 'View JSON',
-  },
-  'zh-CN': {
-    title: 'RE8CH Cluster | 全球运行时调度地图',
-    description: 'RE8CH Cluster 用可交互 GIS 地图展示全球节点位置、任务分配、匿名集群事件和数据包流向。',
-    nav: ['集群地图'],
-    eyebrow: 'RE8CH 集群',
-    heroTitle: '集群地图',
-    heroLead: '节点位置、任务路径、数据包流向和集群响应放在同一张地图里查看。',
-    primary: '进入地图演示',
-    secondary: '模拟任务到来',
-    metricsTitle: '公开指标只讲运行态势',
-    metricsLead: '访客看到的是匿名聚合信号：就绪度、节点规模、工作负载和近窗口事件，不暴露真实 IP、namespace 或用户。',
-    workflowTitle: '最近时间片的数据流向',
-    proofTitle: '假设一个任务现在到来。',
-    proofLead: '点击任务类型，地图会切换到对应的分发策略：低延迟任务更偏向边缘节点，批处理任务更偏向空闲 worker，跨区同步任务会展示数据包扇出。',
-    liveTitle: '数据快照',
-    liveLead: '需要核对数据时，可以打开匿名公开快照。',
-    json: '查看 JSON',
-  },
-  'zh-TW': {
-    title: 'RE8CH Cluster | 執行期交付層',
-    description: 'RE8CH Cluster 展示 Gateway、Control Plane、Worker Pool 與 Service 的請求路徑，同時不暴露私有基礎設施。',
-    nav: ['叢集地圖'],
-    eyebrow: 'RE8CH 叢集',
-    heroTitle: '流量進入叢集，然後找到合適的執行期。',
-    heroLead: '面向 RE8CH 執行層的在地化產品頁，說明建置、交付、調度與健康訊號。',
-    primary: '查看流量路徑',
-    secondary: '開啟 Observable',
-    metricsTitle: '執行訊號',
-    metricsLead: '公開頁面只保留關鍵數字：就緒度、節點數與執行工作負載。',
-    workflowTitle: '即時基礎設施流',
-    proofTitle: '證明能力，但不暴露叢集。',
-    proofLead: '名稱、IP、使用者與 namespace 維持私有；頁面只展示拓撲行為與聚合就緒度。',
-    liveTitle: '公開案例',
-    liveLead: '開啟這次流量模擬背後的匿名公開快照。',
-    json: '查看 JSON',
-  },
-};
-
 const localized = {
-  es: ['Capa de entrega runtime', 'El tráfico entra al clúster y encuentra el runtime correcto.', 'Superficie localizada para compilación, entrega, programación y salud del runtime RE8CH.'],
-  ar: ['طبقة تسليم التشغيل', 'تدخل الحركة إلى العنقود ثم تجد بيئة التشغيل المناسبة.', 'سطح منتج محلي للبناء والتسليم والجدولة وإشارات الصحة في RE8CH.'],
-  hi: ['रनटाइम डिलीवरी लेयर', 'ट्रैफिक क्लस्टर में आता है और सही runtime खोजता है.', 'RE8CH runtime layer के build, delivery, scheduling और health signals के लिए स्थानीयकृत product surface.'],
-  'pt-BR': ['Camada de entrega runtime', 'O tráfego entra no cluster e encontra o runtime certo.', 'Superfície localizada para build, entrega, agendamento e sinais de saúde do runtime RE8CH.'],
-  bn: ['রানটাইম ডেলিভারি স্তর', 'ট্রাফিক ক্লাস্টারে ঢুকে সঠিক runtime খুঁজে পায়।', 'RE8CH runtime স্তরের build, delivery, scheduling ও health signal-এর localized product surface।'],
-  ru: ['Слой доставки runtime', 'Трафик входит в кластер и находит правильный runtime.', 'Локализованная продуктовая поверхность для сборки, доставки, планирования и health-сигналов RE8CH runtime.'],
-  ja: ['ランタイム配信レイヤー', 'トラフィックはクラスターに入り、適切なランタイムへ届きます。', 'RE8CH ランタイム層のビルド、配信、スケジューリング、健全性シグナルを説明するローカライズされた製品面です。'],
-  fr: ['Couche de livraison runtime', 'Le trafic entre dans le cluster puis trouve le bon runtime.', 'Surface produit localisée pour build, livraison, planification et signaux de santé du runtime RE8CH.'],
-  de: ['Runtime-Auslieferungsschicht', 'Traffic gelangt in den Cluster und findet die passende Runtime.', 'Lokalisierte Produktfläche für Build, Delivery, Scheduling und Health-Signale der RE8CH Runtime.'],
-  ko: ['런타임 전달 계층', '트래픽이 클러스터에 들어와 올바른 런타임을 찾습니다.', 'RE8CH 런타임 계층의 빌드, 전달, 스케줄링, 상태 신호를 설명하는 현지화 제품 화면입니다.'],
-  id: ['Lapisan pengiriman runtime', 'Trafik masuk ke cluster lalu menemukan runtime yang tepat.', 'Permukaan produk lokal untuk build, delivery, scheduling, dan sinyal kesehatan runtime RE8CH.'],
-  tr: ['Runtime teslim katmanı', 'Trafik kümeye girer ve doğru runtime yolunu bulur.', 'RE8CH runtime katmanında build, teslim, zamanlama ve sağlık sinyalleri için yerelleştirilmiş ürün yüzeyi.'],
-  vi: ['Lớp phân phối runtime', 'Lưu lượng vào cluster rồi tìm đúng runtime.', 'Bề mặt sản phẩm bản địa hóa cho build, delivery, scheduling và tín hiệu sức khỏe runtime RE8CH.'],
-  it: ['Livello di consegna runtime', 'Il traffico entra nel cluster e trova il runtime corretto.', 'Superficie prodotto localizzata per build, delivery, scheduling e segnali di salute del runtime RE8CH.'],
-  fa: ['لایه تحویل runtime', 'ترافیک وارد کلاستر می‌شود و runtime درست را پیدا می‌کند.', 'سطح محصول بومی‌سازی‌شده برای build، delivery، scheduling و سیگنال‌های سلامت runtime در RE8CH.'],
-  ur: ['رن ٹائم ڈلیوری لیئر', 'ٹریفک کلسٹر میں داخل ہو کر درست runtime تلاش کرتا ہے۔', 'RE8CH runtime layer کے build، delivery، scheduling اور health signals کے لیے مقامی product surface۔'],
-  th: ['ชั้นส่งมอบ runtime', 'ทราฟฟิกเข้าสู่คลัสเตอร์แล้วพบ runtime ที่ถูกต้อง', 'หน้าผลิตภัณฑ์ที่แปลสำหรับ build, delivery, scheduling และสัญญาณสุขภาพของ runtime RE8CH'],
-  pl: ['Warstwa dostarczania runtime', 'Ruch wchodzi do klastra i znajduje właściwy runtime.', 'Zlokalizowana powierzchnia produktu dla build, delivery, scheduling i sygnałów zdrowia runtime RE8CH.'],
-  nl: ['Runtime-leveringslaag', 'Verkeer komt het cluster binnen en vindt de juiste runtime.', 'Gelokaliseerd productoppervlak voor build, delivery, scheduling en gezondheidssignalen van RE8CH runtime.'],
-  sw: ['Tabaka la uwasilishaji runtime', 'Trafiki huingia kwenye cluster na kupata runtime sahihi.', 'Uso wa bidhaa uliotafsiriwa kwa build, delivery, scheduling na ishara za afya za runtime ya RE8CH.'],
-  ms: ['Lapisan penghantaran runtime', 'Trafik masuk ke cluster dan menemui runtime yang betul.', 'Permukaan produk setempat untuk build, delivery, scheduling dan isyarat kesihatan runtime RE8CH.'],
-  fil: ['Runtime delivery layer', 'Papasok ang traffic sa cluster at hahanapin ang tamang runtime.', 'Localized product surface para sa build, delivery, scheduling, at health signals ng RE8CH runtime.'],
-  uk: ['Шар доставки runtime', 'Трафік входить у кластер і знаходить правильний runtime.', 'Локалізована продуктова поверхня для build, delivery, scheduling і health-сигналів runtime RE8CH.'],
-  he: ['שכבת מסירת runtime', 'התעבורה נכנסת לקלאסטר ומוצאת את ה-runtime הנכון.', 'משטח מוצר מקומי ל-build, delivery, scheduling ואותות בריאות של runtime RE8CH.'],
+  es: ['Capa de entrega runtime', 'El tráfico entra al clúster y encuentra el runtime correcto.', 'Superficie localizada para compilación, entrega, programación y salud del runtime Pillars Cloud.'],
+  ar: ['طبقة تسليم التشغيل', 'تدخل الحركة إلى العنقود ثم تجد بيئة التشغيل المناسبة.', 'سطح منتج محلي للبناء والتسليم والجدولة وإشارات الصحة في Pillars Cloud.'],
+  hi: ['रनटाइम डिलीवरी लेयर', 'ट्रैफिक क्लस्टर में आता है और सही runtime खोजता है.', 'Pillars Cloud runtime layer के build, delivery, scheduling और health signals के लिए स्थानीयकृत product surface.'],
+  'pt-BR': ['Camada de entrega runtime', 'O tráfego entra no cluster e encontra o runtime certo.', 'Superfície localizada para build, entrega, agendamento e sinais de saúde do runtime Pillars Cloud.'],
+  bn: ['রানটাইম ডেলিভারি স্তর', 'ট্রাফিক ক্লাস্টারে ঢুকে সঠিক runtime খুঁজে পায়।', 'Pillars Cloud runtime স্তরের build, delivery, scheduling ও health signal-এর localized product surface।'],
+  ru: ['Слой доставки runtime', 'Трафик входит в кластер и находит правильный runtime.', 'Локализованная продуктовая поверхность для сборки, доставки, планирования и health-сигналов Pillars Cloud runtime.'],
+  fr: ['Couche de livraison runtime', 'Le trafic entre dans le cluster puis trouve le bon runtime.', 'Surface produit localisée pour build, livraison, planification et signaux de santé du runtime Pillars Cloud.'],
+  de: ['Runtime-Auslieferungsschicht', 'Traffic gelangt in den Cluster und findet die passende Runtime.', 'Lokalisierte Produktfläche für Build, Delivery, Scheduling und Health-Signale der Pillars Cloud Runtime.'],
+  ko: ['런타임 전달 계층', '트래픽이 클러스터에 들어와 올바른 런타임을 찾습니다.', 'Pillars Cloud 런타임 계층의 빌드, 전달, 스케줄링, 상태 신호를 설명하는 현지화 제품 화면입니다.'],
+  id: ['Lapisan pengiriman runtime', 'Trafik masuk ke cluster lalu menemukan runtime yang tepat.', 'Permukaan produk lokal untuk build, delivery, scheduling, dan sinyal kesehatan runtime Pillars Cloud.'],
+  tr: ['Runtime teslim katmanı', 'Trafik kümeye girer ve doğru runtime yolunu bulur.', 'Pillars Cloud runtime katmanında build, teslim, zamanlama ve sağlık sinyalleri için yerelleştirilmiş ürün yüzeyi.'],
+  vi: ['Lớp phân phối runtime', 'Lưu lượng vào cluster rồi tìm đúng runtime.', 'Bề mặt sản phẩm bản địa hóa cho build, delivery, scheduling và tín hiệu sức khỏe runtime Pillars Cloud.'],
+  it: ['Livello di consegna runtime', 'Il traffico entra nel cluster e trova il runtime corretto.', 'Superficie prodotto localizzata per build, delivery, scheduling e segnali di salute del runtime Pillars Cloud.'],
+  fa: ['لایه تحویل runtime', 'ترافیک وارد کلاستر می‌شود و runtime درست را پیدا می‌کند.', 'سطح محصول بومی‌سازی‌شده برای build، delivery، scheduling و سیگنال‌های سلامت runtime در Pillars Cloud.'],
+  ur: ['رن ٹائم ڈلیوری لیئر', 'ٹریفک کلسٹر میں داخل ہو کر درست runtime تلاش کرتا ہے۔', 'Pillars Cloud runtime layer کے build، delivery، scheduling اور health signals کے لیے مقامی product surface۔'],
+  th: ['ชั้นส่งมอบ runtime', 'ทราฟฟิกเข้าสู่คลัสเตอร์แล้วพบ runtime ที่ถูกต้อง', 'หน้าผลิตภัณฑ์ที่แปลสำหรับ build, delivery, scheduling และสัญญาณสุขภาพของ runtime Pillars Cloud'],
+  pl: ['Warstwa dostarczania runtime', 'Ruch wchodzi do klastra i znajduje właściwy runtime.', 'Zlokalizowana powierzchnia produktu dla build, delivery, scheduling i sygnałów zdrowia runtime Pillars Cloud.'],
+  nl: ['Runtime-leveringslaag', 'Verkeer komt het cluster binnen en vindt de juiste runtime.', 'Gelokaliseerd productoppervlak voor build, delivery, scheduling en gezondheidssignalen van Pillars Cloud runtime.'],
+  sw: ['Tabaka la uwasilishaji runtime', 'Trafiki huingia kwenye cluster na kupata runtime sahihi.', 'Uso wa bidhaa uliotafsiriwa kwa build, delivery, scheduling na ishara za afya za runtime ya Pillars Cloud.'],
+  ms: ['Lapisan penghantaran runtime', 'Trafik masuk ke cluster dan menemui runtime yang betul.', 'Permukaan produk setempat untuk build, delivery, scheduling dan isyarat kesihatan runtime Pillars Cloud.'],
+  fil: ['Runtime delivery layer', 'Papasok ang traffic sa cluster at hahanapin ang tamang runtime.', 'Localized product surface para sa build, delivery, scheduling, at health signals ng Pillars Cloud runtime.'],
+  uk: ['Шар доставки runtime', 'Трафік входить у кластер і знаходить правильний runtime.', 'Локалізована продуктова поверхня для build, delivery, scheduling і health-сигналів runtime Pillars Cloud.'],
+  he: ['שכבת מסירת runtime', 'התעבורה נכנסת לקלאסטר ומוצאת את ה-runtime הנכון.', 'משטח מוצר מקומי ל-build, delivery, scheduling ואותות בריאות של runtime Pillars Cloud.'],
 };
-
-for (const [locale, [shortTitle, heroTitle, heroLead]] of Object.entries(localized)) {
-  copy[locale] = {
-    ...copy.en,
-    title: `RE8CH Cluster | ${shortTitle}`,
-    description: heroLead,
-    heroTitle,
-    heroLead,
-  };
-}
 
 function htmlEscape(value) {
   return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -135,18 +78,16 @@ function jsonAttr(value) {
 
 function sharedAssetLoader() {
   return [
-    `<script>window.RE8CH_NAVIGATOR_CONFIG={products:{cluster:{label:'Cluster',href:'https://cluster.re8ch.com',icon:'SVG/logo.svg',color:'#00b559'}}};window.RE8CH_FOOTER_CONFIG={products:[{id:'compocv',label:'CompoCV',href:'https://compocv.re8ch.com',icon:'PRODUCTS/compocv/SVG/icon.svg',brandColor:'#2563eb'},{id:'anycam',label:'Anycam',href:'https://anycam.re8ch.com',icon:'PRODUCTS/anycam/SVG/icon.svg',brandColor:'#16a34a'},{id:'anysite',label:'AnySite',href:'https://anysiteonearth.re8ch.com',icon:'PRODUCTS/anysiteonearth/SVG/icon.svg',brandColor:'#14b8c4'},{id:'cluster',label:'Cluster',href:'https://cluster.re8ch.com',icon:'SVG/logo.svg',brandColor:'#00b559'},{id:'ledger',label:'Ledger',href:'https://ledger.re8ch.com',icon:'PRODUCTS/lizhang-ledger/SVG/icon.svg',brandColor:'#2563eb'},{id:'observable',label:'Observable',href:'https://observable.re8ch.com',icon:'PRODUCTS/observable/SVG/icon.svg',brandColor:'#f81018'},{id:'aesthete',label:'Aesthete',href:'https://aesthete.re8ch.com',icon:'PRODUCTS/aesthete/SVG/icon.svg',brandColor:'#d6a23e'},{id:'phonaid',label:'Phonaid',href:'https://phonaid.com',icon:'PRODUCTS/phonaid/SVG/icon.svg',brandColor:'#8b5cf6'},{id:'registry-image',label:'Registry Image',href:'https://image.re8ch.com',icon:'PRODUCTS/registry/SVG/icon.svg',brandColor:'#0a7fbe'}]};</script>`,
     `<script src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js" defer></script>`,
-    `<script src="${brandAssetsDistBaseUrl}/re8ch-navigator.js" defer></script>`,
-    `<script src="${brandAssetsDistBaseUrl}/re8ch-footer.js" defer></script>`,
+    `<script src="${sharedShellAsset('navigator', 're8ch-navigator.js')}" defer></script>`,
+    `<script src="${sharedShellAsset('footer', 're8ch-footer.js')}" defer></script>`,
   ].join('');
 }
 
 function faviconLinks() {
-  return `<link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">`;
+  return `<link rel="icon" href="/favicon.ico?v=github-20261218" sizes="any">
+    <link rel="icon" href="/favicon-32x32.png?v=github-20261218" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=github-20261218" sizes="180x180">`;
 }
 
 function localeUrl(locale, path = '') {
@@ -161,12 +102,12 @@ function accountUrl(locale) {
   return `${siteUrl}${accountPath(locale)}`;
 }
 
-function authStartUrl(locale) {
-  return `https://api.re8ch.com/auth/start?service=${product.id}&return_to=${encodeURIComponent(accountUrl(locale))}`;
+function authStartUrl() {
+  return 'https://auth.re8ch.com/#home';
 }
 
 function accountAuthScript() {
-  return `(function(){var authBase='https://api.re8ch.com/auth';var cacheKey='re8ch.auth.identity.v1';var status=document.querySelector('[data-auth-status]');var email=document.querySelector('[data-auth-email]');var name=document.querySelector('[data-auth-name]');var provider=document.querySelector('[data-auth-provider]');var subject=document.querySelector('[data-auth-subject]');var login=document.querySelector('[data-auth-login]');var logout=document.querySelector('[data-auth-logout]');function text(node,value){if(node)node.textContent=value||'--'}function authChanged(id){try{window.dispatchEvent(new CustomEvent('re8ch-auth-change',{detail:{identity:id||null}}))}catch(error){}}function decodeIdentity(value){try{var padded=value.replace(/-/g,'+').replace(/_/g,'/');while(padded.length%4)padded+='=';return JSON.parse(decodeURIComponent(escape(atob(padded))))}catch(error){return null}}function readReturnIdentity(){try{var url=new URL(location.href);var encoded=url.searchParams.get('re8ch_identity');if(!encoded)return null;url.searchParams.delete('re8ch_identity');history.replaceState(null,'',url.pathname+url.search+url.hash);var id=decodeIdentity(encoded);if(!id||!id.subject)return null;writeCache(id);return id}catch(error){return null}}function readCache(){try{var raw=localStorage.getItem(cacheKey);if(!raw)return null;var cached=JSON.parse(raw);var id=cached&&cached.identity;if(!id||!id.subject)return null;var expiresAt=Date.parse(id.expiresAt||cached.expiresAt||'');var cachedAt=Date.parse(cached.cachedAt||'')||Number(cached.cachedAt)||Date.now();var fallback=cachedAt+15*60*1000;var deadline=(isFinite(expiresAt)?expiresAt:fallback)-30000;if(Date.now()>deadline){localStorage.removeItem(cacheKey);authChanged(null);return null}return id}catch(error){return null}}function writeCache(id){try{if(!id||!id.subject){localStorage.removeItem(cacheKey);authChanged(null);return}localStorage.setItem(cacheKey,JSON.stringify({identity:id,cachedAt:new Date().toISOString(),expiresAt:id.expiresAt||''}));authChanged(id)}catch(error){}}function signedOut(){text(status,'Not signed in');text(email,'--');text(name,'--');text(provider,'--');text(subject,'--');login.classList.remove('hidden');logout.classList.add('hidden')}function signedIn(id){text(status,'Signed in');text(email,id.email||id.phone);text(name,id.name||id.preferredUsername);text(provider,id.provider);text(subject,id.subject);login.classList.add('hidden');logout.classList.remove('hidden')}var returned=readReturnIdentity();var cached=returned||readCache();if(cached)signedIn(cached);fetch(authBase+'/me',{credentials:'include',cache:'no-store'}).then(function(r){return r.json()}).then(function(data){var id=data&&data.identity;if(!id){if(!cached){writeCache(null);signedOut()}return}writeCache(id);signedIn(id)}).catch(function(){if(!cached)signedOut()});logout.addEventListener('click',function(){writeCache(null);fetch(authBase+'/logout',{method:'POST',credentials:'include'}).finally(function(){location.reload()})})})();`;
+  return `(function(){var status=document.querySelector('[data-auth-status]');var login=document.querySelector('[data-auth-login]');var logout=document.querySelector('[data-auth-logout]');if(status)status.textContent='Account and sign-in are managed by pg-identity in RE8CH User Hub';if(login){login.href='https://auth.re8ch.com/#home';login.classList.remove('hidden')}if(logout)logout.classList.add('hidden')})();`;
 }
 
 function alternateLinks(path = '') {
@@ -180,96 +121,130 @@ function languageOptions(path = '') {
   return languages.map(([code, label]) => ({ label, value: code, href: `/${code}/${path}` }));
 }
 
-function renderPage(locale) {
-  const t = copy[locale];
-  const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
-  const links = [
-    { label: t.nav[0], href: `/${locale}/#map` },
+const contactHref = 'mailto:contact@re8ch.com?subject=Pillars%20Cloud';
+const repoUrl = 'https://github.com/pillars-infra';
+
+function homeFor(locale) {
+  if (homeCopy[locale]) return homeCopy[locale];
+  const [shortTitle, heroTitle, heroLead] = localized[locale];
+  return { ...homeCopy.en, title: `Pillars Cloud | ${shortTitle}`, description: heroLead, h1: [heroTitle], lead: heroLead, leadStrong: '' };
+}
+
+function lines(parts) {
+  return parts.map(htmlEscape).join('<br>');
+}
+
+function pageLinks(locale) {
+  const t = homeFor(locale);
+  return [
+    { label: t.nav.overview, href: `/${locale}/` },
+    { label: t.nav.network, href: `/${locale}/#network` },
+    { label: t.nav.layers, href: `/${locale}/#layers` },
+    { label: t.nav.privacy, href: `/${locale}/#privacy` },
+    { label: t.nav.live, href: '/network-live.html' },
   ];
+}
+
+const cityNames = {
+  'zh-CN': { Guangdong: '广东', Hubei: '湖北', Hunan: '湖南', Shanghai: '上海', Zhejiang: '浙江', Beijing: '北京', 'Hong Kong': '香港' },
+  'zh-TW': { Guangdong: '廣東', Hubei: '湖北', Hunan: '湖南', Shanghai: '上海', Zhejiang: '浙江', Beijing: '北京', 'Hong Kong': '香港' },
+};
+
+function renderPage(locale) {
+  const t = homeFor(locale);
+  const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
+  const clientCopy = {
+    nodesUnit: t.nodesUnit, netLatest: t.netLatest, netLive: t.netLive, netPreview: t.netPreview,
+    netReplay: t.netReplay, netPause: t.netPause, netSince: t.netSince, netPathsShort: t.netPathsShort, netSitesShort: t.netSitesShort,
+    cityNames: cityNames[locale] || {},
+  };
+  const layers = [['gateway', t.layerGateway], ['control', t.layerControl], ['worker', t.layerWorker]];
   return `<!doctype html>
-<html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
+<html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}" data-theme="dark" data-theme-lock="dark">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${htmlEscape(t.title)}</title>
     <meta name="description" content="${htmlEscape(t.description)}">
-    <meta name="theme-color" content="#06101c">
+    <meta name="theme-color" content="#000000">
     <meta property="og:url" content="${localeUrl(locale)}">
     <meta property="og:site_name" content="${product.name}">
     <link rel="canonical" href="${localeUrl(locale)}">
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks()}
     ${faviconLinks()}
-    <link rel="stylesheet" href="/styles.css?v=${assetVersion}">
-    <link rel="stylesheet" href="${brandAssetsDistBaseUrl}/re8ch-navigator.css">
-    <link rel="stylesheet" href="${brandAssetsDistBaseUrl}/re8ch-footer.css">
-    <script>document.documentElement.dataset.theme = localStorage.getItem('re8ch-product-theme') === 'light' || localStorage.getItem('re8ch-product-theme') === 'dark' ? localStorage.getItem('re8ch-product-theme') : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+    <link rel="stylesheet" href="/stage.css?v=${assetVersion}">
+    <link rel="stylesheet" href="/pillars.css?v=${assetVersion}">
+    <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
+    <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
     ${sharedAssetLoader()}
   </head>
-  <body data-product="${product.id}">
-    <div class="shell">
-      <re8ch-navigator product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
-      <main data-live-root data-endpoint="${product.endpoint}">
-        <section class="hero cluster-hero" id="map">
-          <div class="brand-strip"></div>
-          <div class="hero-inner">
-            <div class="hero-copy">
-              <p class="eyebrow">${htmlEscape(t.eyebrow)}</p>
-              <h1>${locale.startsWith('zh') ? '集群地图' : htmlEscape(t.heroTitle)}</h1>
-              <p class="hero-title-note">${locale.startsWith('zh') ? '节点、任务和数据流。' : 'Nodes, tasks, and packet flow.'}</p>
-              <p class="copy">${htmlEscape(t.heroLead)}</p>
-              <div class="map-controls" aria-label="${locale.startsWith('zh') ? '地图控制' : 'Map controls'}">
-                <div class="map-control-group">
-                  <span>${locale.startsWith('zh') ? '播放速度' : 'Playback'}</span>
-                  <div class="trace-actions">
-                    <button type="button" data-flow-speed="slower">${locale.startsWith('zh') ? '慢' : 'Slower'}</button>
-                    <span data-flow-speed-value>1.00x</span>
-                    <button type="button" data-flow-speed="faster">${locale.startsWith('zh') ? '快' : 'Faster'}</button>
-                  </div>
-                </div>
-                <div class="map-control-group">
-                  <span>${locale.startsWith('zh') ? '地图样式' : 'Style'}</span>
-                  <div class="trace-actions">
-                    <button type="button" data-globe-style="green">${locale.startsWith('zh') ? '绿色' : 'Green'}</button>
-                    <button type="button" data-globe-style="cyan">${locale.startsWith('zh') ? '蓝色' : 'Cyan'}</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="simulation-stage">
-              <div class="simulation-card geo-card" data-simulation="cluster">
-                <div class="simulation-canvas globe-map" role="img" aria-label="Interactive spherical cluster traffic globe"></div>
-                <button class="lens-toggle" type="button" data-lens-toggle aria-label="${locale.startsWith('zh') ? '打开或关闭透镜' : 'Toggle lens'}"><span>Lens</span></button>
-                <div class="simulation-fallback" aria-hidden="true"><div class="fallback-step"><i></i>Gateway routes traffic</div><div class="fallback-step"><i></i>Control plane assigns tasks</div><div class="fallback-step"><i></i>Workers stream packets</div></div>
-              </div>
-              <aside class="telemetry-panel" aria-label="Cluster telemetry">
-                <div class="map-hud"><span data-map-selected>Waiting for live ASN GeoIP nodes</span><strong data-map-packets>-- packets</strong></div>
-                <div class="trace-console" aria-label="Hashed task trace console"><div class="trace-console-head"><div><strong data-event-title>Task trace</strong><span data-event-detail>Loading snapshot</span></div></div><div class="trace-stack" data-trace-stack></div><div class="trace-table" data-trace-table></div></div>
-              </aside>
-            </div>
+  <body class="stage" data-product="${product.id}">
+    <re8ch-navigator product="${product.id}" locale="${locale}" theme="dark" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
+    <main data-live-root data-copy="${jsonAttr(clientCopy)}">
+      <div data-network-root data-endpoint="/api/public/network.json">
+        <header class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">${product.name}</p>
+            <h1>${lines(t.h1)}</h1>
+            <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
+            <div class="ctas"><a class="pill" href="${contactHref}">${htmlEscape(t.contact)}</a><a class="more" href="#network">${htmlEscape(t.more)}</a></div>
+            ${feedback(locale, contactHref)}
           </div>
+          <div class="globe-stage" data-simulation="cluster">
+            <div class="globe-map" role="img" aria-label="${htmlEscape(t.globeLabel)}"></div>
+            <div class="net-timeline">
+              <button type="button" class="net-play" data-net-play>${htmlEscape(t.netReplay)}</button>
+              <div class="net-strip" data-net-strip role="slider" tabindex="0" aria-label="${htmlEscape(t.netScrub)}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
+              <button type="button" class="chip active" data-net-live>${htmlEscape(t.netNow)}</button>
+            </div>
+            <ol class="net-rail" data-net-links></ol>
+          </div>
+        </header>
+
+        <section class="chapter" id="network">
+          <h2>${lines(t.netTitle)}</h2>
+          <p class="lede">${htmlEscape(t.netLead)}</p>
+          <div class="figure readings">
+            <div><strong data-net="p50">--</strong><span>${htmlEscape(t.netP50)}</span></div>
+            <div><strong data-net="p95">--</strong><span>${htmlEscape(t.netP95)}</span></div>
+            <div><strong data-net="reach">--</strong><span>${htmlEscape(t.netReach)}</span></div>
+          </div>
+          <p class="note"><i class="live-dot" aria-hidden="true"></i> <span data-net-source>--</span> · <span data-net-when>--</span> · <span data-net="paths"></span></p>
+          <p class="note"><a class="more" href="/network-live.html">${htmlEscape(t.liveLink)}</a></p>
         </section>
-        <section class="section white legacy-section" id="metrics"><div class="wrap"><div class="section-head"><h2>${htmlEscape(t.metricsTitle)}</h2><p>${htmlEscape(t.metricsLead)}</p></div><div class="metrics-row"><article class="metric-card"><small>Readiness</small><strong data-live-percent="quality.readiness">--</strong><span>Workload readiness</span></article><article class="metric-card"><small>Nodes</small><strong data-live-value="summary.nodes">--</strong><span>Control, worker, edge</span></article><article class="metric-card"><small>Workloads</small><strong data-live-value="summary.workloads">--</strong><span>Running objects</span></article></div></div></section>
-        <section class="section legacy-section" id="workflow"><div class="wrap"><article class="workflow-card map-lab"><header><h3>${htmlEscape(t.workflowTitle)}</h3><span class="status-pill"><i></i><span data-live-state>Loading snapshot</span></span></header><div class="timeline-strip" data-time-events><button class="time-chip active" type="button" data-event-index="0">T-00:12 build</button><button class="time-chip" type="button" data-event-index="1">T-02:41 infer</button><button class="time-chip" type="button" data-event-index="2">T-07:18 sync</button><button class="time-chip" type="button" data-event-index="3">T-11:06 batch</button></div><div class="flow-grid"><div class="flow-panel"><h4 data-event-title>Build cache warming</h4><p data-event-detail>Anonymous request hash routed from US West edge through APAC worker pool for warm artifact distribution.</p></div><div class="log-window" aria-label="Anonymous cluster event log"><div class="log-head"><span>${locale.startsWith('zh') ? '匿名集群日志' : 'Anonymous cluster log'}</span><small>hash masked</small></div><div class="log-stream" data-log-stream></div></div></div></article></div></section>
-        <section class="section white legacy-section" id="scenario"><div class="wrap proof-grid"><article class="proof-card"><h3>${htmlEscape(t.proofTitle)}</h3><p data-proof-note>${htmlEscape(t.proofLead)}</p><p>${locale.startsWith('zh') ? '点击下面的任务类型，地图会切换到对应的分发策略。' : 'Choose a task type and the map switches to the matching placement strategy.'}</p><div class="scenario-controls"><button class="scenario-button active" type="button" data-scenario="latency">${locale.startsWith('zh') ? '低延迟 API' : 'Low-latency API'}</button><button class="scenario-button" type="button" data-scenario="gpu">${locale.startsWith('zh') ? 'GPU 推理' : 'GPU inference'}</button><button class="scenario-button" type="button" data-scenario="batch">${locale.startsWith('zh') ? '批处理队列' : 'Batch queue'}</button></div></article><aside class="proof-card mini-proof"><div class="ring" data-compliance-ring><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="44"></circle><circle class="value" cx="60" cy="60" r="44"></circle></svg><strong>--</strong></div></aside></div></section>
-        <section class="section legacy-section" id="live"><div class="wrap"><article class="live-cta"><div><h2>${htmlEscape(t.liveTitle)}</h2><p>${htmlEscape(t.liveLead)}</p></div><a class="button primary" href="${product.endpoint}">${htmlEscape(t.json)}</a></article><p class="site-stats">Traffic sample: 31.8k page views / 30d · 6.4k unique visitors · 99.98% edge cache availability · Bot filtered by Cloudflare-style analytics.</p></div></section>
-      </main>
-      <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
-    </div>
+      </div>
+
+      <section class="chapter" id="layers">
+        <h2>${htmlEscape(t.layersTitle)}</h2>
+        <p class="lede">${htmlEscape(t.layersLead)}</p>
+        <ol class="figure track">${layers.map(([role, name]) => `<li><strong>${htmlEscape(name)}</strong><span data-role-count="${role}">--</span></li>`).join('')}</ol>
+      </section>
+
+      <section class="chapter paper" id="privacy">
+        <h2>${htmlEscape(t.privacyTitle)}</h2>
+        <p class="lede">${htmlEscape(t.privacyLead)} <b>${htmlEscape(t.privacyStrong)}</b></p>
+        <div class="figure trio">${t.privacy.map(([h, p]) => `<div><strong>${htmlEscape(h)}</strong><p>${htmlEscape(p)}</p></div>`).join('')}</div>
+      </section>
+
+      <section class="end">
+        <h2>${lines(t.finalTitle)}</h2>
+        <div class="ctas"><a class="pill" href="${contactHref}">${htmlEscape(t.contact)}</a><a class="more" href="${repoUrl}" rel="noopener">${htmlEscape(t.details)}</a></div>
+      </section>
+    </main>
+    <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
     <script src="/client.js?v=${assetVersion}" defer></script>
-    <script src="/live-data.js?v=${assetVersion}" defer></script>
     <script src="/globe.gl.min.js?v=${assetVersion}" defer></script>
     <script src="/simulation.js?v=${assetVersion}" defer></script>
+    <script src="/network.js?v=${assetVersion}" defer></script>
   </body>
 </html>`;
 }
 
+
 function renderAccountPage(locale) {
-  const t = copy[locale];
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
-  const links = [
-    { label: t.nav[0], href: `/${locale}/#map` },
-  ];
+  const links = pageLinks(locale);
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
   <head>
@@ -282,8 +257,8 @@ function renderAccountPage(locale) {
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks('account/')}
     ${faviconLinks()}
-    <link rel="stylesheet" href="${brandAssetsDistBaseUrl}/re8ch-navigator.css">
-    <link rel="stylesheet" href="${brandAssetsDistBaseUrl}/re8ch-footer.css">
+    <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
+    <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
     ${sharedAssetLoader()}
     <style>:root{color-scheme:light;--ink:#06101f;--muted:#56647a;--line:#dce4ef;--soft:#f6f8fb;--paper:#fff;--accent:${product.accent}}*{box-sizing:border-box}body{margin:0;background:var(--soft);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:0}.shell{min-height:100svh}.account{margin:0 auto;max-width:1040px;padding:clamp(84px,10vw,126px) clamp(18px,5vw,56px) 48px}.eyebrow{color:var(--accent);font-size:13px;font-weight:950;text-transform:uppercase}h1{font-size:clamp(42px,7vw,78px);line-height:.95;margin:16px 0}.lead{color:#26354a;font-size:clamp(19px,2.5vw,26px);font-weight:800;line-height:1.25;max-width:760px}.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);margin-top:30px}.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px}.card h2{font-size:22px;margin:0 0 14px}.kv{display:grid;gap:10px}.kv div{border-top:1px solid var(--line);display:grid;gap:4px;padding-top:10px}.kv span{color:var(--muted);font-size:12px;font-weight:900;text-transform:uppercase}.kv strong{font-size:16px;overflow-wrap:anywhere}.button{align-items:center;border:1px solid var(--line);border-radius:8px;color:var(--ink);display:inline-flex;font-weight:900;justify-content:center;min-height:44px;padding:0 16px;text-decoration:none}.primary{background:var(--ink);border-color:var(--ink);color:#fff}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.hidden{display:none}.status{background:#edf9f2;border:1px solid #bfe8cd;border-radius:8px;color:#14532d;font-weight:900;margin-top:16px;padding:12px 14px}@media(max-width:820px){.grid{grid-template-columns:1fr}}</style>
   </head>
@@ -347,12 +322,19 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 'globe.gl.min.js', 'earth-night.jpg', 'earth-topology.png', 'echarts.min.js', 'china-provinces.json', '_worker.js', '_headers', 'favicon.ico', 'favicon.svg', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'pillars.css', 'client.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', 'network.js', 'network-preview.json', 'network-live.html', 'network-events.json', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
+const analyticsSource = isChina
+  ? ''
+  : readFileSync(join(sourceDir, 'analytics.js'), 'utf8')
+    .replace('__RE8CH_ANALYTICS_CONFIG__', JSON.stringify(analyticsConfig));
+writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'client.js'), 'utf8')}\n${analyticsSource}\n`);
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
+writeFileSync(join(outputDir, '404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · Pillars Cloud</title><h1>Not found</h1><p>The requested Pillars Cloud page does not exist.</p></html>\n');
+writeFileSync(join(outputDir, 'llms.txt'), `# Pillars Cloud\n\n> Open-source infrastructure for Kubernetes clusters you own: AmongClusters, PublicEdge, Advanced Fabric and Pillars Network. RE8CH is a Pillars Cloud customer.\n\n- Website: ${siteUrl}/en/\n- Source: https://github.com/pillars-infra\n- Product status: Public product information; operational access requires authorization.\n`);
 writeFileSync(join(outputDir, 'sitemap.xml'), renderSitemap());
 writeFileSync(join(outputDir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeFileSync(join(outputDir, `${indexNowKey}.txt`), `${indexNowKey}\n`);
@@ -366,3 +348,45 @@ for (const [locale] of languages) {
 }
 
 console.log(`Built ${languages.length} localized ${product.name} pages into ${outputDir}`);
+
+function feedback(locale, mail) {
+  const labels = {
+    "en": ["Questions & feedback", "Ask publicly", "Report a bug", "Private email"],
+    "zh-CN": ["提问与反馈", "公开提问", "报告问题", "私下发邮件"],
+    "zh-TW": ["提問與回饋", "公開提問", "回報問題", "私下寄信"],
+    "es": ["Preguntas y comentarios", "Pregunta pública", "Informar de un error", "Correo privado"],
+    "ar": ["الأسئلة والملاحظات", "سؤال عام", "الإبلاغ عن خطأ", "بريد خاص"],
+    "hi": ["सवाल और सुझाव", "सार्वजनिक सवाल", "बग की रिपोर्ट करें", "निजी ईमेल"],
+    "pt-BR": ["Dúvidas e sugestões", "Pergunta pública", "Relatar erro", "E-mail privado"],
+    "bn": ["প্রশ্ন ও মতামত", "প্রকাশ্যে প্রশ্ন করুন", "ত্রুটি জানান", "ব্যক্তিগত ইমেল"],
+    "ru": ["Вопросы и отзывы", "Задать вопрос публично", "Сообщить об ошибке", "Личное письмо"],
+    "ja": ["質問・フィードバック", "公開で質問", "不具合を報告", "非公開メール"],
+    "fr": ["Questions et avis", "Question publique", "Signaler un bug", "E-mail privé"],
+    "de": ["Fragen und Feedback", "Öffentlich fragen", "Fehler melden", "Private E-Mail"],
+    "ko": ["질문 및 피드백", "공개 질문", "버그 신고", "비공개 이메일"],
+    "id": ["Pertanyaan dan masukan", "Tanya di publik", "Laporkan bug", "Email pribadi"],
+    "tr": ["Sorular ve geri bildirim", "Herkese açık soru", "Hata bildir", "Özel e-posta"],
+    "vi": ["Câu hỏi và góp ý", "Hỏi công khai", "Báo lỗi", "Email riêng"],
+    "it": ["Domande e feedback", "Domanda pubblica", "Segnala un errore", "Email privata"],
+    "fa": ["پرسش و بازخورد", "پرسش عمومی", "گزارش خطا", "ایمیل خصوصی"],
+    "ur": ["سوالات اور رائے", "عوامی سوال", "خرابی کی اطلاع دیں", "نجی ای میل"],
+    "th": ["คำถามและข้อเสนอแนะ", "ถามแบบสาธารณะ", "รายงานปัญหา", "อีเมลส่วนตัว"],
+    "pl": ["Pytania i opinie", "Pytanie publiczne", "Zgłoś błąd", "Prywatny e-mail"],
+    "nl": ["Vragen en feedback", "Openbare vraag", "Fout melden", "Privé-e-mail"],
+    "sw": ["Maswali na maoni", "Uliza hadharani", "Ripoti hitilafu", "Barua pepe binafsi"],
+    "ms": ["Soalan dan maklum balas", "Tanya secara terbuka", "Laporkan pepijat", "E-mel peribadi"],
+    "fil": ["Mga tanong at puna", "Magtanong sa publiko", "Mag-ulat ng bug", "Pribadong email"],
+    "uk": ["Запитання й відгуки", "Публічне запитання", "Повідомити про помилку", "Приватний лист"],
+    "he": ["שאלות ומשוב", "שאלה פומבית", "דיווח על תקלה", "דוא״ל פרטי"],
+  };
+  const [title, ask, bug, email] = labels[locale] || labels.en;
+  const community = 'https://github.com/pillars-infra/network-gitops';
+  return `<details style="margin:1rem auto;text-align:center;font-size:1rem;line-height:1.5">
+    <summary style="cursor:pointer;padding:.6rem;color:var(--accent)">${title}</summary>
+    <div style="display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;justify-content:center">
+      <a class="more" href="${community}/discussions">${ask} · GitHub ↗</a>
+      <a class="more" href="${community}/issues/new/choose">${bug} · GitHub ↗</a>
+      <a class="more" href="${mail}">${email} · <bdi>contact@re8ch.com</bdi></a>
+    </div>
+  </details>`;
+}
