@@ -78,7 +78,6 @@ function jsonAttr(value) {
 
 function sharedAssetLoader() {
   return [
-    `<script>window.RE8CH_NAVIGATOR_CONFIG={products:{cluster:{label:'Pillars Cloud',href:'https://cluster.re8ch.com',icon:'SVG/logo.svg',color:'#00b559'}}};window.RE8CH_FOOTER_CONFIG={products:[{id:'compocv',label:'CompoCV',href:'https://compocv.re8ch.com',icon:'PRODUCTS/compocv/SVG/icon.svg',brandColor:'#2563eb'},{id:'anycam',label:'Anycam',href:'https://anycam.re8ch.com',icon:'PRODUCTS/anycam/SVG/icon.svg',brandColor:'#16a34a'},{id:'anysite',label:'AnySite',href:'https://anysiteonearth.re8ch.com',icon:'PRODUCTS/anysiteonearth/SVG/icon.svg',brandColor:'#14b8c4'},{id:'cluster',label:'Pillars Cloud',href:'https://cluster.re8ch.com',icon:'SVG/logo.svg',brandColor:'#00b559'},{id:'ledger',label:'Ledger',href:'https://ledger.re8ch.com',icon:'PRODUCTS/lizhang-ledger/SVG/icon.svg',brandColor:'#2563eb'},{id:'observable',label:'Siren',href:'https://observable.re8ch.com',icon:'PRODUCTS/observable/SVG/icon.svg',brandColor:'#f81018'},{id:'aesthete',label:'Aesthete',href:'https://aesthete.re8ch.com',icon:'PRODUCTS/aesthete/SVG/icon.svg',brandColor:'#d6a23e'},{id:'phonaid',label:'Phonaid',href:'https://phonaid.com',icon:'PRODUCTS/phonaid/SVG/icon.svg',brandColor:'#8b5cf6'},{id:'registry-image',label:'Strata Silica',href:'https://image.re8ch.com',icon:'PRODUCTS/registry/SVG/icon.svg',brandColor:'#0a7fbe'}]};</script>`,
     `<script src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js" defer></script>`,
     `<script src="${sharedShellAsset('navigator', 're8ch-navigator.js')}" defer></script>`,
     `<script src="${sharedShellAsset('footer', 're8ch-footer.js')}" defer></script>`,
@@ -86,9 +85,9 @@ function sharedAssetLoader() {
 }
 
 function faviconLinks() {
-  return `<link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">`;
+  return `<link rel="icon" href="/favicon.ico?v=github-20261218" sizes="any">
+    <link rel="icon" href="/favicon-32x32.png?v=github-20261218" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=github-20261218" sizes="180x180">`;
 }
 
 function localeUrl(locale, path = '') {
