@@ -1,7 +1,7 @@
 {
   "brand": "Pillars Cloud",
   "repo": "pillars-infra/network-gitops",
-  "host": "cluster.re8ch.com",
+  "host": "pilrs.org",
   "highlights": [
     "f69ffec88f5b4fea7d20256517cabc6234ae5a31",
     "335f5714d4b737eb01c96816916ee5042e615859",
