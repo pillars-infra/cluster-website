@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker, {publicPath} from './site.mjs';
+
+test('only public assets and locale routes are selected', () => {
+  for (const path of ['/','/en','/zh-CN/','/en/account/','/updates/ar/','/network-live.html','/api/public/flows.json']) assert.ok(publicPath(path),path);
+  for (const path of ['/login','/re8ch','/re8ch/','/re8ch/control','/api','/api/user','/auth/callback','//example.org','/en/private']) assert.ok(!publicPath(path),path);
+});
+test('preserve service requests and isolate public headers', async t => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push([url,options]);
+    return new Response(null,{status:302,headers:{Location:'https://cluster.re8ch.com/en/', 'Set-Cookie':'x=y'}});
+  });
+  const discovery = new Request('https://pilrs.org/re8ch');
+  await worker.fetch(discovery);
+  assert.equal(calls[0][0],discovery);
+  const req = new Request('https://pilrs.org/?token=private',{headers:{Cookie:'test=1',Authorization:'test'}});
+  const result = await worker.fetch(req);
+  assert.equal(calls[1][0].href,'https://cluster.re8ch.com/');
+  assert.equal(calls[1][1].headers.has('Cookie'),false);
+  assert.equal(calls[1][1].headers.has('Authorization'),false);
+  assert.equal(result.headers.get('Location'),'https://pilrs.org/en/');
+  assert.equal(result.headers.has('Set-Cookie'),false);
+});

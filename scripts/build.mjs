@@ -9,7 +9,7 @@ const outputDir = join(root, isChina ? 'dist-cn' : 'dist');
 const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-assets.re8ch.com').replace(/\/+$/, '');
 const sharedShellRelease = '20261219-ea8c88d';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
-const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://cluster.re8ch.com')).replace(/\/+$/, '');
+const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://pilrs.org')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
 const assetVersion = '20261211-stage-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';

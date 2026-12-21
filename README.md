@@ -3,6 +3,7 @@
 Standalone international product capability website for:
 
 ```text
+https://pilrs.org
 https://cluster.re8ch.com
 https://cn.cluster.re8ch.com
 ```
@@ -98,3 +99,12 @@ this site's analytics scripts. Optional Google Analytics and PostHog events
 require a page-local action. No choice or session ID is persisted. Count
 page views and contact clicks, not returning visitors or confirmed inquiries.
 China builds exclude these scripts. Run `node scripts/check-analytics.cjs`.
+
+## International site delivery
+
+Both public hosts use the same international Pages build. The pilrs.org route
+in edge/wrangler.jsonc reads public pages from cluster.re8ch.com. Other requests
+continue to the existing discovery Custom Domain. Do not change that DNS record.
+After reviewing routing changes, run node --test edge/site.test.mjs and deploy
+with the pinned Wrangler CLI using edge/wrangler.jsonc. Check /re8ch before
+and after deployment. Remove just the website route to revert traffic.
