@@ -234,7 +234,7 @@ function renderPage(locale) {
       </section>
     </main>
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
-    <script src="/client.js?v=${assetVersion}" defer></script>
+    <script src="/client.js?v=20261223-inquiry-1" defer></script>
     <script src="/globe.gl.min.js?v=${assetVersion}" defer></script>
     <script src="/simulation.js?v=${assetVersion}" defer></script>
     <script src="/network.js?v=${assetVersion}" defer></script>

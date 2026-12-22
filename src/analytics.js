@@ -36,7 +36,7 @@
       document.head.append(tag);
     }
 
-    function capture(event) {
+    function capture(event, extra = {}) {
       if (!posthog) return;
       fetch(config.posthogHost.replace(/\/$/, '') + '/capture/', {
         method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
@@ -44,13 +44,20 @@
         body: JSON.stringify({
           api_key: config.posthogToken, event,
           properties: {
-            ...fields, distinct_id: pageId, $process_person_profile: false,
+            ...fields, ...extra, distinct_id: pageId, $process_person_profile: false,
             $geoip_disable: true, $host: location.host, $pathname: location.pathname, $current_url: page,
           },
         }),
       }).catch(() => {});
     }
     capture('$pageview');
+    document.addEventListener('re8ch:inquiry', ({detail}) => {
+      const {event, intent, is_test} = detail || {};
+      if (!['inquiry_opened','inquiry_submit_failed','inquiry_accepted'].includes(event)) return;
+      if (!['inquiry','demo','trial','quote'].includes(intent)) return;
+      if (event === 'inquiry_opened' ? is_test !== null : typeof is_test !== 'boolean') return;
+      capture(event, {intent, is_test});
+    });
     document.addEventListener('click', (event) => {
       if (event.defaultPrevented || event.target.closest?.('a[href]')?.protocol !== 'mailto:') return;
       if (config.ga4MeasurementId) window.gtag('event', 'contact_intent', fields);
@@ -62,7 +69,9 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.lang = 'en';
-    button.textContent = 'Allow Google Analytics and PostHog for this page view and contact clicks';
+    button.textContent = document.documentElement.lang === 'zh-CN'
+      ? '允许 Google Analytics 和 PostHog 统计本页浏览、联系点击和询价结果（不含邮箱和正文）'
+      : 'Allow Google Analytics and PostHog for this page view, contact clicks and inquiry outcomes (no email or message)';
     button.addEventListener('click', () => {
       button.disabled = true;
       button.textContent = 'Optional analytics enabled for this page only';
