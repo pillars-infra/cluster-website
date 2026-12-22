@@ -20,7 +20,7 @@ const analyticsConfig = {
   ga4MeasurementId: process.env.ANALYTICS_GA4_MEASUREMENT_ID || '',
   cloudflareToken: process.env.ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN || '',
   posthogToken: process.env.ANALYTICS_POSTHOG_PROJECT_TOKEN || '',
-  posthogHost: process.env.ANALYTICS_POSTHOG_HOST || '',
+  posthogHost: 'https://metrics.re8ch.com',
 };
 
 const languages = [
@@ -178,7 +178,7 @@ function renderPage(locale) {
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
     <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
     ${sharedAssetLoader()}
-  <script defer src="https://brand-assets.re8ch.com/dist/contact/v1/card.js"></script>
+  <script defer src="https://brand-assets.re8ch.com/dist/contact/v1/card.js?v=journey-20261223"></script>
 </head>
   <body class="stage" data-product="${product.id}">
     <re8ch-navigator product="${product.id}" locale="${locale}" theme="dark" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
@@ -234,7 +234,7 @@ function renderPage(locale) {
       </section>
     </main>
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
-    <script src="/client.js?v=20261223-inquiry-1" defer></script>
+    <script src="/client.js?v=journey-20261223" defer></script>
     <script src="/globe.gl.min.js?v=${assetVersion}" defer></script>
     <script src="/simulation.js?v=${assetVersion}" defer></script>
     <script src="/network.js?v=${assetVersion}" defer></script>
