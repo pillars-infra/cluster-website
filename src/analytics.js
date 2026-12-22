@@ -1,6 +1,16 @@
 (() => {
   const config = __RE8CH_ANALYTICS_CONFIG__;
-  if (!config.enabled || navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+  if (!config.enabled) return;
+  if (document.getElementById && !document.getElementById('re8ch-journey-script') &&
+      ['pilrs.org','srn.observer','stsil.com','cluster.re8ch.com','observable.re8ch.com','image.re8ch.com'].includes(location.hostname) &&
+      /^\/(?:[a-z]{2,3}(?:-[a-z]{2,4})?\/?)?$/i.test(location.pathname)) {
+    const journey = document.createElement('script');
+    journey.id = 're8ch-journey-script';
+    journey.src = 'https://re8ch.com/cdn/analytics/journey-v1.js';
+    journey.referrerPolicy = 'no-referrer';
+    document.head.append(journey);
+  }
+  if ( navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
 
   if (config.cloudflareToken) {
     const beacon = document.createElement('script');
@@ -38,13 +48,13 @@
 
     function capture(event, extra = {}) {
       if (!posthog) return;
-      fetch(config.posthogHost.replace(/\/$/, '') + '/capture/', {
-        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+      fetch('https://metrics.re8ch.com/capture/', {
+        method: 'POST', credentials: 'omit', redirect:'error', referrerPolicy: 'no-referrer', keepalive: true,
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           api_key: config.posthogToken, event,
           properties: {
-            ...fields, ...extra, distinct_id: pageId, $process_person_profile: false,
+            ...fields, ...extra, $session_id:pageId, distinct_id: pageId, $process_person_profile: false,
             $geoip_disable: true, $host: location.host, $pathname: location.pathname, $current_url: page,
           },
         }),
@@ -52,6 +62,7 @@
     }
     capture('$pageview');
     document.addEventListener('re8ch:inquiry', ({detail}) => {
+      if (document.getElementById?.('re8ch-journey')?.hasAttribute('data-measuring')) return;
       const {event, intent, is_test} = detail || {};
       if (!['inquiry_opened','inquiry_submit_failed','inquiry_accepted'].includes(event)) return;
       if (!['inquiry','demo','trial','quote'].includes(intent)) return;
