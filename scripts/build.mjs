@@ -178,7 +178,8 @@ function renderPage(locale) {
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
     <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
     ${sharedAssetLoader()}
-  </head>
+  <script defer src="https://brand-assets.re8ch.com/dist/contact/v1/card.js"></script>
+</head>
   <body class="stage" data-product="${product.id}">
     <re8ch-navigator product="${product.id}" locale="${locale}" theme="dark" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
     <main data-live-root data-copy="${jsonAttr(clientCopy)}">
