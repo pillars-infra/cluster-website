@@ -188,7 +188,7 @@ function renderPage(locale) {
             <p class="eyebrow">${product.name}</p>
             <h1>${lines(t.h1)}</h1>
             <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
-            <div class="ctas"><a class="pill" href="${contactHref}">${htmlEscape(t.contact)}</a><a class="more" href="#network">${htmlEscape(t.more)}</a></div>
+            <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=pilrs.org&amp;page=/${locale}/">${htmlEscape(t.contact)}</a><a class="more" href="#network">${htmlEscape(t.more)}</a></div>
             ${feedback(locale, contactHref)}
           </div>
           <div class="globe-stage" data-simulation="cluster">
@@ -229,7 +229,7 @@ function renderPage(locale) {
 
       <section class="end">
         <h2>${lines(t.finalTitle)}</h2>
-        <div class="ctas"><a class="pill" href="${contactHref}">${htmlEscape(t.contact)}</a><a class="more" href="${repoUrl}" rel="noopener">${htmlEscape(t.details)}</a></div>
+        <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=pilrs.org&amp;page=/${locale}/">${htmlEscape(t.contact)}</a><a class="more" href="${repoUrl}" rel="noopener">${htmlEscape(t.details)}</a></div>
       </section>
     </main>
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
@@ -334,7 +334,7 @@ writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'cli
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
 writeFileSync(join(outputDir, '404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · Pillars Cloud</title><h1>Not found</h1><p>The requested Pillars Cloud page does not exist.</p></html>\n');
-writeFileSync(join(outputDir, 'llms.txt'), `# Pillars Cloud\n\n> Open-source infrastructure for Kubernetes clusters you own: AmongClusters, PublicEdge, Advanced Fabric and Pillars Network. RE8CH is a Pillars Cloud customer.\n\n- Website: ${siteUrl}/en/\n- Source: https://github.com/pillars-infra\n- Product status: Public product information; operational access requires authorization.\n`);
+writeFileSync(join(outputDir, 'llms.txt'), `# Pillars Cloud\n\nProduct inquiries and demos: https://re8ch.com/inquire?site=pilrs.org&page=/llms.txt\n\n> Open-source infrastructure for Kubernetes clusters you own: AmongClusters, PublicEdge, Advanced Fabric and Pillars Network. RE8CH is a Pillars Cloud customer.\n\n- Website: ${siteUrl}/en/\n- Source: https://github.com/pillars-infra\n- Product status: Public product information; operational access requires authorization.\n`);
 writeFileSync(join(outputDir, 'sitemap.xml'), renderSitemap());
 writeFileSync(join(outputDir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeFileSync(join(outputDir, `${indexNowKey}.txt`), `${indexNowKey}\n`);
