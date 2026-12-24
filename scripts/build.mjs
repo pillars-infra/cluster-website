@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homeCopy } from './home-copy.mjs';
+import { downloadData, downloadPath, downloadText, macRelease, publishMacRelease, renderDownloadMain } from './download-page.mjs';
 
 const root = process.cwd();
 const sourceDir = join(root, 'src');
@@ -142,6 +143,7 @@ function pageLinks(locale) {
     { label: t.nav.layers, href: `/${locale}/#layers` },
     { label: t.nav.privacy, href: `/${locale}/#privacy` },
     { label: t.nav.live, href: '/network-live.html' },
+    { label: downloadText(locale).nav, href: `/${locale}/${downloadPath}` },
   ];
 }
 
@@ -189,7 +191,7 @@ function renderPage(locale) {
             <p class="eyebrow">${product.name}</p>
             <h1>${lines(t.h1)}</h1>
             <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
-            <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=pilrs.org&amp;page=/${locale}/">${htmlEscape(t.contact)}</a><a class="more" href="#network">${htmlEscape(t.more)}</a></div>
+            <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=pilrs.org&amp;page=/${locale}/">${htmlEscape(t.contact)}</a><a class="more" href="/${locale}/${downloadPath}">${htmlEscape(downloadText(locale).button)}</a><a class="more" href="#network">${htmlEscape(t.more)}</a></div>
             ${feedback(locale, contactHref)}
           </div>
           <div class="globe-stage" data-simulation="cluster">
@@ -303,13 +305,49 @@ function renderAccountPage(locale) {
 </html>`;
 }
 
+function renderDownloadPage(locale) {
+  const t = downloadText(locale);
+  const url = localeUrl(locale, downloadPath);
+  return `<!doctype html>
+<html lang="${htmlEscape(locale)}" dir="${rtlLocales.has(locale) ? 'rtl' : 'ltr'}" data-product="${product.id}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${htmlEscape(t.title)}</title>
+    <meta name="description" content="${htmlEscape(t.description)}">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="${htmlEscape(t.title)}">
+    <meta property="og:description" content="${htmlEscape(t.description)}">
+    <meta property="og:url" content="${url}">
+    <meta property="og:site_name" content="${product.name}">
+    <link rel="canonical" href="${url}">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
+    ${alternateLinks(downloadPath)}
+    ${faviconLinks()}
+    <link rel="stylesheet" href="/download.css?v=${macRelease.version}">
+    <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
+    <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
+    ${sharedAssetLoader()}
+    <script type="application/ld+json">${JSON.stringify(downloadData(locale, url, siteUrl)).replaceAll('<', '\\u003c')}</script>
+  </head>
+  <body>
+    <re8ch-navigator product="${product.id}" locale="${locale}" theme="auto" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions(downloadPath))}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
+    ${renderDownloadMain(locale, htmlEscape)}
+    <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions(downloadPath))}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
+    <script src="/client.js?v=journey-20261223" defer></script>
+  </body>
+</html>`;
+}
+
 function renderIndex() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url=/en/"><title>${product.name}</title><link rel="canonical" href="${localeUrl('en')}"><link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">${alternateLinks()}${faviconLinks()}</head><body><p><a href="/en/">${product.name}</a></p></body></html>`;
 }
 
 function renderSitemap() {
   const urls = [];
-  for (const path of ['', 'account/']) {
+  for (const path of ['', downloadPath, 'account/']) {
     const alternates = [
       ...languages.map(([code]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}"/>`),
       `    <xhtml:link rel="alternate" hreflang="x-default" href="${localeUrl('en', path)}"/>`,
@@ -323,7 +361,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'pillars.css', 'client.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', 'network.js', 'network-preview.json', 'network-live.html', 'network-events.json', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'pillars.css', 'download.css', 'client.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', 'network.js', 'network-preview.json', 'network-live.html', 'network-events.json', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
@@ -333,9 +371,9 @@ const analyticsSource = isChina
     .replace('__RE8CH_ANALYTICS_CONFIG__', JSON.stringify(analyticsConfig));
 writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'client.js'), 'utf8')}\n${analyticsSource}\n`);
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
-writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
+writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n/download /en/${downloadPath} 302\n`);
 writeFileSync(join(outputDir, '404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · Pillars Cloud</title><h1>Not found</h1><p>The requested Pillars Cloud page does not exist.</p></html>\n');
-writeFileSync(join(outputDir, 'llms.txt'), `# Pillars Cloud\n\nProduct inquiries and demos: https://re8ch.com/inquire?site=pilrs.org&page=/llms.txt\n\n> Open-source infrastructure for Kubernetes clusters you own: AmongClusters, PublicEdge, Advanced Fabric and Pillars Network. RE8CH is a Pillars Cloud customer.\n\n- Website: ${siteUrl}/en/\n- Source: https://github.com/pillars-infra\n- Product status: Public product information; operational access requires authorization.\n`);
+writeFileSync(join(outputDir, 'llms.txt'), `# Pillars Cloud\n\nProduct inquiries and demos: https://re8ch.com/inquire?site=pilrs.org&page=/llms.txt\n\n> Open-source infrastructure for Kubernetes clusters you own: AmongClusters, PublicEdge, Advanced Fabric and Pillars Network. RE8CH is a Pillars Cloud customer.\n\n- Website: ${siteUrl}/en/\n- Pillars for Mac, a menu bar program that shares a web page from your own computer: ${localeUrl('en', downloadPath)}\n- Download record (version, size, SHA-256): ${siteUrl}/downloads/pillars-mac.json\n- Source: https://github.com/pillars-infra\n- Product status: Public product information; operational access requires authorization.\n`);
 writeFileSync(join(outputDir, 'sitemap.xml'), renderSitemap());
 writeFileSync(join(outputDir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeFileSync(join(outputDir, `${indexNowKey}.txt`), `${indexNowKey}\n`);
@@ -343,10 +381,16 @@ for (const [locale] of languages) {
   const localeDir = join(outputDir, locale);
   mkdirSync(localeDir, { recursive: true });
   writeFileSync(join(localeDir, 'index.html'), renderPage(locale));
+  const downloadDir = join(localeDir, downloadPath);
+  mkdirSync(downloadDir, { recursive: true });
+  writeFileSync(join(downloadDir, 'index.html'), renderDownloadPage(locale));
   const accountDir = join(localeDir, 'account');
   mkdirSync(accountDir, { recursive: true });
   writeFileSync(join(accountDir, 'index.html'), renderAccountPage(locale));
 }
+
+// PREVIEW=1 builds the pages without the package, to look at them before a release.
+if (process.env.PREVIEW !== '1') await publishMacRelease(outputDir, siteUrl);
 
 console.log(`Built ${languages.length} localized ${product.name} pages into ${outputDir}`);
 
