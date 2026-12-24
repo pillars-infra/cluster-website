@@ -26,7 +26,7 @@ export async function authenticate(header, sources, now = Date.now()) {
     if (!jwk) return null;
     const audience = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
     const seconds = now / 1000;
-    if (!audience.includes(AUDIENCE) || !(claims.exp > seconds) || !(claims.iat <= seconds + 60) ||
+    if (!audience.some((a) => a === AUDIENCE) || !(claims.exp > seconds) || !(claims.iat <= seconds + 60) ||
         claims.exp - claims.iat > MAX_TOKEN_LIFE) return null;
     const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
     const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e }, algorithm, false, ['verify']);
