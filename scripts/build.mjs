@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { join } from 'node:path';
 import { homeCopy } from './home-copy.mjs';
 import { downloadData, downloadPath, downloadText, macRelease, offersMac, publishMacRelease, renderDownloadMain } from './download-page.mjs';
+import { appPageLocales, appPageText, appPages, renderAppPageMain } from './app-pages.mjs';
 
 const root = process.cwd();
 const sourceDir = join(root, 'src');
@@ -111,10 +112,10 @@ function accountAuthScript() {
   return `(function(){var status=document.querySelector('[data-auth-status]');var login=document.querySelector('[data-auth-login]');var logout=document.querySelector('[data-auth-logout]');if(status)status.textContent='Account and sign-in are managed by pg-identity in RE8CH User Hub';if(login){login.href='https://auth.re8ch.com/#home';login.classList.remove('hidden')}if(logout)logout.classList.add('hidden')})();`;
 }
 
-function alternateLinks(path = '') {
+function alternateLinks(path = '', written = languages.map(([code]) => code)) {
   return [
     `<link rel="alternate" hreflang="x-default" href="${localeUrl('en', path)}">`,
-    ...languages.map(([code]) => `<link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}">`),
+    ...written.map((code) => `<link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}">`),
   ].join('\n    ');
 }
 
@@ -305,41 +306,52 @@ function renderAccountPage(locale) {
 </html>`;
 }
 
-function renderDownloadPage(locale) {
-  const t = downloadText(locale);
-  const url = localeUrl(locale, downloadPath);
+// The pages about the app share one frame.
+function renderAppFrame(locale, { path, title, description, main, data = '', languages: written }) {
+  const url = localeUrl(locale, path);
+  const options = written ? languageOptions(path).filter(({ value }) => written.includes(value)) : languageOptions(path);
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${rtlLocales.has(locale) ? 'rtl' : 'ltr'}" data-product="${product.id}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${htmlEscape(t.title)}</title>
-    <meta name="description" content="${htmlEscape(t.description)}">
+    <title>${htmlEscape(title)}</title>
+    <meta name="description" content="${htmlEscape(description)}">
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="${htmlEscape(t.title)}">
-    <meta property="og:description" content="${htmlEscape(t.description)}">
+    <meta property="og:title" content="${htmlEscape(title)}">
+    <meta property="og:description" content="${htmlEscape(description)}">
     <meta property="og:url" content="${url}">
     <meta property="og:image" content="${siteUrl}/pillars-mac.png">
     <meta property="og:site_name" content="${product.name}">
     <link rel="canonical" href="${url}">
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
-    ${alternateLinks(downloadPath)}
+    ${alternateLinks(path, written)}
     ${faviconLinks()}
-    <link rel="stylesheet" href="/download.css?v=${macRelease.version}">
+    <link rel="stylesheet" href="/download.css?v=${macRelease.version}-2">
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
     <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
-    ${sharedAssetLoader()}
-    <script type="application/ld+json">${JSON.stringify(downloadData(locale, url, siteUrl)).replaceAll('<', '\\u003c')}</script>
+    ${sharedAssetLoader()}${data && `
+    <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`}
   </head>
   <body>
-    <re8ch-navigator product="${product.id}" locale="${locale}" theme="auto" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions(downloadPath))}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
-    ${renderDownloadMain(locale, htmlEscape)}
-    <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions(downloadPath))}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
+    <re8ch-navigator product="${product.id}" locale="${locale}" theme="auto" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(options)}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
+    ${main}
+    <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(options)}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
     <script src="/client.js?v=journey-20261223" defer></script>
   </body>
 </html>`;
+}
+
+function renderDownloadPage(locale) {
+  const { title, description } = downloadText(locale);
+  return renderAppFrame(locale, { path: downloadPath, title, description, main: renderDownloadMain(locale, htmlEscape), data: downloadData(locale, localeUrl(locale, downloadPath), siteUrl) });
+}
+
+function renderAppPage(locale, page) {
+  const { title, description } = appPageText(locale, page);
+  return renderAppFrame(locale, { path: appPages[page], title, description, main: renderAppPageMain(locale, page, htmlEscape), languages: appPageLocales });
 }
 
 function renderIndex() {
@@ -348,12 +360,14 @@ function renderIndex() {
 
 function renderSitemap() {
   const urls = [];
-  for (const path of ['', ...(offersMac ? [downloadPath] : []), 'account/']) {
+  const all = languages.map(([code]) => code);
+  const pages = [['', all], ...(offersMac ? [[downloadPath, all], ...Object.values(appPages).map((path) => [path, appPageLocales])] : []), ['account/', all]];
+  for (const [path, written] of pages) {
     const alternates = [
-      ...languages.map(([code]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}"/>`),
+      ...written.map((code) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}"/>`),
       `    <xhtml:link rel="alternate" hreflang="x-default" href="${localeUrl('en', path)}"/>`,
     ].join('\n');
-    for (const [code] of languages) {
+    for (const code of written) {
       urls.push(`  <url>\n    <loc>${localeUrl(code, path)}</loc>\n${alternates}\n    <changefreq>weekly</changefreq>\n    <priority>${path ? '0.6' : code === 'en' ? '0.9' : '0.8'}</priority>\n  </url>`);
     }
   }
@@ -386,6 +400,10 @@ for (const [locale] of languages) {
     const downloadDir = join(localeDir, downloadPath);
     mkdirSync(downloadDir, { recursive: true });
     writeFileSync(join(downloadDir, 'index.html'), renderDownloadPage(locale));
+    for (const [page, path] of appPageLocales.includes(locale) ? Object.entries(appPages) : []) {
+      mkdirSync(join(localeDir, path), { recursive: true });
+      writeFileSync(join(localeDir, path, 'index.html'), renderAppPage(locale, page));
+    }
   }
   const accountDir = join(localeDir, 'account');
   mkdirSync(accountDir, { recursive: true });
