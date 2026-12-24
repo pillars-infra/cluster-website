@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { appPageLinks } from './app-pages.mjs';
 import { downloadCopy } from './download-copy.mjs';
 
 export const macRelease = JSON.parse(readFileSync(new URL('./pillars-mac.json', import.meta.url), 'utf8'));
@@ -62,7 +63,7 @@ export function renderDownloadMain(locale, escape) {
       <section class="part"><div class="wrap"><h2>${e(t.safeTitle)}</h2><p class="lede">${e(t.safeLead)}</p><ul class="three">${cards(t.safe)}</ul></div></section>
       <section class="part alt"><div class="wrap"><h2>${e(t.limitsTitle)}</h2><ul class="limits">${t.limits.map((x) => `<li>${e(x)}</li>`).join('')}</ul></div></section>
       <section class="part"><div class="wrap other">
-        <div><h3>${e(t.otherTitle)}</h3><p>${e(t.windows)}</p><nav><a href="${repo}/releases">${e(t.cli)}</a><a href="${repo}/blob/main/docs/edge-node.md">${e(t.guide)}</a><a href="${repo}">${e(t.source)}</a></nav></div>
+        <div><h3>${e(t.otherTitle)}</h3><p>${e(t.windows)}</p><nav><a href="${repo}/releases">${e(t.cli)}</a><a href="${repo}/blob/main/docs/edge-node.md">${e(t.guide)}</a><a href="${repo}">${e(t.source)}</a>${appPageLinks(locale, e)}</nav></div>
         <div><h3>${e(t.check)}</h3><p>${e(t.signed(r))} SHA-256:</p><code>${r.sha256}</code><p style="margin-top:14px">${e(t.remove)}</p></div>
       </div></section>
     </main>`;
