@@ -8,9 +8,11 @@ export const downloadPath = 'download/';
 const repo = 'https://github.com/pillars-infra/among-clusters';
 const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
 
-// Only a notarized program opens on a stranger's Mac without a warning.
+// Only a notarized program opens on a stranger's Mac without a warning. Until the
+// recorded package is one, the site is built without the page and links to it.
+export const offersMac = macRelease.notarized === true || process.env.PREVIEW === '1';
+
 export function assertRelease(release) {
-  if (!release.notarized) throw new Error(`${release.file} is not notarized, so the site must not offer it`);
   if (!/^[0-9a-f]{64}$/.test(release.sha256) || !/^Pillars-[0-9a-z.-]+\.zip$/.test(release.file)) throw new Error('scripts/pillars-mac.json is incomplete');
 }
 

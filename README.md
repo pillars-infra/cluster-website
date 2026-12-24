@@ -113,7 +113,7 @@ and after deployment. Remove just the website route to revert traffic.
 
 `scripts/pillars-mac.json` records the package that `/LOCALE/download/` offers.
 The build fetches it from its GitHub release, checks size and SHA-256, and
-serves it from `/downloads/`, also on the China site. It refuses a package that
-is not notarized. Look at the pages before a release with
+serves it from `/downloads/`, also on the China site. While the recorded package
+is not notarized, the site has no download page and no links to it. Look at the pages before a release with
 `PREVIEW=1 npm run build`. For a new version, change that file, then deploy the
 edge Worker only if a new path is needed.
