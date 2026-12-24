@@ -6,7 +6,7 @@ import { downloadCopy } from './download-copy.mjs';
 export const macRelease = JSON.parse(readFileSync(new URL('./pillars-mac.json', import.meta.url), 'utf8'));
 export const downloadPath = 'download/';
 const repo = 'https://github.com/pillars-infra/among-clusters';
-const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
+const icon = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.9 12.7V7.5L7.4 5.3M9.2 12.7V8.2M12.3 12.7V10.2"/><circle cx="9" cy="9" r="7.4" stroke-width="1.35"/></svg>';
 
 // Only a notarized program opens on a stranger's Mac without a warning. Until the
 // recorded package is one, the site is built without the page and links to it.
@@ -43,6 +43,7 @@ export function renderDownloadMain(locale, escape) {
   const fallback = downloadCopy[locale] ? '' : ' lang="en" dir="ltr"';
   return `<main${fallback}>
       <header class="hero">
+        <img class="app" src="/pillars-mac.png?v=1" width="128" height="128" alt="">
         <h1>${t.h1.map(e).join('<br>')}</h1>
         <p class="lede">${e(t.lead)}</p>
         <a class="get" href="/downloads/${r.file}" download>${e(t.button)}</a>
