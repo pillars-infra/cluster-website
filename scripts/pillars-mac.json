@@ -1,12 +1,12 @@
 {
   "name": "Pillars for Mac",
-  "version": "0.1.0-alpha.4",
-  "file": "Pillars-0.1.0-alpha.4.zip",
-  "source": "https://github.com/pillars-infra/among-clusters/releases/download/node-v0.1.0-alpha.4/Pillars-0.1.0-alpha.4.zip",
-  "bytes": 9604847,
-  "sha256": "e62aee563e9bd40c397001e12a43798318a7fa6dc199d51af5f07f6550341154",
+  "version": "0.1.0-alpha.5",
+  "file": "Pillars-0.1.0-alpha.5.zip",
+  "source": "https://github.com/pillars-infra/among-clusters/releases/download/node-v0.1.0-alpha.5/Pillars-0.1.0-alpha.5.zip",
+  "bytes": 10336905,
+  "sha256": "b7598ef3af54b4d4dc714c55315ac68060604fb18c839020010732ba1c344e4c",
   "minimumSystem": "13.0",
   "architectures": ["arm64", "x86_64"],
   "signedBy": "Reachieve LLC",
-  "notarized": false
+  "notarized": true
 }
