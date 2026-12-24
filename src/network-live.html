@@ -30,7 +30,7 @@ html,body{margin:0;height:100%;background:#050b14;color:#dce7f5;font:13px/1.4 In
 .clusters span{display:flex;gap:8px;align-items:center}.clusters i{width:9px;height:9px;border-radius:2px}
 </style></head><body>
 <div id="g"></div>
-<div class="clusters"><span><i style="background:#43f38c"></i>Cluster 1 · 5 个站点 · Hubble 实时</span><span><i style="background:#4fb8ff"></i>Cluster 2 · 4 个站点 · 待接入 Hubble</span></div>
+<div class="clusters" id="clusters"></div>
 <div class="feed" id="feed"></div>
 <div class="legend" id="legend"></div>
 <div class="trace" id="trace"></div>
@@ -76,8 +76,11 @@ Promise.all([load('/land-dots.json'),load('/api/public/flows.json'),load('/netwo
  g.globeMaterial().color.set('#0b1726');
  g.pointOfView({lat:28,lng:100,altitude:2.0},0);g.controls().autoRotate=true;g.controls().autoRotateSpeed=.35;g.controls().enableZoom=false;
  const resize=()=>g.width(innerWidth).height(innerHeight);addEventListener('resize',resize);resize();
+ const ageText=ms=>{const m=Math.max(0,Math.round((Date.now()-ms)/60000));return m<60?`${m} 分钟前`:m<2880?`${Math.round(m/60)} 小时前`:`${Math.round(m/1440)} 天前`};
+ const liveOf=Object.fromEntries((live&&live.clusters||[]).map(c=>[c.id,c.live]));
+ document.getElementById('clusters').innerHTML=[...new Set(SITES.map(s=>s.c))].map(c=>`<span><i style="background:${CLR[c]||'#9fb1c8'}"></i>Cluster ${c.slice(1)} · ${SITES.filter(s=>s.c===c).length} 个站点 · ${!isLive?'历史样本':liveOf[c]?'已接入流量抽样':'未接入流量抽样'}</span>`).join('');
  const kinds=[...new Set(EV.map(e=>e.k))];
- document.getElementById('legend').innerHTML=kinds.map(k=>`<span><i style="background:${K(k)[1]}"></i>${K(k)[0]}</span>`).join('')+(EV.some(e=>e.ext)?`<span><i style="background:linear-gradient(90deg,transparent,#ff4fa3)"></i>与公网往来 (/24 · 国家)</span>`:'')+`<span style="color:#6d819b">${isLive?'Hubble 实时 · 每 10 分钟更新':'Hubble 采样回放'}</span>`;
+ document.getElementById('legend').innerHTML=kinds.map(k=>`<span><i style="background:${K(k)[1]}"></i>${K(k)[0]}</span>`).join('')+(EV.some(e=>e.ext)?`<span><i style="background:linear-gradient(90deg,transparent,#ff4fa3)"></i>与公网往来 (/24 · 国家)</span>`:'')+`<span style="color:#6d819b">${isLive?`Hubble 抽样 · 最新一条 ${ageText(EV[EV.length-1].ms)}`:'历史样本回放，不是实时数据'}</span>`;
  // time selection: hour buckets that hold events
  const HR=3600e3,hourOf=ms=>Math.floor(ms/HR)*HR,hours=[...new Set(EV.map(e=>hourOf(e.ms)))];
  let sel=hours[hours.length-1],win=[],span=0;
@@ -95,7 +98,7 @@ Promise.all([load('/land-dots.json'),load('/api/public/flows.json'),load('/netwo
   if(hi)hi.hi=false;hi=p;p.hi=true;p.born=performance.now();p.dur=2600;
   const tr=document.getElementById('trace');tr.style.display='block';
   const ext=`${p.e.ext}${p.e.cc?'（'+p.e.cc+'）':''}`;const hops=!p.e.ext?`<li>${p.a.city}（源站点，Hubble 出口观测）</li><li>跨站点隧道</li><li>${p.b.city}（目标站点）</li>`:p.e.d==='out'?`<li>${p.a.city}（站点发起）</li><li>公网出口</li><li>${ext} 外部服务</li>`:`<li>${ext} 外部客户端</li><li>公网入口</li><li>${p.b.city}（目标站点）</li>`;
-  tr.innerHTML=`<h4 style="color:${K(p.k)[1]}">${K(p.k)[0]} 事件</h4><div>${new Date(p.e.ms).toISOString().slice(0,23).replace('T',' ')} UTC</div><ol>${hops}</ol><div style="color:#6d819b;margin-top:6px">${p.e.v==='D'?'丢弃':'放行'} · 外部地址只保留 /24</div>`;
+  tr.innerHTML=`<h4 style="color:${K(p.k)[1]}">${K(p.k)[0]} 事件</h4><div>${new Date(p.e.ms).toISOString().slice(0,23).replace('T',' ')} UTC</div><ol>${hops}</ol><div style="color:#6d819b;margin-top:6px">外部地址只保留 /24</div>`;
   g.pointOfView({lat:(p.a.lat+p.b.lat)/2,lng:(p.a.lng+p.b.lng)/2,altitude:1.6},1200);g.controls().autoRotate=false});
  // calendar: days and hours that hold captured data
 
