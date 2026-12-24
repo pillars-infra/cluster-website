@@ -17,7 +17,9 @@ const NODE_BUCKETS = new Set(['1-3', '4-10', '11-50', '51+']);
 const SLUG = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const HOUR = /^\d{4}-\d{2}-\d{2}T\d{2}:00Z$/;
 
+// A missing reading stays missing: Number(null) is 0, which would publish "0 ms".
 function num(value, min, max, digits) {
+  if (value === null || value === undefined || value === '') return null;
   const n = Number(value);
   if (!Number.isFinite(n) || n < min || n > max) return null;
   const f = 10 ** digits;
