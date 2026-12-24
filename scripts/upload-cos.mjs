@@ -46,6 +46,7 @@ const mimeTypes = {
   '.txt': 'text/plain; charset=utf-8',
   '.webp': 'image/webp',
   '.xml': 'application/xml',
+  '.zip': 'application/zip',
 };
 
 function filesIn(dir, acc = []) {

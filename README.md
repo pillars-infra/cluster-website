@@ -108,3 +108,12 @@ continue to the existing discovery Custom Domain. Do not change that DNS record.
 After reviewing routing changes, run node --test edge/site.test.mjs and deploy
 with the pinned Wrangler CLI using edge/wrangler.jsonc. Check /re8ch before
 and after deployment. Remove just the website route to revert traffic.
+
+## Pillars for Mac
+
+`scripts/pillars-mac.json` records the package that `/LOCALE/download/` offers.
+The build fetches it from its GitHub release, checks size and SHA-256, and
+serves it from `/downloads/`, also on the China site. It refuses a package that
+is not notarized. Look at the pages before a release with
+`PREVIEW=1 npm run build`. For a new version, change that file, then deploy the
+edge Worker only if a new path is needed.

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import worker, {publicPath} from './site.mjs';
 
 test('only public assets and locale routes are selected', () => {
-  for (const path of ['/','/en','/zh-CN/','/en/account/','/updates/ar/','/network-live.html','/api/public/flows.json']) assert.ok(publicPath(path),path);
-  for (const path of ['/login','/re8ch','/re8ch/','/re8ch/control','/api','/api/user','/auth/callback','//example.org','/en/private']) assert.ok(!publicPath(path),path);
+  for (const path of ['/','/en','/zh-CN/','/en/account/','/zh-CN/download/','/en/download','/download','/download.css','/downloads/pillars-mac.json','/downloads/Pillars-0.1.0-alpha.4.zip','/updates/ar/','/network-live.html','/api/public/flows.json']) assert.ok(publicPath(path),path);
+  for (const path of ['/login','/re8ch','/re8ch/','/re8ch/control','/api','/api/user','/auth/callback','//example.org','/en/private','/downloads/','/downloads/other.zip','/downloads/Pillars-1/../x.zip','/en/downloads/']) assert.ok(!publicPath(path),path);
 });
 test('preserve service requests and isolate public headers', async t => {
   const calls = [];
