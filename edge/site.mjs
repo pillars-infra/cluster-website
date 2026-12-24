@@ -13,7 +13,7 @@ export function publicPath(path) {
   if (files.has(path) || path === '/updates' || path.startsWith('/updates/') ||
       /^\/downloads\/Pillars-[0-9a-z.-]+\.zip$/.test(path)) return true;
   const [, lang, ...parts] = path.split('/');
-  return locales.has(lang) && /^(?:index\.html|(?:account|download)(?:\/(?:index\.html)?)?)?$/.test(parts.join('/'));
+  return locales.has(lang) && /^(?:index\.html|(?:account|download(?:\/(?:privacy|support))?)(?:\/(?:index\.html)?)?)?$/.test(parts.join('/'));
 }
 
 export default {
