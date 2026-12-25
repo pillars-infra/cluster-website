@@ -3,15 +3,16 @@ const origin = 'https://cluster.re8ch.com';
 const locales = new Set('en zh-CN zh-TW es ar hi pt-BR bn ru ja fr de ko id tr vi it fa ur th pl nl sw ms fil uk he'.split(' '));
 const files = new Set((
   '/ /index.html /favicon.ico /favicon-32x32.png /apple-touch-icon.png /brand-icon.png ' +
-  '/stage.css /pillars.css /download.css /pillars-mac.png /download /downloads/pillars-mac.json /client.js /globe.gl.min.js /simulation.js /network.js ' +
-  '/land-dots.json /network-live.js /live-feed.js /network-preview.json /network-live.html /network-live ' +
+  '/stage.css /pillars.css /download.css /pillars-mac.png /download /downloads/pillars-mac.json /downloads/pillars-windows.json /client.js /globe.gl.min.js /simulation.js /network.js ' +
+  '/land-dots.json /network-preview.json /network-live.html /network-live ' +
+  '/network-live.js /live-feed.js ' +
   '/robots.txt /sitemap.xml /llms.txt /4790e3784bdc45bf85e11ff304b3868f.txt ' +
   '/api/public/network.json /api/public/flows.json /api/public/cluster.json /api/public/catalog.json'
 ).split(' '));
 
 export function publicPath(path) {
   if (files.has(path) || path === '/updates' || path.startsWith('/updates/') ||
-      /^\/downloads\/Pillars-[0-9a-z.-]+\.zip$/.test(path)) return true;
+      /^\/downloads\/Pillars-[0-9a-z.-]+(?:\.zip|-setup\.exe)$/.test(path)) return true;
   const [, lang, ...parts] = path.split('/');
   return locales.has(lang) && /^(?:index\.html|(?:account|download(?:\/(?:privacy|support))?)(?:\/(?:index\.html)?)?)?$/.test(parts.join('/'));
 }

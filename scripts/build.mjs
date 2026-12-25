@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homeCopy } from './home-copy.mjs';
-import { downloadData, downloadPath, downloadText, macRelease, offersMac, publishMacRelease, renderDownloadMain } from './download-page.mjs';
+import { downloadData, downloadPath, downloadText, macRelease, offersMac, offersWindows, publishReleases, renderDownloadMain, windowsRelease } from './download-page.mjs';
 import { appPageLocales, appPageText, appPages, renderAppPageMain } from './app-pages.mjs';
 
 const root = process.cwd();
@@ -329,7 +329,7 @@ function renderAppFrame(locale, { path, title, description, main, data = '', lan
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks(path, written)}
     ${faviconLinks()}
-    <link rel="stylesheet" href="/download.css?v=${macRelease.version}-2">
+    <link rel="stylesheet" href="/download.css?v=${macRelease.version}-${windowsRelease.version}-3">
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
     <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
     ${sharedAssetLoader()}${data && `
@@ -388,7 +388,7 @@ writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'cli
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n${offersMac ? `/download /en/${downloadPath} 302\n` : ''}`);
 writeFileSync(join(outputDir, '404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · Pillars Cloud</title><h1>Not found</h1><p>The requested Pillars Cloud page does not exist.</p></html>\n');
-writeFileSync(join(outputDir, 'llms.txt'), `# Pillars Cloud\n\nProduct inquiries and demos: https://re8ch.com/inquire?site=pilrs.org&page=/llms.txt\n\n> Open-source infrastructure for Kubernetes clusters you own: AmongClusters, PublicEdge, Advanced Fabric and Pillars Network. RE8CH is a Pillars Cloud customer.\n\n- Website: ${siteUrl}/en/\n${offersMac ? `- Pillars for Mac, a menu bar program that shares a web page from your own computer: ${localeUrl('en', downloadPath)}\n- Download record (version, size, SHA-256): ${siteUrl}/downloads/pillars-mac.json\n` : ''}- Source: https://github.com/pillars-infra\n- Product status: Public product information; operational access requires authorization.\n`);
+writeFileSync(join(outputDir, 'llms.txt'), `# Pillars Cloud\n\nProduct inquiries and demos: https://re8ch.com/inquire?site=pilrs.org&page=/llms.txt\n\n> Open-source infrastructure for Kubernetes clusters you own: AmongClusters, PublicEdge, Advanced Fabric and Pillars Network. RE8CH is a Pillars Cloud customer.\n\n- Website: ${siteUrl}/en/\n${offersMac ? `- Pillars for Mac, a menu bar program that shares a web page from your own computer: ${localeUrl('en', downloadPath)}\n- Download record (version, size, SHA-256): ${siteUrl}/downloads/pillars-mac.json\n${offersWindows ? `- Pillars for Windows, the same program for the notification area: ${localeUrl('en', downloadPath)}\n- Download record: ${siteUrl}/downloads/pillars-windows.json\n` : ''}` : ''}- Source: https://github.com/pillars-infra\n- Product status: Public product information; operational access requires authorization.\n`);
 writeFileSync(join(outputDir, 'sitemap.xml'), renderSitemap());
 writeFileSync(join(outputDir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeFileSync(join(outputDir, `${indexNowKey}.txt`), `${indexNowKey}\n`);
@@ -411,7 +411,7 @@ for (const [locale] of languages) {
 }
 
 // PREVIEW=1 builds the pages without the package, to look at them before a release.
-if (offersMac && process.env.PREVIEW !== '1') await publishMacRelease(outputDir, siteUrl);
+if (offersMac && process.env.PREVIEW !== '1') await publishReleases(outputDir, siteUrl);
 
 console.log(`Built ${languages.length} localized ${product.name} pages into ${outputDir}`);
 

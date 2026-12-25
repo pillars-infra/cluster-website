@@ -16,3 +16,7 @@
 /downloads/*.zip
   Cache-Control: public, max-age=31536000, immutable
   Content-Disposition: attachment
+
+/downloads/*.exe
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Disposition: attachment
