@@ -10,7 +10,7 @@ const FLIGHT = 1500;
 const $ = (id) => document.getElementById(id);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const countryName = new Intl.DisplayNames('zh-CN', { type: 'region' });
-const feed = new Feed();
+let feed = new Feed();
 let sites = new Map();
 let picked = '';
 let packets = [];
@@ -33,6 +33,7 @@ const perSecond = (n) => (n >= 10 ? Math.round(n).toLocaleString('zh-CN') : n >=
 
 function connect() {
   if (source) return;
+  feed = new Feed(); // coming back to the tab is a new connection, not an outage
   source = new EventSource(SOURCE);
   source.onmessage = ({ data }) => {
     const message = JSON.parse(data);
@@ -194,7 +195,11 @@ $('lanes').addEventListener('click', (e) => {
   render();
   paint();
 });
-document.addEventListener('visibilitychange', () => (document.hidden ? disconnect() : connect()));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return disconnect();
+  connect();
+  render();
+});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); paint(); });
 readColors();
 fetch('/land-dots.json').then((r) => r.json()).then((flat) => {
