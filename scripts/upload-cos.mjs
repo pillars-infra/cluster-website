@@ -93,13 +93,27 @@ function putObject(filePath, key, contentType) {
       Key: key,
       Body: readFileSync(filePath),
       ContentType: contentType,
-      CacheControl: contentType.startsWith('text/html') ? 'no-cache' : 'public, max-age=31536000, immutable',
+      // Module scripts import each other without a version in the address.
+      CacheControl: /^(text\/html|application\/javascript)/.test(contentType) ? 'no-cache' : 'public, max-age=31536000, immutable',
       ACL: publicRead ? 'public-read' : undefined,
     }, (error) => {
       if (error) reject(error);
       else resolvePromise();
     });
   });
+}
+
+// The link from CI to the bucket is slow at times; COS then closes the upload.
+async function upload(file) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await putObject(file.filePath, file.key, file.contentType);
+    } catch (error) {
+      if (attempt === 4) throw error;
+      console.log(`Retrying ${file.key}: ${error.code || error.message}`);
+      await new Promise((done) => { setTimeout(done, attempt * 5000); });
+    }
+  }
 }
 
 const localFiles = filesIn(buildDir).map((filePath) => {
@@ -116,19 +130,24 @@ const remoteFiles = await getBucket();
 const remoteHashes = new Map(remoteFiles.map((file) => [file.Key, String(file.ETag || '').replaceAll('"', '')]));
 const localKeys = new Set(localFiles.map((file) => file.key));
 const obsoleteKeys = remoteFiles.map((file) => file.Key).filter((key) => !localKeys.has(key));
-const filesToUpload = forceUpload ? localFiles : localFiles.filter((file) => remoteHashes.get(file.key) !== file.hash);
+// Forcing refreshes headers too, but app downloads are large and never change.
+const force = (file) => forceUpload && !file.key.endsWith('.zip');
+// Pages go last, so a page never names a script that is not there yet.
+const last = (file) => file.contentType.startsWith('text/html');
+const filesToUpload = localFiles.filter((file) => force(file) || remoteHashes.get(file.key) !== file.hash)
+  .sort((a, b) => last(a) - last(b));
 
 console.log(`COS target: ${bucket} (${region})`);
 console.log(`Local files: ${localFiles.length}`);
 console.log(`Changed files: ${filesToUpload.length}`);
 console.log(`Obsolete files: ${obsoleteKeys.length}`);
 
-await deleteObjects(obsoleteKeys);
-
 for (let index = 0; index < filesToUpload.length; index += 8) {
   const batch = filesToUpload.slice(index, index + 8);
-  await Promise.all(batch.map((file) => putObject(file.filePath, file.key, file.contentType)));
+  await Promise.all(batch.map((file) => upload(file)));
   console.log(`Uploaded ${Math.min(index + batch.length, filesToUpload.length)}/${filesToUpload.length}`);
 }
+
+await deleteObjects(obsoleteKeys); // only once no page needs them
 
 console.log('COS upload complete.');
