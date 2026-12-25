@@ -17,7 +17,7 @@ const copy = {
       description: 'What the Pillars app and its network keep about you, why, for how long, and how to have it removed.',
       lead: `The app is published by Reachieve LLC. This page covers the app and the network it connects to. Last changed: ${updated}.`,
       parts: [
-        ['What stays on your computer', ['The key that identifies your computer and the list of what you share. The app has no advertising, no analytics and no crash reporting. It lists programs that accept connections on your Mac so you can pick one; that list is not sent to us.']],
+        ['What stays on your computer', ['The key that identifies your computer and the list of what you share. The app has no advertising, no analytics and no crash reporting. It lists programs that accept connections on your computer so you can pick one; that list is not sent to us.']],
         ['What the network keeps', [
           'The email address you sign in with, and a random name for each computer you connect.',
           'What you share: the name you see in the menu, the port, and until when.',
@@ -36,9 +36,9 @@ const copy = {
       description: 'Answers to common questions about the Pillars app, and how to reach us.',
       lead: 'The common questions are below. For anything else, write to us.',
       parts: [
-        ['Where is the app?', ['In the menu bar at the top of the screen. It has no window and no Dock icon.']],
+        ['Where is the app?', ['On a Mac, in the menu bar at the top of the screen. On Windows, next to the clock, perhaps behind the small arrow. It has no window; opening it again shows its menu.']],
         ['My page is not in the list', ['Start the program that shows it, then open the menu again. You can also copy its port or address, such as 3000, and choose to share what you copied.']],
-        ['A link does not open', ['Your Mac has to be awake, and Pillars has to say it is connected. A link belongs to the first browser that opened it; make a new one for another device.']],
+        ['A link does not open', ['Your computer has to be awake, and Pillars has to say it is connected. A link belongs to the first browser that opened it; make a new one for another device.']],
         ['Stop sharing', ['Choose the service in the menu, then “Stop sharing”. The page closes at once for everyone.']],
         ['Report a page', ['Use “Report this page” on the notice in front of a public page, or write to us with its address.']],
         ['Delete my account', ['Choose “Leave this network for good” on each computer, then write to us from the address you sign in with. The account also opens other RE8CH services, so we ask before we delete it.']],
@@ -54,7 +54,7 @@ const copy = {
       description: 'Pillars App 和它连接的网络会保存你的哪些信息、为什么、保存多久，以及怎样删除。',
       lead: `App 由 Reachieve LLC 发布。本页适用于这个 App 和它连接的网络。最后修改：${updated}。`,
       parts: [
-        ['只留在你电脑上的', ['证明这台电脑身份的密钥，以及你的分享清单。App 里没有广告、没有使用统计，也不上传崩溃报告。它会列出 Mac 上接受连接的程序供你选择，这份列表不会发给我们。']],
+        ['只留在你电脑上的', ['证明这台电脑身份的密钥，以及你的分享清单。App 里没有广告、没有使用统计，也不上传崩溃报告。它会列出电脑上接受连接的程序供你选择，这份列表不会发给我们。']],
         ['网络会保存的', [
           '你登录用的邮箱，以及每台电脑的随机名字。',
           '你分享了什么：菜单里看到的名字、端口和到期时间。',
@@ -73,9 +73,9 @@ const copy = {
       description: 'Pillars App 常见问题的解答，以及怎样联系我们。',
       lead: '常见问题在下面。其他问题请联系我们。',
       parts: [
-        ['App 在哪里？', ['在屏幕顶部的菜单栏里。它没有窗口，也不在程序坞显示。']],
+        ['App 在哪里？', ['Mac 上在屏幕顶部的菜单栏里；Windows 上在时钟旁边，可能收在小箭头里。它没有窗口，再打开一次就会显示菜单。']],
         ['列表里没有我的网页', ['先启动提供网页的程序，再打开菜单。也可以复制它的端口或地址（例如 3000），然后在菜单里选择分享刚复制的内容。']],
-        ['链接打不开', ['Mac 要醒着，Pillars 要显示已连接。每条链接只认第一个打开它的浏览器，换设备请重新生成一条。']],
+        ['链接打不开', ['电脑要醒着，Pillars 要显示已连接。每条链接只认第一个打开它的浏览器，换设备请重新生成一条。']],
         ['停止分享', ['在菜单里选中那个服务，再选“停止分享”。所有人立刻打不开。']],
         ['举报网页', ['公开网页打开前的提示页上有“举报这个网页”。也可以把网页地址发给我们。']],
         ['注销账户', ['先在每台电脑上选“永久退出这个网络”，再用登录的邮箱联系我们。这个账户也用于其他 RE8CH 服务，所以删除前我们会向你确认。']],
