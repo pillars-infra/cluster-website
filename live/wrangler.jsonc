@@ -1,0 +1,28 @@
+{
+  "name": "pillars-live-packets",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-06-12",
+  "workers_dev": false,
+  "preview_urls": false,
+  // More specific than the site's own pilrs.org/* route, so nothing in edge/ changes.
+  "routes": [{"pattern": "pilrs.org/api/public/live*", "zone_name": "pilrs.org"}],
+  "durable_objects": {"bindings": [{"name": "HUB", "class_name": "PacketHub"}]},
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["PacketHub"]}],
+  "vars": {
+    // Clusters allowed to publish: [{id, issuer, subject, keys: [public JWK]}].
+    // Public keys only. Empty means every publish is refused.
+    "SOURCES": [{
+      "id": "c1",
+      "issuer": "https://kubernetes.default.svc.cluster.local",
+      "subject": "system:serviceaccount:kube-system:pillars-live-packets",
+      "keys": [{"kty": "RSA", "kid": "v-Nn7WBWL5zg_YNeqHQ4av9xq5xl-uV1jwIgF7lbYto", "e": "AQAB", "n": "wl--M2uxfik_AFjI6gyr0JdZ6442uEZzKRC7XGRD9RU3utMJBt2zX6Fx2oYp-vnjmI8qNVHVGr-Zibrmr42DvuOjabbOfcbnQCQal-blQRwjsKZ3QrGcsuyOEflavxGfwzoEZWYbW4uM--GIL2JxChEupjChy7B6EQQZmRD2TeZelCf4dqOKUFx08KdTxE7VmeY4zMeAg-JzLsz_1zp4orJbXldFg6hhIAhQPdZc3HL7pJeaOJHq0iw5eG6hN_t74IGhH00A0zmRwVvwLcyN8Vnnii2nA-_fvrME5IM4mVbipuE22tZ7ajKpJ0FFs76tuOjJPt3aa2YhIkhjFSn9ow"}]
+    }],
+    "SITES": [
+      {"id": "c1-cn-hunan", "city": "Hunan", "lat": 28, "lng": 113},
+      {"id": "c1-cn-hubei", "city": "Hubei", "lat": 31, "lng": 114},
+      {"id": "c1-cn-shanghai", "city": "Shanghai", "lat": 31, "lng": 121},
+      {"id": "c1-cn-zhejiang", "city": "Zhejiang", "lat": 30, "lng": 120},
+      {"id": "c1-cn-guangdong", "city": "Guangdong", "lat": 23, "lng": 113}
+    ]
+  }
+}

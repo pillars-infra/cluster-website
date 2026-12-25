@@ -6,6 +6,9 @@ test('only public assets and locale routes are selected', () => {
   for (const path of ['/','/en','/zh-CN/','/en/account/','/zh-CN/download/','/en/download','/en/download/privacy/','/zh-CN/download/support','/download','/download.css','/pillars-mac.png','/downloads/pillars-mac.json','/downloads/Pillars-0.1.0-alpha.4.zip','/downloads/pillars-windows.json','/downloads/Pillars-0.1.0-alpha.7-setup.exe','/updates/ar/','/network-live.html','/api/public/flows.json']) assert.ok(publicPath(path),path);
   for (const path of ['/login','/re8ch','/re8ch/','/re8ch/control','/api','/api/user','/auth/callback','//example.org','/en/private','/downloads/','/downloads/other.zip','/downloads/setup.exe','/downloads/Pillars-1/../x.zip','/en/downloads/','/en/download/other','/en/account/privacy']) assert.ok(!publicPath(path),path);
 });
+test('the live page can load its own scripts', () => {
+  for (const path of ['/network-live.js','/live-feed.js']) assert.ok(publicPath(path),path);
+});
 test('preserve service requests and isolate public headers', async t => {
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
