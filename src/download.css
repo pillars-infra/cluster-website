@@ -32,6 +32,8 @@ p { margin: 0; }
 .get { display: inline-block; margin-top: 32px; padding: 14px 30px; border-radius: 980px; background: var(--accent); font-weight: 600; font-size: 19px; text-decoration: none; }
 main a.get { color: var(--on-accent); }
 .get:hover { filter: brightness(1.08); }
+.get:has(+ .get), .get + .get { margin-inline: 7px; }
+.caution { max-width: 640px; margin: 14px auto 0; font-size: 14px; text-wrap: pretty; }
 .facts { margin-top: 16px; font-size: 14px; color: var(--dim); }
 
 .desk { position: relative; max-width: 860px; height: 400px; margin: 64px auto 0; border-radius: 20px 20px 0 0; background: var(--desk); overflow: hidden; text-align: start; font-size: 14px; line-height: 1.3; }

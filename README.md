@@ -109,11 +109,13 @@ After reviewing routing changes, run node --test edge/site.test.mjs and deploy
 with the pinned Wrangler CLI using edge/wrangler.jsonc. Check /re8ch before
 and after deployment. Remove just the website route to revert traffic.
 
-## Pillars for Mac
+## Pillars for Mac and Windows
 
-`scripts/pillars-mac.json` records the package that `/LOCALE/download/` offers.
-The build fetches it from its GitHub release, checks size and SHA-256, and
-serves it from `/downloads/`, also on the China site. While the recorded package
-is not notarized, the site has no download page and no links to it. Look at the pages before a release with
-`PREVIEW=1 npm run build`. For a new version, change that file, then deploy the
-edge Worker only if a new path is needed.
+`scripts/release.py` in pillars-infra/among-clusters releases both and changes these
+records: `scripts/pillars-mac.json` and `scripts/pillars-windows.json` name the
+packages that `/LOCALE/download/` offers. The version `none` leaves Windows out, and
+the page says so while its installer is not `signed`. The build fetches each package
+from its GitHub release, checks size and SHA-256, and serves it from `/downloads/`,
+also on the China site. While the Mac package is not notarized, the site has no
+download page and no links to it. Look at the pages before a release with
+`PREVIEW=1 npm run build`. Deploy the edge Worker only if a new path is needed.
