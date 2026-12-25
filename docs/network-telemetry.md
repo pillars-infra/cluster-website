@@ -1,11 +1,11 @@
 # Public network view
 
-The `#network` section and the hero globe read `/api/public/network.json`.
-The Worker fetches the anonymised document published by
-`pillars-infra/network-gitops` Pages (`customer-network/network.json`), then
-rebuilds it from the allowlist in `sanitizeNetwork` (`src/_worker.js`). When
-no published document has sites, the page loads `network-preview.json` and
-labels it as illustrative.
+No page draws this document any more: the home page and `/network-live.html`
+show live packets, see `live-packets.md`. It stays available as an hourly API.
+
+The Worker serves `/api/public/network.json` by fetching the anonymised document
+published by `pillars-infra/network-gitops` Pages (`customer-network/network.json`)
+and rebuilding it from the allowlist in `sanitizeNetwork` (`src/_worker.js`).
 
 ## Schema `pillars-network-public-v1`
 
@@ -22,15 +22,3 @@ labels it as illustrative.
 
 `history.t` is a list of whole UTC hours (`2026-12-10T00:00Z`), at most 168.
 Every series must have the same length as `history.t`.
-
-## How the motion maps to data
-
-- Arc pulse travel time = p50 latency × 14 (clamped 0.7–7 s).
-- Arc stroke and pulse density = square root of the link's share of requests.
-- Site ring cadence and radius = the site's share of request volume.
-- Arc colour = latency band (≤60 ms, ≤160 ms, ≤300 ms, slower).
-- "Served this hour (est.)" advances in real time at the latest measured hourly
-  rate; it is an estimate and labelled so.
-
-Regenerate the illustrative fixture with
-`node scripts/generate-network-preview.mjs`.

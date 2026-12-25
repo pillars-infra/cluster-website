@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homeCopy } from './home-copy.mjs';
+import { liveCopy } from './live-copy.mjs';
 import { downloadData, downloadPath, downloadText, macRelease, offersMac, offersWindows, publishReleases, renderDownloadMain, windowsRelease } from './download-page.mjs';
 import { appPageLocales, appPageText, appPages, renderAppPageMain } from './app-pages.mjs';
 
@@ -13,7 +14,7 @@ const sharedShellRelease = '20261225-0de5be3';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://pilrs.org')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261211-stage-1';
+const assetVersion = '20261225-live-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -156,12 +157,12 @@ const cityNames = {
 function renderPage(locale) {
   const t = homeFor(locale);
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
+  const live = liveCopy[locale];
   const clientCopy = {
-    nodesUnit: t.nodesUnit, netLatest: t.netLatest, netLive: t.netLive, netPreview: t.netPreview,
-    netReplay: t.netReplay, netPause: t.netPause, netSince: t.netSince, netPathsShort: t.netPathsShort, netSitesShort: t.netSitesShort,
+    live: live.live, connecting: live.connecting, lost: live.lost, missed: live.missed, internet: live.internet,
     cityNames: cityNames[locale] || {},
   };
-  const layers = [['gateway', t.layerGateway], ['control', t.layerControl], ['worker', t.layerWorker]];
+  const layers = [t.layerGateway, t.layerControl, t.layerWorker];
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}" data-theme="dark" data-theme-lock="dark">
   <head>
@@ -186,43 +187,36 @@ function renderPage(locale) {
   <body class="stage" data-product="${product.id}">
     <re8ch-navigator product="${product.id}" locale="${locale}" theme="dark" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
     <main data-live-root data-copy="${jsonAttr(clientCopy)}">
-      <div data-network-root data-endpoint="/api/public/network.json">
-        <header class="hero">
-          <div class="hero-copy">
-            <p class="eyebrow">${product.name}</p>
-            <h1>${lines(t.h1)}</h1>
-            <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
-            <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=pilrs.org&amp;page=/${locale}/">${htmlEscape(t.contact)}</a>${offersMac ? `<a class="more" href="/${locale}/${downloadPath}">${htmlEscape(downloadText(locale).button)}</a>` : ''}<a class="more" href="#network">${htmlEscape(t.more)}</a></div>
-            ${feedback(locale, contactHref)}
-          </div>
-          <div class="globe-stage" data-simulation="cluster">
-            <div class="globe-map" role="img" aria-label="${htmlEscape(t.globeLabel)}"></div>
-            <div class="net-timeline">
-              <button type="button" class="net-play" data-net-play>${htmlEscape(t.netReplay)}</button>
-              <div class="net-strip" data-net-strip role="slider" tabindex="0" aria-label="${htmlEscape(t.netScrub)}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
-              <button type="button" class="chip active" data-net-live>${htmlEscape(t.netNow)}</button>
-            </div>
-            <ol class="net-rail" data-net-links></ol>
-          </div>
-        </header>
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">${product.name}</p>
+          <h1>${lines(t.h1)}</h1>
+          <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
+          <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=pilrs.org&amp;page=/${locale}/">${htmlEscape(t.contact)}</a>${offersMac ? `<a class="more" href="/${locale}/${downloadPath}">${htmlEscape(downloadText(locale).button)}</a>` : ''}<a class="more" href="#network">${htmlEscape(t.more)}</a></div>
+          ${feedback(locale, contactHref)}
+        </div>
+        <div class="globe-stage">
+          <div class="globe-map" role="img" aria-label="${htmlEscape(live.globeLabel)}"></div>
+          <p class="note" role="status"><i class="live-dot" aria-hidden="true"></i> <span data-live="state">${htmlEscape(live.connecting)}</span></p>
+          <ol class="net-rail" data-live="routes"></ol>
+          <ul class="net-keys">${['svc', 'ops', 'net'].map((c) => `<li data-c="${c}"><i></i>${htmlEscape(live[c])}</li>`).join('')}</ul>
+        </div>
+      </header>
 
-        <section class="chapter" id="network">
-          <h2>${lines(t.netTitle)}</h2>
-          <p class="lede">${htmlEscape(t.netLead)}</p>
-          <div class="figure readings">
-            <div><strong data-net="p50">--</strong><span>${htmlEscape(t.netP50)}</span></div>
-            <div><strong data-net="p95">--</strong><span>${htmlEscape(t.netP95)}</span></div>
-            <div><strong data-net="reach">--</strong><span>${htmlEscape(t.netReach)}</span></div>
-          </div>
-          <p class="note"><i class="live-dot" aria-hidden="true"></i> <span data-net-source>--</span> · <span data-net-when>--</span> · <span data-net="paths"></span></p>
-          <p class="note"><a class="more" href="/network-live.html">${htmlEscape(t.liveLink)}</a></p>
-        </section>
-      </div>
+      <section class="chapter" id="network">
+        <h2>${lines(live.netTitle)}</h2>
+        <p class="lede">${htmlEscape(live.netLead)}</p>
+        <div class="figure readings">
+${['packets', 'paths', 'countries'].map((name) => `            <div><strong data-live="${name}">--</strong><span>${htmlEscape(live[name])}</span></div>`).join('\n')}
+        </div>
+        <p class="note" data-live="missed"></p>
+        <p class="note"><a class="more" href="/network-live.html">${htmlEscape(t.liveLink)}</a></p>
+      </section>
 
       <section class="chapter" id="layers">
         <h2>${htmlEscape(t.layersTitle)}</h2>
         <p class="lede">${htmlEscape(t.layersLead)}</p>
-        <ol class="figure track">${layers.map(([role, name]) => `<li><strong>${htmlEscape(name)}</strong><span data-role-count="${role}">--</span></li>`).join('')}</ol>
+        <ol class="figure track">${layers.map((name) => `<li><strong>${htmlEscape(name)}</strong></li>`).join('')}</ol>
       </section>
 
       <section class="chapter paper" id="privacy">
@@ -239,8 +233,7 @@ function renderPage(locale) {
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
     <script src="/client.js?v=journey-20261223" defer></script>
     <script src="/globe.gl.min.js?v=${assetVersion}" defer></script>
-    <script src="/simulation.js?v=${assetVersion}" defer></script>
-    <script src="/network.js?v=${assetVersion}" defer></script>
+    <script src="/home-live.js" type="module"></script>
   </body>
 </html>`;
 }
@@ -376,7 +369,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', 'network.js', 'network-preview.json', 'network-live.html', 'network-live.js', 'live-feed.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'globe.gl.min.js', 'land-dots.json', 'network-live.html', 'network-live.js', 'home-live.js', 'live-view.js', 'live-feed.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
