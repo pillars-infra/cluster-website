@@ -1,8 +1,11 @@
 # Live packets
 
-`/network-live.html` draws only packets a cluster has just delivered. There is
-no recorded or sample data behind it: when the feed stops, the page says so and
-shows when it last had data.
+The home page (`src/home-live.js`) and `/network-live.html` (`src/network-live.js`)
+draw only packets a cluster has just sent or received. Both use the globe and the
+connection in `src/live-view.js`. There is no recorded or sample data behind them:
+when the feed stops, the page says so and shows no numbers. The home page's words
+are in `scripts/live-copy.mjs`, one row per language; every row must be complete
+or the build fails.
 
 ```
 Hubble relay (follow) -> publisher pod -> POST pilrs.org/api/public/live/publish
