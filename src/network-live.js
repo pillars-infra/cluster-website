@@ -111,8 +111,8 @@ function render() {
   }
   const { total, routes, lost } = feed.rates();
   $('state').textContent = `实时，${clock(feed.last)}`;
-  $('title').textContent = total ? `现在每秒 ${perSecond(total)} 个数据包` : '现在没有跨地区的数据包';
-  $('gap').textContent = lost ? `线越粗，数据包越多。最近 10 秒有 ${lost.toLocaleString('zh-CN')} 条记录没来得及读到，实际会更多。` : '线越粗，数据包越多。数字是最近 10 秒的平均。';
+  $('title').textContent = total ? `现在每秒${lost ? '至少' : ''} ${perSecond(total)} 个数据包` : '现在没有跨地区的数据包';
+  $('gap').textContent = lost ? `线越粗，数据包越多。有的机器太忙，最近 10 秒漏记了 ${lost.toLocaleString('zh-CN')} 条，所以这里只会少算，不会多算。` : '线越粗，数据包越多。数字是最近 10 秒的平均。';
   const list = $('lanes');
   // Keep rows where they are while someone reads them; reorder only when the set changes.
   const known = new Map([...list.children].map((li) => [li.firstChild.dataset.id, li]));
