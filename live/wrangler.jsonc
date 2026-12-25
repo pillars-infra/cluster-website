@@ -4,8 +4,9 @@
   "compatibility_date": "2026-06-12",
   "workers_dev": false,
   "preview_urls": false,
-  // More specific than the site's own pilrs.org/* route, so nothing in edge/ changes.
-  "routes": [{"pattern": "pilrs.org/api/public/live*", "zone_name": "pilrs.org"}],
+  // Served on pilrs.org/api/public/live*, more specific than the site's own
+  // pilrs.org/* route. That route was created once by hand: the CI token may
+  // deploy Workers but not edit zone routes, and a "routes" key here fails.
   "durable_objects": {"bindings": [{"name": "HUB", "class_name": "PacketHub"}]},
   "migrations": [{"tag": "v1", "new_sqlite_classes": ["PacketHub"]}],
   "vars": {
