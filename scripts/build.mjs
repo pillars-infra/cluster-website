@@ -10,7 +10,7 @@ const sourceDir = join(root, 'src');
 const isChina = process.argv.includes('--china') || process.env.BRAND_ASSETS_REGION === 'zh';
 const outputDir = join(root, isChina ? 'dist-cn' : 'dist');
 const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-assets.re8ch.com').replace(/\/+$/, '');
-const sharedShellRelease = '20261225-0de5be3';
+const sharedShellRelease = '20261226-d33b5de';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://pilrs.org')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
@@ -216,7 +216,7 @@ function renderPage(locale) {
   <script defer src="https://brand-assets.re8ch.com/dist/contact/v1/card.js?v=journey-20261223"></script>
 </head>
   <body class="stage" data-product="${product.id}">
-    <re8ch-navigator product="${product.id}" locale="${locale}" theme="dark" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
+    <re8ch-navigator product="${product.id}" site-account="${accountPath(locale)}" locale="${locale}" theme="dark" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
     <main data-live-root data-copy="${jsonAttr(clientCopy)}">
       <header class="hero">
         <div class="hero-copy">
@@ -292,7 +292,7 @@ function renderAccountPage(locale) {
   </head>
   <body>
     <div class="shell">
-      <re8ch-navigator product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
+      <re8ch-navigator product="${product.id}" site-account="${accountPath(locale)}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
       <main class="account">
         <p class="eyebrow">RE8CH Account</p>
         <h1>${product.name} account</h1>
@@ -360,7 +360,7 @@ function renderAppFrame(locale, { path, title, description, main, data = '', lan
     <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`}
   </head>
   <body>
-    <re8ch-navigator product="${product.id}" locale="${locale}" theme="auto" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(options)}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
+    <re8ch-navigator product="${product.id}" site-account="${accountPath(locale)}" locale="${locale}" theme="auto" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(options)}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
     ${main}
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(options)}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
     <script src="/client.js?v=journey-20261223" defer></script>
