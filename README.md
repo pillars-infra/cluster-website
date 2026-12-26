@@ -105,9 +105,26 @@ China builds exclude these scripts. Run `node scripts/check-analytics.cjs`.
 Both public hosts use the same international Pages build. The pilrs.org route
 in edge/wrangler.jsonc reads public pages from cluster.re8ch.com. Other requests
 continue to the existing discovery Custom Domain. Do not change that DNS record.
-After reviewing routing changes, run node --test edge/site.test.mjs and deploy
+After reviewing routing changes, run node --test edge/*.test.mjs and deploy
 with the pinned Wrangler CLI using edge/wrangler.jsonc. Check /re8ch before
 and after deployment. Remove just the website route to revert traffic.
+
+## Sign-in on pilrs.org
+
+`edge/auth.mjs` signs people in on pilrs.org. Every sign-in names its identity source:
+`/auth/start` without one is sent on to `?source=re8ch`, and `AUTH_SOURCES` in
+`edge/wrangler.jsonc` lists the sources that exist. Each source returns to its own
+address, `https://pilrs.org/auth/callback/SOURCE`. The account is entered at the source,
+so RE8CH single sign-on keeps working.
+
+- Tokens stay in the Worker and are dropped after the check. The browser holds one sealed
+  cookie for pilrs.org, for 12 hours. Signing out at RE8CH does not end it earlier, and
+  signing out here removes only the cookie. Replacing `AUTH_COOKIE_KEY` ends every session.
+- A person is `source` plus `subject`. Do not join accounts by email address.
+- To turn it on, register a confidential OAuth client with that return address, put its ID
+  into `AUTH_SOURCES`, set the secrets `AUTH_CLIENT_SECRETS` and `AUTH_COOKIE_KEY`, and
+  deploy the edge Worker. Until then these paths go to the discovery Worker as before, and
+  the account page links to User Hub, as it does on cluster.re8ch.com and the China site.
 
 ## Pillars for Mac and Windows
 
