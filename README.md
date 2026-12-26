@@ -1,14 +1,20 @@
-# RE8CH Cluster Website
+# Pillars Cloud Website
 
 Standalone international product capability website for:
 
 ```text
+https://pilrs.org
 https://cluster.re8ch.com
 https://cn.cluster.re8ch.com
 ```
 
-This site showcases RE8CH cluster build and operations capability. Long-lived
-brand assets remain governed by `re8ch/brand-assets`.
+This is the product website of Pillars Cloud (創生雲), open-source
+infrastructure for Kubernetes clusters you own. Source, releases and the
+organization profile live at [github.com/pillars-infra](https://github.com/pillars-infra).
+RE8CH is a Pillars Cloud customer; the site is hosted on RE8CH's platform and
+reuses its shared navigator, footer, sign-in and brand-asset CDN
+(`re8ch/brand-assets`). That hosting relationship does not make RE8CH the
+product owner, so page copy names Pillars Cloud, not RE8CH.
 
 ## Local build
 
@@ -61,6 +67,20 @@ https://zh-brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon.svg
   `ap-chengdu`, with EdgeOne expected at `https://cn.cluster.re8ch.com`.
 - Run `npm run verify:i18n` after build to verify generated SEO coverage.
 
+
+## Globe
+
+The hero globe renders a precomputed land dot grid (`src/land-dots.json`, flat
+`[lat, lng, ...]`) with the node, ring and arc layers of `globe.gl`. To
+regenerate the grid from any countries GeoJSON:
+
+```bash
+python3 scripts/generate-land-dots.py countries.geojson 36000 src/land-dots.json
+```
+
+When the public snapshot has no geolocated nodes, the page shows a small set of
+illustrative nodes and labels them as such in the globe HUD.
+
 ## Product Resource Isolation
 
 `infra/product-resources.yaml` records Cluster's independent Pigsty database,
@@ -71,3 +91,43 @@ workspace root, verify all product declarations with:
 ```bash
 node ops/product-platform/verify-product-tenants.mjs
 ```
+
+## Measurement
+
+Global pages use Cloudflare Web Analytics by default. GPC and DNT disable
+this site's analytics scripts. Optional Google Analytics and PostHog events
+require a page-local action. No choice or session ID is persisted. Count
+page views and contact clicks, not returning visitors or confirmed inquiries.
+China builds exclude these scripts. Run `node scripts/check-analytics.cjs`.
+
+## International site delivery
+
+Both public hosts use the same international Pages build. The pilrs.org route
+in edge/wrangler.jsonc reads public pages from cluster.re8ch.com. Other requests
+continue to the existing discovery Custom Domain. Do not change that DNS record.
+After reviewing routing changes, run node --test edge/*.test.mjs and deploy
+with the pinned Wrangler CLI using edge/wrangler.jsonc. Check /re8ch before
+and after deployment. Remove just the website route to revert traffic.
+
+## Sign-in on pilrs.org
+
+`pilrs.org/auth/*` is answered by the sign-in program that all product sites share,
+[`site-sign-in`](https://github.com/biziops/identity-gitops/tree/main/functions/site-sign-in)
+in biziops/identity-gitops. Its registry lists the identity sources of pilrs.org and the
+default one, `re8ch`. Its route is more specific than `pilrs.org/*`, so these requests do
+not reach the Worker here.
+
+The account page reads `/auth/session`. Where nothing answers there, as on
+cluster.re8ch.com and the China site, it links to User Hub instead. A person is `source`
+plus `subject`. Do not join accounts by email address.
+
+## Pillars for Mac and Windows
+
+`scripts/release.py` in pillars-infra/among-clusters releases both and changes these
+records: `scripts/pillars-mac.json` and `scripts/pillars-windows.json` name the
+packages that `/LOCALE/download/` offers. The version `none` leaves Windows out, and
+the page says so while its installer is not `signed`. The build fetches each package
+from its GitHub release, checks size and SHA-256, and serves it from `/downloads/`,
+also on the China site. While the Mac package is not notarized, the site has no
+download page and no links to it. Look at the pages before a release with
+`PREVIEW=1 npm run build`. Deploy the edge Worker only if a new path is needed.
