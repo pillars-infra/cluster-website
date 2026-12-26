@@ -1,0 +1,12 @@
+{
+  "name": "Pillars for Mac",
+  "version": "0.1.0-alpha.6",
+  "file": "Pillars-0.1.0-alpha.6.zip",
+  "source": "https://github.com/pillars-infra/among-clusters/releases/download/node-v0.1.0-alpha.6/Pillars-0.1.0-alpha.6.zip",
+  "bytes": 10394962,
+  "sha256": "035d63ec39b16c3e1e165ec28c6907e0403e56f6cabb8cdc593d1fd1cbdba51c",
+  "minimumSystem": "13.0",
+  "architectures": ["arm64", "x86_64"],
+  "signedBy": "Reachieve LLC",
+  "notarized": true
+}

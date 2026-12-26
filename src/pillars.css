@@ -1,0 +1,49 @@
+:root { --accent: #00b559; --lat-mid: #4fb8ff; --lat-slow: #ffd619; --surface: #161617; }
+
+.globe-stage { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 20px; padding: 0 20px 72px; background: radial-gradient(50% 45% at 50% 45%, rgba(0, 181, 89, .16), transparent 70%); }
+.globe-map { direction: ltr; width: min(92vw, 820px); aspect-ratio: 1; margin-top: 48px; max-width: 100%; overflow: hidden; cursor: grab; }
+.globe-map:active { cursor: grabbing; }
+.globe-map canvas { display: block; }
+@media (pointer: coarse) { .globe-map, .globe-map:active { cursor: default; } .globe-map canvas { touch-action: pan-y !important; } }
+.city { font: 13px/1.25 var(--text); pointer-events: none; position: relative; transition: opacity .2s; }
+.city i { background: var(--dim); height: 1px; left: 0; position: absolute; top: 0; transform: rotate(var(--rot)); transform-origin: 0 0; width: var(--len); }
+.city b { background: rgba(0, 0, 0, .8); border-radius: 6px; font-weight: 600; left: var(--dx); padding: 1px 6px; position: absolute; top: var(--dy); transform: translate(var(--tx), -50%); white-space: nowrap; }
+.city.off { opacity: .25; }
+
+[data-c="svc"] { --c: #00a854; }
+[data-c="ops"] { --c: #3987e5; }
+[data-c="net"] { --c: #d95926; }
+.net-keys { color: var(--dim); display: flex; flex-wrap: wrap; font-size: 14px; gap: 6px 24px; justify-content: center; list-style: none; margin: 0; padding: 0; }
+.net-keys i, .net-chip i { background: var(--c); border-radius: 50%; display: inline-block; flex: none; height: 9px; width: 9px; }
+.net-keys i { margin-inline-end: 8px; }
+.net-rail { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; list-style: none; margin: 0; max-width: 760px; padding: 0; }
+.net-chip { align-items: center; background: transparent; border: 1px solid var(--hair); border-radius: 980px; color: var(--ink); cursor: pointer; display: inline-flex; font: 13px var(--text); gap: 8px; min-height: 32px; padding: 0 12px 0 10px; transition: border-color .2s, background .2s; }
+.net-chip strong { direction: ltr; font-variant-numeric: tabular-nums; font-weight: 600; }
+.net-chip:hover, .net-chip[aria-pressed="true"] { background: rgba(255, 255, 255, .06); border-color: var(--c); }
+.live-dot::after { animation: pulse 1.6s ease-out infinite; border: 1px solid var(--accent); border-radius: 50%; content: ""; inset: -4px; position: absolute; }
+.live-dot { background: var(--accent); border-radius: 50%; display: inline-block; margin-right: 4px; height: 8px; position: relative; width: 8px; }
+main:not([data-state="on"]) .live-dot { background: var(--dim); }
+main:not([data-state="on"]) .live-dot::after { display: none; }
+[data-state="off"] .live-dot { background: var(--lat-slow) !important; }
+@keyframes pulse { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(1.6); } }
+
+.readings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; max-width: 1080px; }
+.readings strong { display: block; font: 600 clamp(48px, 6.4vw, 96px)/1 var(--display); letter-spacing: -.045em; font-variant-numeric: tabular-nums; white-space: nowrap; background: linear-gradient(180deg, #fff, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.readings span { display: block; margin-top: 14px; color: var(--dim); font-size: 17px; }
+
+.track { grid-template-columns: repeat(3, 1fr); margin-left: auto; margin-right: auto; }
+.track::before { left: 16.67%; right: 16.67%; background: linear-gradient(90deg, var(--lat-slow), var(--lat-mid), var(--accent)); }
+.track li:nth-child(1)::before { background: var(--lat-slow); box-shadow: 0 0 24px var(--lat-slow); }
+.track li:nth-child(2)::before { background: var(--lat-mid); box-shadow: 0 0 24px var(--lat-mid); }
+.trio { max-width: 1080px; margin-left: auto; margin-right: auto; }
+.end { background: radial-gradient(60% 50% at 50% 100%, rgba(0, 181, 89, .24), transparent 70%); }
+
+@media (max-width: 760px) {
+  .globe-stage { padding: 0 16px 56px; overflow: hidden; }
+  .globe-map { width: 100%; margin-top: 24px; }
+  .readings { grid-template-columns: 1fr; gap: 40px; }
+  .readings strong { font-size: 56px; }
+  .track { grid-template-columns: 1fr; gap: 40px; }
+  .trio { grid-template-columns: 1fr; gap: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .live-dot::after { animation: none; } }

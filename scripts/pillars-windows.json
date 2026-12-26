@@ -1,0 +1,11 @@
+{
+  "name": "Pillars for Windows",
+  "version": "none",
+  "file": "",
+  "source": "",
+  "bytes": 0,
+  "sha256": "",
+  "minimumSystem": "10",
+  "architectures": ["x64"],
+  "signed": false
+}
