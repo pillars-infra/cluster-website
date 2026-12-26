@@ -1,3 +1,5 @@
+import { handleAuth } from './auth.mjs';
+
 // The discovery Worker remains the Custom Domain origin for every non-site request.
 const origin = 'https://cluster.re8ch.com';
 const locales = new Set('en zh-CN zh-TW es ar hi pt-BR bn ru ja fr de ko id tr vi it fa ur th pl nl sw ms fil uk he'.split(' '));
@@ -18,7 +20,9 @@ export function publicPath(path) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
+    const auth = await handleAuth(request, env);
+    if (auth) return auth;
     const url = new URL(request.url);
     if (!['GET','HEAD'].includes(request.method)) return fetch(request);
     if (!publicPath(url.pathname)) {

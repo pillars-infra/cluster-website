@@ -4,5 +4,11 @@
   "compatibility_date": "2026-06-12",
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{"pattern":"pilrs.org/*","zone_name":"pilrs.org"}]
+  "routes": [{"pattern":"pilrs.org/*","zone_name":"pilrs.org"}],
+  // Sign-in stays off until clientId is filled in and both secrets are set:
+  // AUTH_CLIENT_SECRETS, for example {"re8ch":"..."}, and AUTH_COOKIE_KEY, 32 random bytes in base64url.
+  "vars": {
+    "AUTH_DEFAULT_SOURCE": "re8ch",
+    "AUTH_SOURCES": "{\"re8ch\":{\"issuer\":\"https://db-rw.re8ch.com/auth/v1\",\"clientId\":\"\"}}"
+  }
 }

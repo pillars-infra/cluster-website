@@ -109,8 +109,39 @@ function authStartUrl() {
   return 'https://auth.re8ch.com/#home';
 }
 
+// pilrs.org signs people in itself. Where that is off, and on the other hosts of
+// this build, /auth/session does not answer and the link leads to User Hub.
 function accountAuthScript() {
-  return `(function(){var status=document.querySelector('[data-auth-status]');var login=document.querySelector('[data-auth-login]');var logout=document.querySelector('[data-auth-logout]');if(status)status.textContent='Account and sign-in are managed by pg-identity in RE8CH User Hub';if(login){login.href='https://auth.re8ch.com/#home';login.classList.remove('hidden')}if(logout)logout.classList.add('hidden')})();`;
+  return `(${async function () {
+    const at = (name) => document.querySelector(`[data-auth-${name}]`);
+    const login = at('login');
+    const logout = at('logout');
+    let state = null;
+    try {
+      const response = await fetch('/auth/session', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+      if (response.ok) state = await response.json();
+    } catch { /* then sign-in is not offered here */ }
+    if (!state?.defaultSource) {
+      at('status').textContent = 'Account and sign-in are managed in RE8CH User Hub';
+      return;
+    }
+    login.href = `/auth/start?${new URLSearchParams({ source: state.defaultSource, return_to: location.pathname })}`;
+    const { user } = state;
+    const failed = new URLSearchParams(location.search).get('login') === 'failed';
+    at('status').textContent = user ? 'Signed in' : failed ? 'Sign-in did not work. Please try again.' : 'Signed out';
+    if (!user) return;
+    at('email').textContent = user.email || '--';
+    at('name').textContent = user.name || '--';
+    at('provider').textContent = user.source;
+    at('subject').textContent = user.subject;
+    login.classList.add('hidden');
+    logout.classList.remove('hidden');
+    logout.addEventListener('click', async () => {
+      const response = await fetch('/auth/logout', { method: 'POST' }).catch(() => null);
+      if (response?.ok) location.replace(location.pathname);
+      else at('status').textContent = 'Sign-out did not work. Please try again.';
+    });
+  }.toString()})();`;
 }
 
 function alternateLinks(path = '', written = languages.map(([code]) => code)) {
