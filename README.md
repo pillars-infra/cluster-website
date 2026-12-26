@@ -3,6 +3,7 @@
 Standalone international product capability website for:
 
 ```text
+https://pilrs.org
 https://cluster.re8ch.com
 https://cn.cluster.re8ch.com
 ```
@@ -98,3 +99,35 @@ this site's analytics scripts. Optional Google Analytics and PostHog events
 require a page-local action. No choice or session ID is persisted. Count
 page views and contact clicks, not returning visitors or confirmed inquiries.
 China builds exclude these scripts. Run `node scripts/check-analytics.cjs`.
+
+## International site delivery
+
+Both public hosts use the same international Pages build. The pilrs.org route
+in edge/wrangler.jsonc reads public pages from cluster.re8ch.com. Other requests
+continue to the existing discovery Custom Domain. Do not change that DNS record.
+After reviewing routing changes, run node --test edge/*.test.mjs and deploy
+with the pinned Wrangler CLI using edge/wrangler.jsonc. Check /re8ch before
+and after deployment. Remove just the website route to revert traffic.
+
+## Sign-in on pilrs.org
+
+`pilrs.org/auth/*` is answered by the sign-in program that all product sites share,
+[`site-sign-in`](https://github.com/biziops/identity-gitops/tree/main/functions/site-sign-in)
+in biziops/identity-gitops. Its registry lists the identity sources of pilrs.org and the
+default one, `re8ch`. Its route is more specific than `pilrs.org/*`, so these requests do
+not reach the Worker here.
+
+The account page reads `/auth/session`. Where nothing answers there, as on
+cluster.re8ch.com and the China site, it links to User Hub instead. A person is `source`
+plus `subject`. Do not join accounts by email address.
+
+## Pillars for Mac and Windows
+
+`scripts/release.py` in pillars-infra/among-clusters releases both and changes these
+records: `scripts/pillars-mac.json` and `scripts/pillars-windows.json` name the
+packages that `/LOCALE/download/` offers. The version `none` leaves Windows out, and
+the page says so while its installer is not `signed`. The build fetches each package
+from its GitHub release, checks size and SHA-256, and serves it from `/downloads/`,
+also on the China site. While the Mac package is not notarized, the site has no
+download page and no links to it. Look at the pages before a release with
+`PREVIEW=1 npm run build`. Deploy the edge Worker only if a new path is needed.

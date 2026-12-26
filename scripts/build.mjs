@@ -1,17 +1,20 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homeCopy } from './home-copy.mjs';
+import { liveCopy } from './live-copy.mjs';
+import { downloadData, downloadPath, downloadText, macRelease, offersMac, offersWindows, publishReleases, renderDownloadMain, windowsRelease } from './download-page.mjs';
+import { appPageLocales, appPageText, appPages, renderAppPageMain } from './app-pages.mjs';
 
 const root = process.cwd();
 const sourceDir = join(root, 'src');
 const isChina = process.argv.includes('--china') || process.env.BRAND_ASSETS_REGION === 'zh';
 const outputDir = join(root, isChina ? 'dist-cn' : 'dist');
 const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-assets.re8ch.com').replace(/\/+$/, '');
-const sharedShellRelease = '20261219-ea8c88d';
+const sharedShellRelease = '20261226-d33b5de';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
-const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://cluster.re8ch.com')).replace(/\/+$/, '');
+const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://pilrs.org')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261211-stage-1';
+const assetVersion = '20261225-live-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -20,7 +23,7 @@ const analyticsConfig = {
   ga4MeasurementId: process.env.ANALYTICS_GA4_MEASUREMENT_ID || '',
   cloudflareToken: process.env.ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN || '',
   posthogToken: process.env.ANALYTICS_POSTHOG_PROJECT_TOKEN || '',
-  posthogHost: process.env.ANALYTICS_POSTHOG_HOST || '',
+  posthogHost: 'https://metrics.re8ch.com',
 };
 
 const languages = [
@@ -106,14 +109,45 @@ function authStartUrl() {
   return 'https://auth.re8ch.com/#home';
 }
 
+// pilrs.org signs people in itself. Where that is off, and on the other hosts of
+// this build, /auth/session does not answer and the link leads to User Hub.
 function accountAuthScript() {
-  return `(function(){var status=document.querySelector('[data-auth-status]');var login=document.querySelector('[data-auth-login]');var logout=document.querySelector('[data-auth-logout]');if(status)status.textContent='Account and sign-in are managed by pg-identity in RE8CH User Hub';if(login){login.href='https://auth.re8ch.com/#home';login.classList.remove('hidden')}if(logout)logout.classList.add('hidden')})();`;
+  return `(${async function () {
+    const at = (name) => document.querySelector(`[data-auth-${name}]`);
+    const login = at('login');
+    const logout = at('logout');
+    let state = null;
+    try {
+      const response = await fetch('/auth/session', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+      if (response.ok) state = await response.json();
+    } catch { /* then sign-in is not offered here */ }
+    if (!state?.defaultSource) {
+      at('status').textContent = 'Account and sign-in are managed in RE8CH User Hub';
+      return;
+    }
+    login.href = `/auth/start?${new URLSearchParams({ source: state.defaultSource, return_to: location.pathname })}`;
+    const { user } = state;
+    const failed = new URLSearchParams(location.search).get('login') === 'failed';
+    at('status').textContent = user ? 'Signed in' : failed ? 'Sign-in did not work. Please try again.' : 'Signed out';
+    if (!user) return;
+    at('email').textContent = user.email || '--';
+    at('name').textContent = user.name || '--';
+    at('provider').textContent = user.source;
+    at('subject').textContent = user.subject;
+    login.classList.add('hidden');
+    logout.classList.remove('hidden');
+    logout.addEventListener('click', async () => {
+      const response = await fetch('/auth/logout', { method: 'POST' }).catch(() => null);
+      if (response?.ok) location.replace(location.pathname);
+      else at('status').textContent = 'Sign-out did not work. Please try again.';
+    });
+  }.toString()})();`;
 }
 
-function alternateLinks(path = '') {
+function alternateLinks(path = '', written = languages.map(([code]) => code)) {
   return [
     `<link rel="alternate" hreflang="x-default" href="${localeUrl('en', path)}">`,
-    ...languages.map(([code]) => `<link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}">`),
+    ...written.map((code) => `<link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}">`),
   ].join('\n    ');
 }
 
@@ -142,6 +176,7 @@ function pageLinks(locale) {
     { label: t.nav.layers, href: `/${locale}/#layers` },
     { label: t.nav.privacy, href: `/${locale}/#privacy` },
     { label: t.nav.live, href: '/network-live.html' },
+    ...(offersMac ? [{ label: downloadText(locale).nav, href: `/${locale}/${downloadPath}` }] : []),
   ];
 }
 
@@ -153,12 +188,12 @@ const cityNames = {
 function renderPage(locale) {
   const t = homeFor(locale);
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
+  const live = liveCopy[locale];
   const clientCopy = {
-    nodesUnit: t.nodesUnit, netLatest: t.netLatest, netLive: t.netLive, netPreview: t.netPreview,
-    netReplay: t.netReplay, netPause: t.netPause, netSince: t.netSince, netPathsShort: t.netPathsShort, netSitesShort: t.netSitesShort,
+    live: live.live, connecting: live.connecting, lost: live.lost, missed: live.missed, internet: live.internet,
     cityNames: cityNames[locale] || {},
   };
-  const layers = [['gateway', t.layerGateway], ['control', t.layerControl], ['worker', t.layerWorker]];
+  const layers = [t.layerGateway, t.layerControl, t.layerWorker];
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}" data-theme="dark" data-theme-lock="dark">
   <head>
@@ -178,47 +213,41 @@ function renderPage(locale) {
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
     <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
     ${sharedAssetLoader()}
-  </head>
+  <script defer src="https://brand-assets.re8ch.com/dist/contact/v1/card.js?v=journey-20261223"></script>
+</head>
   <body class="stage" data-product="${product.id}">
-    <re8ch-navigator product="${product.id}" locale="${locale}" theme="dark" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
+    <re8ch-navigator product="${product.id}" site-account="${accountPath(locale)}" locale="${locale}" theme="dark" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
     <main data-live-root data-copy="${jsonAttr(clientCopy)}">
-      <div data-network-root data-endpoint="/api/public/network.json">
-        <header class="hero">
-          <div class="hero-copy">
-            <p class="eyebrow">${product.name}</p>
-            <h1>${lines(t.h1)}</h1>
-            <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
-            <div class="ctas"><a class="pill" href="${contactHref}">${htmlEscape(t.contact)}</a><a class="more" href="#network">${htmlEscape(t.more)}</a></div>
-            ${feedback(locale, contactHref)}
-          </div>
-          <div class="globe-stage" data-simulation="cluster">
-            <div class="globe-map" role="img" aria-label="${htmlEscape(t.globeLabel)}"></div>
-            <div class="net-timeline">
-              <button type="button" class="net-play" data-net-play>${htmlEscape(t.netReplay)}</button>
-              <div class="net-strip" data-net-strip role="slider" tabindex="0" aria-label="${htmlEscape(t.netScrub)}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
-              <button type="button" class="chip active" data-net-live>${htmlEscape(t.netNow)}</button>
-            </div>
-            <ol class="net-rail" data-net-links></ol>
-          </div>
-        </header>
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">${product.name}</p>
+          <h1>${lines(t.h1)}</h1>
+          <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
+          <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=pilrs.org&amp;page=/${locale}/">${htmlEscape(t.contact)}</a>${offersMac ? `<a class="more" href="/${locale}/${downloadPath}">${htmlEscape(downloadText(locale).button)}</a>` : ''}<a class="more" href="#network">${htmlEscape(t.more)}</a></div>
+          ${feedback(locale, contactHref)}
+        </div>
+        <div class="globe-stage">
+          <div class="globe-map" role="img" aria-label="${htmlEscape(live.globeLabel)}"></div>
+          <p class="note" role="status"><i class="live-dot" aria-hidden="true"></i> <span data-live="state">${htmlEscape(live.connecting)}</span></p>
+          <ol class="net-rail" data-live="routes"></ol>
+          <ul class="net-keys">${['svc', 'ops', 'net'].map((c) => `<li data-c="${c}"><i></i>${htmlEscape(live[c])}</li>`).join('')}</ul>
+        </div>
+      </header>
 
-        <section class="chapter" id="network">
-          <h2>${lines(t.netTitle)}</h2>
-          <p class="lede">${htmlEscape(t.netLead)}</p>
-          <div class="figure readings">
-            <div><strong data-net="p50">--</strong><span>${htmlEscape(t.netP50)}</span></div>
-            <div><strong data-net="p95">--</strong><span>${htmlEscape(t.netP95)}</span></div>
-            <div><strong data-net="reach">--</strong><span>${htmlEscape(t.netReach)}</span></div>
-          </div>
-          <p class="note"><i class="live-dot" aria-hidden="true"></i> <span data-net-source>--</span> · <span data-net-when>--</span> · <span data-net="paths"></span></p>
-          <p class="note"><a class="more" href="/network-live.html">${htmlEscape(t.liveLink)}</a></p>
-        </section>
-      </div>
+      <section class="chapter" id="network">
+        <h2>${lines(live.netTitle)}</h2>
+        <p class="lede">${htmlEscape(live.netLead)}</p>
+        <div class="figure readings">
+${['packets', 'paths', 'countries'].map((name) => `            <div><strong data-live="${name}">--</strong><span>${htmlEscape(live[name])}</span></div>`).join('\n')}
+        </div>
+        <p class="note" data-live="missed"></p>
+        <p class="note"><a class="more" href="/network-live.html">${htmlEscape(t.liveLink)}</a></p>
+      </section>
 
       <section class="chapter" id="layers">
         <h2>${htmlEscape(t.layersTitle)}</h2>
         <p class="lede">${htmlEscape(t.layersLead)}</p>
-        <ol class="figure track">${layers.map(([role, name]) => `<li><strong>${htmlEscape(name)}</strong><span data-role-count="${role}">--</span></li>`).join('')}</ol>
+        <ol class="figure track">${layers.map((name) => `<li><strong>${htmlEscape(name)}</strong></li>`).join('')}</ol>
       </section>
 
       <section class="chapter paper" id="privacy">
@@ -229,14 +258,13 @@ function renderPage(locale) {
 
       <section class="end">
         <h2>${lines(t.finalTitle)}</h2>
-        <div class="ctas"><a class="pill" href="${contactHref}">${htmlEscape(t.contact)}</a><a class="more" href="${repoUrl}" rel="noopener">${htmlEscape(t.details)}</a></div>
+        <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=pilrs.org&amp;page=/${locale}/">${htmlEscape(t.contact)}</a><a class="more" href="${repoUrl}" rel="noopener">${htmlEscape(t.details)}</a></div>
       </section>
     </main>
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
-    <script src="/client.js?v=${assetVersion}" defer></script>
+    <script src="/client.js?v=journey-20261223" defer></script>
     <script src="/globe.gl.min.js?v=${assetVersion}" defer></script>
-    <script src="/simulation.js?v=${assetVersion}" defer></script>
-    <script src="/network.js?v=${assetVersion}" defer></script>
+    <script src="/home-live.js" type="module"></script>
   </body>
 </html>`;
 }
@@ -264,7 +292,7 @@ function renderAccountPage(locale) {
   </head>
   <body>
     <div class="shell">
-      <re8ch-navigator product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
+      <re8ch-navigator product="${product.id}" site-account="${accountPath(locale)}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
       <main class="account">
         <p class="eyebrow">RE8CH Account</p>
         <h1>${product.name} account</h1>
@@ -302,18 +330,68 @@ function renderAccountPage(locale) {
 </html>`;
 }
 
+// The pages about the app share one frame.
+function renderAppFrame(locale, { path, title, description, main, data = '', languages: written }) {
+  const url = localeUrl(locale, path);
+  const options = written ? languageOptions(path).filter(({ value }) => written.includes(value)) : languageOptions(path);
+  return `<!doctype html>
+<html lang="${htmlEscape(locale)}" dir="${rtlLocales.has(locale) ? 'rtl' : 'ltr'}" data-product="${product.id}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${htmlEscape(title)}</title>
+    <meta name="description" content="${htmlEscape(description)}">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="${htmlEscape(title)}">
+    <meta property="og:description" content="${htmlEscape(description)}">
+    <meta property="og:url" content="${url}">
+    <meta property="og:image" content="${siteUrl}/pillars-mac.png">
+    <meta property="og:site_name" content="${product.name}">
+    <link rel="canonical" href="${url}">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
+    ${alternateLinks(path, written)}
+    ${faviconLinks()}
+    <link rel="stylesheet" href="/download.css?v=${macRelease.version}-${windowsRelease.version}-3">
+    <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
+    <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
+    ${sharedAssetLoader()}${data && `
+    <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`}
+  </head>
+  <body>
+    <re8ch-navigator product="${product.id}" site-account="${accountPath(locale)}" locale="${locale}" theme="auto" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(options)}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
+    ${main}
+    <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(options)}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
+    <script src="/client.js?v=journey-20261223" defer></script>
+  </body>
+</html>`;
+}
+
+function renderDownloadPage(locale) {
+  const { title, description } = downloadText(locale);
+  return renderAppFrame(locale, { path: downloadPath, title, description, main: renderDownloadMain(locale, htmlEscape), data: downloadData(locale, localeUrl(locale, downloadPath), siteUrl) });
+}
+
+function renderAppPage(locale, page) {
+  const { title, description } = appPageText(locale, page);
+  return renderAppFrame(locale, { path: appPages[page], title, description, main: renderAppPageMain(locale, page, htmlEscape), languages: appPageLocales });
+}
+
 function renderIndex() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url=/en/"><title>${product.name}</title><link rel="canonical" href="${localeUrl('en')}"><link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">${alternateLinks()}${faviconLinks()}</head><body><p><a href="/en/">${product.name}</a></p></body></html>`;
 }
 
 function renderSitemap() {
   const urls = [];
-  for (const path of ['', 'account/']) {
+  const all = languages.map(([code]) => code);
+  const pages = [['', all], ...(offersMac ? [[downloadPath, all], ...Object.values(appPages).map((path) => [path, appPageLocales])] : []), ['account/', all]];
+  for (const [path, written] of pages) {
     const alternates = [
-      ...languages.map(([code]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}"/>`),
+      ...written.map((code) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}"/>`),
       `    <xhtml:link rel="alternate" hreflang="x-default" href="${localeUrl('en', path)}"/>`,
     ].join('\n');
-    for (const [code] of languages) {
+    for (const code of written) {
       urls.push(`  <url>\n    <loc>${localeUrl(code, path)}</loc>\n${alternates}\n    <changefreq>weekly</changefreq>\n    <priority>${path ? '0.6' : code === 'en' ? '0.9' : '0.8'}</priority>\n  </url>`);
     }
   }
@@ -322,7 +400,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'pillars.css', 'client.js', 'simulation.js', 'globe.gl.min.js', 'land-dots.json', 'network.js', 'network-preview.json', 'network-live.html', 'network-events.json', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'globe.gl.min.js', 'land-dots.json', 'network-live.html', 'network-live.js', 'home-live.js', 'live-view.js', 'live-feed.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
@@ -332,9 +410,9 @@ const analyticsSource = isChina
     .replace('__RE8CH_ANALYTICS_CONFIG__', JSON.stringify(analyticsConfig));
 writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'client.js'), 'utf8')}\n${analyticsSource}\n`);
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
-writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
+writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n${offersMac ? `/download /en/${downloadPath} 302\n` : ''}`);
 writeFileSync(join(outputDir, '404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · Pillars Cloud</title><h1>Not found</h1><p>The requested Pillars Cloud page does not exist.</p></html>\n');
-writeFileSync(join(outputDir, 'llms.txt'), `# Pillars Cloud\n\n> Open-source infrastructure for Kubernetes clusters you own: AmongClusters, PublicEdge, Advanced Fabric and Pillars Network. RE8CH is a Pillars Cloud customer.\n\n- Website: ${siteUrl}/en/\n- Source: https://github.com/pillars-infra\n- Product status: Public product information; operational access requires authorization.\n`);
+writeFileSync(join(outputDir, 'llms.txt'), `# Pillars Cloud\n\nProduct inquiries and demos: https://re8ch.com/inquire?site=pilrs.org&page=/llms.txt\n\n> Open-source infrastructure for Kubernetes clusters you own: AmongClusters, PublicEdge, Advanced Fabric and Pillars Network. RE8CH is a Pillars Cloud customer.\n\n- Website: ${siteUrl}/en/\n${offersMac ? `- Pillars for Mac, a menu bar program that shares a web page from your own computer: ${localeUrl('en', downloadPath)}\n- Download record (version, size, SHA-256): ${siteUrl}/downloads/pillars-mac.json\n${offersWindows ? `- Pillars for Windows, the same program for the notification area: ${localeUrl('en', downloadPath)}\n- Download record: ${siteUrl}/downloads/pillars-windows.json\n` : ''}` : ''}- Source: https://github.com/pillars-infra\n- Product status: Public product information; operational access requires authorization.\n`);
 writeFileSync(join(outputDir, 'sitemap.xml'), renderSitemap());
 writeFileSync(join(outputDir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeFileSync(join(outputDir, `${indexNowKey}.txt`), `${indexNowKey}\n`);
@@ -342,10 +420,22 @@ for (const [locale] of languages) {
   const localeDir = join(outputDir, locale);
   mkdirSync(localeDir, { recursive: true });
   writeFileSync(join(localeDir, 'index.html'), renderPage(locale));
+  if (offersMac) {
+    const downloadDir = join(localeDir, downloadPath);
+    mkdirSync(downloadDir, { recursive: true });
+    writeFileSync(join(downloadDir, 'index.html'), renderDownloadPage(locale));
+    for (const [page, path] of appPageLocales.includes(locale) ? Object.entries(appPages) : []) {
+      mkdirSync(join(localeDir, path), { recursive: true });
+      writeFileSync(join(localeDir, path, 'index.html'), renderAppPage(locale, page));
+    }
+  }
   const accountDir = join(localeDir, 'account');
   mkdirSync(accountDir, { recursive: true });
   writeFileSync(join(accountDir, 'index.html'), renderAccountPage(locale));
 }
+
+// PREVIEW=1 builds the pages without the package, to look at them before a release.
+if (offersMac && process.env.PREVIEW !== '1') await publishReleases(outputDir, siteUrl);
 
 console.log(`Built ${languages.length} localized ${product.name} pages into ${outputDir}`);
 
