@@ -18,13 +18,14 @@ const now = () => Math.floor(Date.now() / 1000);
 const own = (object, key) => (Object.hasOwn(object, key) ? object[key] : undefined);
 
 // Returns null unless everything is set, so the routes stay as they were before.
+// A source without a client secret is a public client, which PKCE protects.
 export function authConfig(env = {}) {
   try {
     const sources = JSON.parse(env.AUTH_SOURCES);
-    const secrets = JSON.parse(env.AUTH_CLIENT_SECRETS);
+    const secrets = JSON.parse(env.AUTH_CLIENT_SECRETS || '{}');
     const key = fromBase64url(env.AUTH_COOKIE_KEY);
     const complete = Object.entries(sources).every(([id, source]) => /^[a-z0-9-]{1,32}$/.test(id) &&
-      new URL(source.issuer).protocol === 'https:' && source.clientId && own(secrets, id));
+      new URL(source.issuer).protocol === 'https:' && source.clientId);
     if (!complete || key.length !== 32 || !own(sources, env.AUTH_DEFAULT_SOURCE)) return null;
     return { sources, secrets, key, defaultSource: env.AUTH_DEFAULT_SOURCE };
   } catch { return null; }
@@ -156,11 +157,12 @@ async function callback(config, request, url, id) {
   try {
     if (!query.get('code')) throw new Error('no code');
     const endpoints = await discover(source);
-    const credentials = [source.clientId, config.secrets[id]].map(encodeURIComponent).join(':');
+    const secret = own(config.secrets, id);
+    const credentials = secret && btoa([source.clientId, secret].map(encodeURIComponent).join(':'));
     const token = await getJson(endpoints.token_endpoint, {
       method: 'POST',
-      headers: { Authorization: `Basic ${btoa(credentials)}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'authorization_code', code: query.get('code'), redirect_uri: redirectUri(id), code_verifier: attempt.verifier }).toString(),
+      headers: { ...(secret && { Authorization: `Basic ${credentials}` }), 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'authorization_code', code: query.get('code'), redirect_uri: redirectUri(id), code_verifier: attempt.verifier, ...(!secret && { client_id: source.clientId }) }).toString(),
     });
     const claims = await verifyIdToken(token.id_token, source, endpoints, attempt.nonce);
     const text = (value) => (typeof value === 'string' ? value.slice(0, 200) : null);

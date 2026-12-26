@@ -81,6 +81,16 @@ test('a person signs in, is recognised and signs out', async (t) => {
   assert.match(out.headers.getSetCookie()[0], /^__Host-pillars-session=;.*Max-Age=0/);
 });
 
+test('a source without a client secret is a public client', async (t) => {
+  const seen = source(t);
+  const { state, cookie } = await begin(seen);
+  const response = await get(`/auth/callback/re8ch?code=c&state=${state}`, cookie, { env: { ...env, AUTH_CLIENT_SECRETS: undefined } });
+  assert.match(jar(response), /^__Host-pillars-session=/);
+  assert.equal(seen.token.authorization, undefined);
+  assert.equal(seen.token.form.get('client_id'), 'pillars');
+  assert.ok(seen.token.form.get('code_verifier'));
+});
+
 test('answers that do not fit the sign-in are refused', async (t) => {
   const seen = source(t);
   const { state, cookie } = await begin(seen);
@@ -133,7 +143,7 @@ test('people only return to pages of this site', async (t) => {
 });
 
 test('without complete settings nothing changes', async (t) => {
-  for (const change of [{ AUTH_DEFAULT_SOURCE: '' }, { AUTH_DEFAULT_SOURCE: 'none' }, { AUTH_CLIENT_SECRETS: '{}' }, { AUTH_COOKIE_KEY: 'AAAA' }, { AUTH_SOURCES: undefined }]) {
+  for (const change of [{ AUTH_DEFAULT_SOURCE: '' }, { AUTH_DEFAULT_SOURCE: 'none' }, { AUTH_CLIENT_SECRETS: '{' }, { AUTH_COOKIE_KEY: 'AAAA' }, { AUTH_SOURCES: undefined }]) {
     assert.equal(authConfig({ ...env, ...change }), null);
   }
   const seen = source(t);

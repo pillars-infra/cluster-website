@@ -121,10 +121,11 @@ so RE8CH single sign-on keeps working.
   cookie for pilrs.org, for 12 hours. Signing out at RE8CH does not end it earlier, and
   signing out here removes only the cookie. Replacing `AUTH_COOKIE_KEY` ends every session.
 - A person is `source` plus `subject`. Do not join accounts by email address.
-- To turn it on, register a confidential OAuth client with that return address, put its ID
-  into `AUTH_SOURCES`, set the secrets `AUTH_CLIENT_SECRETS` and `AUTH_COOKIE_KEY`, and
-  deploy the edge Worker. Until then these paths go to the discovery Worker as before, and
-  the account page links to User Hub, as it does on cluster.re8ch.com and the China site.
+- `re8ch` is a public client at RE8CH: PKCE protects it and there is no client secret. For
+  a confidential one, add the secret `AUTH_CLIENT_SECRETS`, `{"SOURCE":"..."}`.
+- Without a client ID or the secret `AUTH_COOKIE_KEY` it is off: these paths go to the
+  discovery Worker, and the account page links to User Hub, as it does on
+  cluster.re8ch.com and the China site. Remove the ID and deploy to turn it off.
 
 ## Pillars for Mac and Windows
 
