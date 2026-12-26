@@ -111,21 +111,15 @@ and after deployment. Remove just the website route to revert traffic.
 
 ## Sign-in on pilrs.org
 
-`edge/auth.mjs` signs people in on pilrs.org. Every sign-in names its identity source:
-`/auth/start` without one is sent on to `?source=re8ch`, and `AUTH_SOURCES` in
-`edge/wrangler.jsonc` lists the sources that exist. Each source returns to its own
-address, `https://pilrs.org/auth/callback/SOURCE`. The account is entered at the source,
-so RE8CH single sign-on keeps working.
+`pilrs.org/auth/*` is answered by the sign-in program that all product sites share,
+[`site-sign-in`](https://github.com/biziops/identity-gitops/tree/main/functions/site-sign-in)
+in biziops/identity-gitops. Its registry lists the identity sources of pilrs.org and the
+default one, `re8ch`. Its route is more specific than `pilrs.org/*`, so these requests do
+not reach the Worker here.
 
-- Tokens stay in the Worker and are dropped after the check. The browser holds one sealed
-  cookie for pilrs.org, for 12 hours. Signing out at RE8CH does not end it earlier, and
-  signing out here removes only the cookie. Replacing `AUTH_COOKIE_KEY` ends every session.
-- A person is `source` plus `subject`. Do not join accounts by email address.
-- `re8ch` is a public client at RE8CH: PKCE protects it and there is no client secret. For
-  a confidential one, add the secret `AUTH_CLIENT_SECRETS`, `{"SOURCE":"..."}`.
-- Without a client ID or the secret `AUTH_COOKIE_KEY` it is off: these paths go to the
-  discovery Worker, and the account page links to User Hub, as it does on
-  cluster.re8ch.com and the China site. Remove the ID and deploy to turn it off.
+The account page reads `/auth/session`. Where nothing answers there, as on
+cluster.re8ch.com and the China site, it links to User Hub instead. A person is `source`
+plus `subject`. Do not join accounts by email address.
 
 ## Pillars for Mac and Windows
 
