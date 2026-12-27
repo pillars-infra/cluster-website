@@ -1,0 +1,52 @@
+{
+  "apiVersion": "cilium.io/v2",
+  "kind": "CiliumNetworkPolicy",
+  "metadata": {
+    "name": "pillars-live-hub",
+    "namespace": "re8ch-default"
+  },
+  "spec": {
+    "endpointSelector": {
+      "matchLabels": {
+        "app": "pillars-live-hub"
+      }
+    },
+    "ingress": [
+      {
+        "fromEntities": [
+          "ingress"
+        ],
+        "toPorts": [
+          {
+            "ports": [
+              {
+                "port": "8080",
+                "protocol": "TCP"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "fromEndpoints": [
+          {
+            "matchLabels": {
+              "k8s:io.kubernetes.pod.namespace": "kube-system",
+              "k8s:app.kubernetes.io/name": "pillars-live-packets"
+            }
+          }
+        ],
+        "toPorts": [
+          {
+            "ports": [
+              {
+                "port": "8080",
+                "protocol": "TCP"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
