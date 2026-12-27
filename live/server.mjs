@@ -1,6 +1,6 @@
-// Live packets for the public site: clusters POST what they just saw, every
-// open page gets it at once over server-sent events. Nothing is stored.
-import { DurableObject } from 'cloudflare:workers';
+import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
+import config from './config.json' with {type:'json'};
 import { MAX_BODY, authenticate, sanitizeBatch } from './protocol.mjs';
 
 const PATH = '/api/public/live';
@@ -10,10 +10,10 @@ const KEEPALIVE = 15000;
 const encoder = new TextEncoder();
 const reply = (status, text) => new Response(text + '\n', { status, headers: { 'Cache-Control': 'no-store' } });
 
-export default {
+const handler = {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
-    const hub = env.HUB.getByName('public', { locationHint: 'apac' });
+    const hub = env.HUB;
     if (pathname === `${PATH}/publish`) {
       if (request.method !== 'POST') return reply(405, 'method not allowed');
       const source = await authenticate(request.headers.get('Authorization'), env.SOURCES);
@@ -31,7 +31,7 @@ export default {
   },
 };
 
-export class PacketHub extends DurableObject {
+export class PacketHub {
   viewers = new Set();
   last = {};
 
@@ -89,3 +89,34 @@ export class PacketHub extends DurableObject {
     }
   }
 }
+
+export function serve(settings = config) {
+  const env = {...settings, HUB: new PacketHub()};
+  env.HUB.env = env;
+  return createServer(async (req, res) => {
+    try {
+      if (req.url === '/ready') return res.writeHead(200).end('ok');
+      const chunks = [];
+      let size = 0;
+      if (req.method === 'POST') {
+        for await (const chunk of req) {
+          if ((size += chunk.length) > MAX_BODY) return res.writeHead(413).end();
+          chunks.push(chunk);
+        }
+      }
+      const request = new Request('http://localhost' + req.url, {
+        headers: req.headers, method: req.method,
+        body: chunks.length ? Buffer.concat(chunks) : undefined,
+      });
+      const response = await handler.fetch(request, env);
+      res.writeHead(response.status, Object.fromEntries(response.headers));
+      const stream = Readable.fromWeb(response.body);
+      res.on('close', () => stream.destroy());
+      stream.on('error', () => res.destroy()).pipe(res);
+    } catch {
+      if (!res.headersSent) res.writeHead(400);
+      res.end();
+    }
+  });
+}
+if (import.meta.main) serve().listen(8080);
