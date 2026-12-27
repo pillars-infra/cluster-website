@@ -1,0 +1,151 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "pillars-live-hub",
+        "namespace": "re8ch-default"
+      },
+      "spec": {
+        "selector": {
+          "app": "pillars-live-hub"
+        },
+        "ports": [
+          {
+            "port": 8080,
+            "targetPort": 8080
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "pillars-live-hub",
+        "namespace": "re8ch-default"
+      },
+      "spec": {
+        "replicas": 1,
+        "strategy": {
+          "type": "Recreate"
+        },
+        "selector": {
+          "matchLabels": {
+            "app": "pillars-live-hub"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "pillars-live-hub"
+            }
+          },
+          "spec": {
+            "automountServiceAccountToken": false,
+            "volumes": [
+              {
+                "name": "code",
+                "configMap": {
+                  "name": "pillars-live-hub"
+                }
+              }
+            ],
+            "containers": [
+              {
+                "name": "hub",
+                "image": "node:24-alpine",
+                "command": [
+                  "node",
+                  "/app/server.mjs"
+                ],
+                "volumeMounts": [
+                  {
+                    "name": "code",
+                    "mountPath": "/app",
+                    "readOnly": true
+                  }
+                ],
+                "securityContext": {
+                  "runAsNonRoot": true,
+                  "runAsUser": 1000,
+                  "readOnlyRootFilesystem": true,
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "seccompProfile": {
+                    "type": "RuntimeDefault"
+                  }
+                },
+                "resources": {
+                  "requests": {
+                    "cpu": "25m",
+                    "memory": "64Mi"
+                  },
+                  "limits": {
+                    "cpu": "1",
+                    "memory": "384Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/ready",
+                    "port": 8080
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "name": "pillars-live-hub",
+        "namespace": "re8ch-default"
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "name": "re8ch-gateway-canary",
+            "namespace": "kube-system",
+            "sectionName": "apps-wildcard-https"
+          }
+        ],
+        "hostnames": [
+          "pillars-live.apps.re8ch.com"
+        ],
+        "rules": [
+          {
+            "matches": [
+              {
+                "path": {
+                  "type": "Exact",
+                  "value": "/api/public/live"
+                },
+                "method": "GET"
+              }
+            ],
+            "timeouts": {
+              "request": "0s"
+            },
+            "backendRefs": [
+              {
+                "name": "pillars-live-hub",
+                "port": 8080
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
