@@ -100,7 +100,17 @@ function mobileAccountLink() {
   const style = new CSSStyleSheet();
   style.replaceSync('@media(max-width:470px){.re8ch-nav__panel[data-open] a.re8ch-nav__action[data-auth-state]{display:inline-flex;min-height:40px;align-items:center}}');
   for (const nav of document.querySelectorAll('re8ch-navigator[site-account]')) {
-    if (nav.shadowRoot) nav.shadowRoot.adoptedStyleSheets = [...nav.shadowRoot.adoptedStyleSheets, style];
+    const root = nav.shadowRoot;
+    if (!root) continue;
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, style];
+    // Also send keyboard activation and open-in-new-tab through the picker.
+    const routeLogin = () => {
+      for (const link of root.querySelectorAll('a[data-auth-state="signed-out"]')) {
+        if (link.origin === location.origin && link.pathname === '/auth/start') link.href = nav.getAttribute('site-account');
+      }
+    };
+    routeLogin();
+    new MutationObserver(routeLogin).observe(root, {childList:true, subtree:true});
   }
 }
 
@@ -131,8 +141,10 @@ function accountUrl(locale) {
   return `${siteUrl}${accountPath(locale)}`;
 }
 
-function authStartUrl() {
-  return new URL(siteUrl).hostname === 'pilrs.org' ? '/auth/start' : 'https://auth.re8ch.com/#home';
+function authStartUrl(locale) {
+  return new URL(siteUrl).hostname === 'pilrs.org'
+    ? 'https://bzops.net/login/?client=pilrs-web&amp;lang=' + encodeURIComponent(locale)
+    : 'https://auth.re8ch.com/#home';
 }
 
 // pilrs.org signs people in itself. Where that is off, and on the other hosts of
@@ -151,44 +163,24 @@ function accountAuthScript() {
       at('status').textContent = 'Sign-in status unavailable';
       return;
     }
-    login.href = `/auth/start?${new URLSearchParams({ return_to: location.pathname })}`;
+    const pilrs = location.hostname === 'pilrs.org';
+    if (pilrs && state.defaultSource === 'biziops') {
+      login.href = '/auth/start?' + new URLSearchParams({source:'biziops',return_to:location.pathname});
+    } else if (!pilrs) {
+      login.href = '/auth/start?' + new URLSearchParams({return_to:location.pathname});
+    }
     const { user } = state;
     const failed = new URLSearchParams(location.search).get('login') === 'failed';
     at('status').textContent = user ? 'Signed in' : failed ? 'Sign-in did not work. Please try again.' : 'Signed out';
     if (!user) {
       for (const key of ['name','email','provider','subject']) at(key).parentElement.classList.add('hidden');
-      const choices = at('choices');
-      const ids = [...new Set(state.sources || [])];
-      const viaPortal = location.hostname === 'pilrs.org' && ids.includes('re8ch') && !ids.includes('biziops');
-      if (viaPortal) ids.unshift('biziops');
-      const preferred = ids.includes('biziops') ? 'biziops' : state.defaultSource;
-      for (const id of ids) {
-        const radio = document.createElement('input');
-        radio.type = 'radio';
-        radio.name = 'idp';
-        radio.value = id;
-        radio.checked = id === preferred;
-        const label = document.createElement('label');
-        const domain = document.createElement('small');
-        domain.textContent = id === 'biziops' ? 'bzops.net' : '';
-        label.append(radio, id === 'biziops' ? 'BiziOps' : id === 're8ch' ? 'RE8CH' : id, domain);
-        choices.append(label);
-        const select = () => {
-          if (!radio.checked) return;
-          login.href = viaPortal && id === 'biziops'
-            ? 'https://bzops.net/login/?' + new URLSearchParams({client:'pilrs-web',lang:document.documentElement.lang})
-            : '/auth/start?' + new URLSearchParams({source:id,return_to:location.pathname});
-        };
-        select();
-        radio.addEventListener('change', select);
-        window.addEventListener('pageshow', select);
-      }
-      choices.hidden = !ids.includes('biziops') && ids.length < 2;
+      // A session source identifies a backend route, not a product IdP.
+      at('choices').hidden = !pilrs;
       return;
     }
     at('email').textContent = user.email || '--';
     at('name').textContent = user.name || '--';
-    at('provider').textContent = user.source;
+    at('provider').textContent = pilrs ? 'BiziOps · bzops.net' : user.source;
     at('subject').textContent = user.subject;
     login.classList.add('hidden');
     logout.classList.remove('hidden');
@@ -382,11 +374,12 @@ function renderAccountPage(locale) {
               <div><span>Status</span><strong data-auth-status>Checking session</strong></div>
               <div><span>Email</span><strong data-auth-email>--</strong></div>
               <div><span>Name</span><strong data-auth-name>--</strong></div>
-              <div><span>Provider</span><strong data-auth-provider>--</strong></div>
+              <div><span>${new URL(siteUrl).hostname === 'pilrs.org' ? 'Sign-in service' : 'Provider'}</span><strong data-auth-provider>--</strong></div>
               <div><span>Subject</span><strong data-auth-subject>--</strong></div>
             </div>
             <fieldset data-auth-choices hidden style="padding:0;border:0;margin:20px 0 0;min-width:0">
               <legend style="font-weight:700;margin-bottom:8px">Identity provider</legend>
+              ${new URL(siteUrl).hostname === 'pilrs.org' ? '<label><input type="radio" name="idp" value="biziops" checked>BiziOps<small>bzops.net</small></label>' : ''}
             </fieldset>
             <div class="actions">
               <a class="button primary" data-auth-login href="${authStartUrl(locale)}">Sign in</a>
