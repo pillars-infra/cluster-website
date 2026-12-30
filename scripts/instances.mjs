@@ -10,7 +10,7 @@ export function instanceCard(locale, lab) {
   const options = (lab ? development : production).map(id =>
     `<option value="${id}">${id === 're8ch' ? 'RE8CH' : 'Local · kind'}</option>`).join('');
   return `<h2>${zh ? '服务实例' : 'Service instance'}</h2>
-    <form action="/network-live.html">
+    <form action="${lab ? '/network-live.html' : '/network-live'}">
       <label for="instance">${zh ? '公开网络实时视图 · 只读' : 'Public live network · Read only'}</label>
       <div class="actions">
         <select style="padding:10px;border-radius:8px;font:inherit" name="instance" id="instance">${options}</select>
