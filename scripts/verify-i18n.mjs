@@ -40,7 +40,7 @@ for (const locale of languages) {
     assert(html.includes(`<h3><a href="${link}"`), `Home page ${locale} does not present ${link}`);
   }
   assert(html.match(/<a class="pill" href="([^"]+)"/)?.[1] === '#install', `Home page ${locale}: the first button must lead to the installation`);
-  assert(html.includes('https://pillars-infra.github.io/network-gitops/'), `Home page ${locale} has no installer link`);
+  assert(/<a class="pill" href="https:\/\/pillars-infra\.github\.io\/network-gitops\/(?:zh\.html)?#start"/.test(html), `Home page ${locale} has no installer link`);
   assert(html.includes('id="whose-cluster"'), `Home page ${locale} does not say whose cluster is shown`);
 }
 
