@@ -6,6 +6,7 @@ import config from './config.json' with {type:'json'};
 
 test('only reviewed streams are available in production', () => {
   assert.doesNotMatch(instanceCard('en', false) + feedSource(false), /sandbox|18081/);
+  assert.ok(instanceCard("en", false).includes('action="/network-live"'));
   assert.match(instanceCard('zh-CN', true), /value="sandbox"/);
   assert.match(feedSource(true), /127.0.0.1:18081/);
 });
