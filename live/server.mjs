@@ -1,3 +1,4 @@
+import { publishers } from "./policy.mjs";
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import config from './config.json' with {type:'json'};
@@ -18,6 +19,7 @@ const handler = {
       if (request.method !== 'POST') return reply(405, 'method not allowed');
       const source = await authenticate(request.headers.get('Authorization'), env.SOURCES);
       if (!source) return reply(401, 'unauthorized');
+      if (!publishers.some(([target, owner]) => target === env.INSTANCE && owner === source.instance)) return reply(403, "wrong instance");
       const body = await request.arrayBuffer();
       if (body.byteLength > MAX_BODY) return reply(413, 'too large');
       let raw;

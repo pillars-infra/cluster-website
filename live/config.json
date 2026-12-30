@@ -1,7 +1,9 @@
 {
+  "INSTANCE": "re8ch",
   "SOURCES": [
     {
       "id": "c1",
+      "instance": "re8ch",
       "issuer": "https://kubernetes.default.svc.cluster.local",
       "subject": "system:serviceaccount:kube-system:pillars-live-packets",
       "keys": [

@@ -2,7 +2,8 @@
 // globe that draws each packet once, right after it arrives.
 import { Feed, CATEGORY, routeId } from './live-feed.js';
 
-const SOURCE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '/api/public/live' : 'https://pillars-live.apps.re8ch.com/api/public/live';
+// INSTANCE_ROUTES
+export const available = Boolean(SOURCE);
 // Where each name sits around its site: Shanghai and Zhejiang are one degree apart.
 const ANGLE = { Hunan: Math.PI, Hubei: 2.2, Shanghai: 0.5, Zhejiang: -0.35, Guangdong: -2.3 };
 const COUNTRY = { SG: [1, 104], CN: [35, 104], US: [39, -98], DE: [51, 10], CA: [56, -106], FI: [64, 26], MY: [4, 102], AU: [-25, 134], JP: [36, 138], KR: [36, 128], HK: [22, 114], TW: [24, 121], IN: [21, 78], GB: [54, -2], FR: [46, 2], NL: [52, 5], IE: [53, -8], SE: [62, 15], PL: [52, 19], RU: [60, 90], BR: [-10, -55], ZA: [-29, 24], ID: [-2, 118], TH: [15, 101], VN: [16, 106], TR: [39, 35], IT: [42, 12], ES: [40, -4], CH: [47, 8] };
@@ -46,6 +47,7 @@ export class LiveView {
   }
 
   connect() {
+    if (!SOURCE) return;
     if (this.source) return;
     this.feed = new Feed(); // coming back to the tab is a new connection, not an outage
     this.source = new EventSource(SOURCE);
