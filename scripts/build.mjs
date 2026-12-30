@@ -14,7 +14,7 @@ const sharedShellRelease = '20261226-d33b5de';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://pilrs.org')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261225-live-1';
+const assetVersion = '20261230-product-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -157,6 +157,11 @@ function languageOptions(path = '') {
 
 const contactHref = 'mailto:contact@re8ch.com?subject=Pillars%20Cloud';
 const repoUrl = 'https://github.com/pillars-infra';
+const productLinks = ['https://pbedge.org/', 'https://amocls.org/', 'https://advfab.org/', `${repoUrl}/network-gitops`];
+
+function installUrl(locale) {
+  return `https://pillars-infra.github.io/network-gitops/${locale.startsWith('zh') ? 'zh.html' : ''}#start`;
+}
 
 function homeFor(locale) {
   if (homeCopy[locale]) return homeCopy[locale];
@@ -172,6 +177,8 @@ function pageLinks(locale) {
   const t = homeFor(locale);
   return [
     { label: t.nav.overview, href: `/${locale}/` },
+    { label: t.nav.products, href: `/${locale}/#products` },
+    { label: t.install, href: `/${locale}/#install` },
     { label: t.nav.network, href: `/${locale}/#network` },
     { label: t.nav.layers, href: `/${locale}/#layers` },
     { label: t.nav.privacy, href: `/${locale}/#privacy` },
@@ -223,16 +230,31 @@ function renderPage(locale) {
           <p class="eyebrow">${product.name}</p>
           <h1>${lines(t.h1)}</h1>
           <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
-          <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=pilrs.org&amp;page=/${locale}/">${htmlEscape(t.contact)}</a>${offersMac ? `<a class="more" href="/${locale}/${downloadPath}">${htmlEscape(downloadText(locale).button)}</a>` : ''}<a class="more" href="#network">${htmlEscape(t.more)}</a></div>
+          <div class="ctas"><a class="pill" href="#install">${htmlEscape(t.install)}</a><a class="more" href="${repoUrl}" rel="noopener">${htmlEscape(t.source)}</a>${offersMac ? `<a class="more" href="/${locale}/${downloadPath}">${htmlEscape(downloadText(locale).button)}</a>` : ''}</div>
           ${feedback(locale, contactHref)}
         </div>
         <div class="globe-stage">
           <div class="globe-map" role="img" aria-label="${htmlEscape(live.globeLabel)}"></div>
           <p class="note" role="status"><i class="live-dot" aria-hidden="true"></i> <span data-live="state">${htmlEscape(live.connecting)}</span></p>
+          <p class="note" id="whose-cluster">${htmlEscape(t.customer)}</p>
           <ol class="net-rail" data-live="routes"></ol>
           <ul class="net-keys">${['svc', 'ops', 'net'].map((c) => `<li data-c="${c}"><i></i>${htmlEscape(live[c])}</li>`).join('')}</ul>
         </div>
       </header>
+
+      <section class="chapter" id="products">
+        <h2>${htmlEscape(t.productsTitle)}</h2>
+        <p class="lede">${htmlEscape(t.productsLead)}</p>
+        <ul class="figure four">${t.products.map(([h, p], i) => `<li><h3><a href="${productLinks[i]}" rel="noopener">${htmlEscape(h)}</a></h3><p>${htmlEscape(p)}</p></li>`).join('')}</ul>
+      </section>
+
+      <section class="chapter paper" id="install">
+        <h2>${htmlEscape(t.runTitle)}</h2>
+        <p class="lede">${htmlEscape(t.runLead)} <b>${htmlEscape(t.runStrong)}</b></p>
+        <ol class="figure trio">${t.run.map(([h, p]) => `<li><strong>${htmlEscape(h)}</strong><p>${htmlEscape(p)}</p></li>`).join('')}</ol>
+        <div class="ctas"><a class="pill" href="${installUrl(locale)}" rel="noopener">${htmlEscape(t.install)}</a></div>
+        <p class="run-note">${htmlEscape(t.runNote)}</p>
+      </section>
 
       <section class="chapter" id="network">
         <h2>${lines(live.netTitle)}</h2>
@@ -258,7 +280,7 @@ ${['packets', 'paths', 'countries'].map((name) => `            <div><strong data
 
       <section class="end">
         <h2>${lines(t.finalTitle)}</h2>
-        <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=pilrs.org&amp;page=/${locale}/">${htmlEscape(t.contact)}</a><a class="more" href="${repoUrl}" rel="noopener">${htmlEscape(t.details)}</a></div>
+        <div class="ctas"><a class="pill" href="${installUrl(locale)}" rel="noopener">${htmlEscape(t.install)}</a><a class="more" href="${repoUrl}" rel="noopener">${htmlEscape(t.details)}</a><a class="more" href="https://re8ch.com/inquire?site=pilrs.org&amp;page=/${locale}/">${htmlEscape(t.contact)}</a></div>
       </section>
     </main>
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
@@ -412,7 +434,23 @@ writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'cli
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n${offersMac ? `/download /en/${downloadPath} 302\n` : ''}`);
 writeFileSync(join(outputDir, '404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · Pillars Cloud</title><h1>Not found</h1><p>The requested Pillars Cloud page does not exist.</p></html>\n');
-writeFileSync(join(outputDir, 'llms.txt'), `# Pillars Cloud\n\nProduct inquiries and demos: https://re8ch.com/inquire?site=pilrs.org&page=/llms.txt\n\n> Open-source infrastructure for Kubernetes clusters you own: AmongClusters, PublicEdge, Advanced Fabric and Pillars Network. RE8CH is a Pillars Cloud customer.\n\n- Website: ${siteUrl}/en/\n${offersMac ? `- Pillars for Mac, a menu bar program that shares a web page from your own computer: ${localeUrl('en', downloadPath)}\n- Download record (version, size, SHA-256): ${siteUrl}/downloads/pillars-mac.json\n${offersWindows ? `- Pillars for Windows, the same program for the notification area: ${localeUrl('en', downloadPath)}\n- Download record: ${siteUrl}/downloads/pillars-windows.json\n` : ''}` : ''}- Source: https://github.com/pillars-infra\n- Product status: Public product information; operational access requires authorization.\n`);
+writeFileSync(join(outputDir, 'llms.txt'), `# Pillars Cloud
+
+> Open-source networking for Kubernetes clusters you own. It runs in your cluster with your keys and your domain, and needs no account with the project.
+
+## Products
+
+${homeCopy.en.products.map(([name, text], i) => `- [${name}](${productLinks[i]}): ${text}`).join('\n')}
+
+## Install
+
+- Installer: ${installUrl('en')}
+- ${homeCopy.en.runNote}
+- Questions: https://github.com/pillars-infra/network-gitops/discussions
+
+## More
+
+- Website: ${siteUrl}/en/\n${offersMac ? `- Pillars for Mac, a menu bar program that shares a web page from your own computer: ${localeUrl('en', downloadPath)}\n- Download record (version, size, SHA-256): ${siteUrl}/downloads/pillars-mac.json\n${offersWindows ? `- Pillars for Windows, the same program for the notification area: ${localeUrl('en', downloadPath)}\n- Download record: ${siteUrl}/downloads/pillars-windows.json\n` : ''}` : ''}- Source: https://github.com/pillars-infra\n- The live traffic on the home page belongs to one customer’s cluster, not to the product.\n- Product inquiries and demos: https://re8ch.com/inquire?site=pilrs.org&page=/llms.txt\n`);
 writeFileSync(join(outputDir, 'sitemap.xml'), renderSitemap());
 writeFileSync(join(outputDir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeFileSync(join(outputDir, `${indexNowKey}.txt`), `${indexNowKey}\n`);
