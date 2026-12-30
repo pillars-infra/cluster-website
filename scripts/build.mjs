@@ -93,9 +93,20 @@ function openProviderPicker(event) {
   } else location.assign(account);
 }
 
+// The pinned shell hides both account links below 471px. Keep the menu link
+// visible across session re-renders without changing the shared shell for other products.
+function mobileAccountLink() {
+  if (!('adoptedStyleSheets' in Document.prototype)) return;
+  const style = new CSSStyleSheet();
+  style.replaceSync('@media(max-width:470px){.re8ch-nav__panel[data-open] a.re8ch-nav__action[data-auth-state]{display:inline-flex;min-height:40px;align-items:center}}');
+  for (const nav of document.querySelectorAll('re8ch-navigator[site-account]')) {
+    if (nav.shadowRoot) nav.shadowRoot.adoptedStyleSheets = [...nav.shadowRoot.adoptedStyleSheets, style];
+  }
+}
+
 function sharedAssetLoader() {
   return [
-    new URL(siteUrl).hostname === 'pilrs.org' ? `<script>document.addEventListener('click', ${openProviderPicker.toString()}, true)</script>` : '',
+    new URL(siteUrl).hostname === 'pilrs.org' ? `<script>document.addEventListener('click', ${openProviderPicker.toString()}, true);window.addEventListener('DOMContentLoaded', ${mobileAccountLink.toString()})</script>` : '',
     `<script src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js" defer></script>`,
     `<script src="${sharedShellAsset('navigator', 're8ch-navigator.js')}" defer></script>`,
     `<script src="${sharedShellAsset('footer', 're8ch-footer.js')}" defer></script>`,
