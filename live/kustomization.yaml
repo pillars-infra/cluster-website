@@ -4,4 +4,4 @@ namespace: re8ch-default
 resources: [k8s/resources.json, k8s/ingress.json]
 configMapGenerator:
   - name: pillars-live-hub
-    files: [server.mjs, protocol.mjs, config.json]
+    files: [server.mjs, policy.mjs, protocol.mjs, config.json]

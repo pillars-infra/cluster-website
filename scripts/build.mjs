@@ -1,3 +1,5 @@
+import { instanceCard, feedSource } from './instances.mjs';
+const lab = !process.env.CI && process.argv.includes('--local-instances');
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homeCopy } from './home-copy.mjs';
@@ -387,6 +389,7 @@ function renderAccountPage(locale) {
             </div>
           </section>
           <aside class="card">
+            ${new URL(siteUrl).hostname === 'pilrs.org' ? instanceCard(locale, lab) : `
             <h2>Service Link</h2>
             <div class="kv">
               <div><span>Service</span><strong>${product.id}</strong></div>
@@ -394,6 +397,7 @@ function renderAccountPage(locale) {
               <div><span>Access Scope</span><strong>Operational identity, support, and future service requests</strong></div>
             </div>
             <p class="status">This account is shared at the identity layer. Product data remains service-local.</p>
+`}
           </aside>
         </div>
       </main>
@@ -476,7 +480,9 @@ rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
 for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'globe.gl.min.js', 'land-dots.json', 'network-live.html', 'network-live.js', 'home-live.js', 'live-view.js', 'live-feed.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
-  if (existsSync(source)) copyFileSync(source, join(outputDir, file));
+  if (file === 'live-view.js') {
+    writeFileSync(join(outputDir, file), readFileSync(source, 'utf8').replace('// INSTANCE_ROUTES', feedSource(lab)));
+  } else if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
 const analyticsSource = isChina
   ? ''

@@ -1,4 +1,4 @@
-import { FLIGHT, LiveView, rate } from './live-view.js';
+import { available, FLIGHT, LiveView, rate } from './live-view.js';
 
 const CITY = { Hunan: '湖南', Hubei: '湖北', Shanghai: '上海', Zhejiang: '浙江', Guangdong: '广东' };
 const MIX = { svc: '服务调用', ops: '管理和检查', net: '公网往来' };
@@ -78,19 +78,23 @@ function onPacket(id, category, reverse) {
   dot.animate([{ left: from }, { left: to }], { duration: FLIGHT, easing: 'linear' }).onfinish = () => dot.remove();
 }
 
-const view = new LiveView({
-  element: $('globe'),
-  colors: () => Object.fromEntries(['svc', 'ops', 'net', 'sphere', 'land', 'air', 'dim'].map((k) => [k, css(k)])),
-  cityName: (city) => CITY[city] || city,
-  render,
-  onPacket,
-  noGlobe: '这台设备不能显示 3D 地球，线路照常可用。',
-});
+if (!available) {
+  document.body.replaceChildren('Unknown Pilrs instance');
+} else {
+  const view = new LiveView({
+    element: $('globe'),
+    colors: () => Object.fromEntries(['svc', 'ops', 'net', 'sphere', 'land', 'air', 'dim'].map((k) => [k, css(k)])),
+    cityName: (city) => CITY[city] || city,
+    render,
+    onPacket,
+    noGlobe: '这台设备不能显示 3D 地球，线路照常可用。',
+  });
 
-$('lanes').addEventListener('click', (e) => {
-  const button = e.target.closest('.lane');
-  if (!button) return;
-  view.pick(view.picked === button.dataset.id ? '' : button.dataset.id);
-  render(view);
-});
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => view.recolor());
+  $('lanes').addEventListener('click', (e) => {
+    const button = e.target.closest('.lane');
+    if (!button) return;
+    view.pick(view.picked === button.dataset.id ? '' : button.dataset.id);
+    render(view);
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => view.recolor());
+}
