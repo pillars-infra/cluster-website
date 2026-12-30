@@ -33,6 +33,17 @@ for (const section of routeSections) {
   }
 }
 
+// The home page presents the product, not the customer's cluster it shows live.
+for (const locale of languages) {
+  const html = readFileSync(fileFor(locale, ''), 'utf8');
+  for (const link of ['https://pbedge.org/', 'https://amocls.org/', 'https://advfab.org/', 'https://github.com/pillars-infra/network-gitops']) {
+    assert(html.includes(`<h3><a href="${link}"`), `Home page ${locale} does not present ${link}`);
+  }
+  assert(html.match(/<a class="pill" href="([^"]+)"/)?.[1] === '#install', `Home page ${locale}: the first button must lead to the installation`);
+  assert(html.includes('https://pillars-infra.github.io/network-gitops/'), `Home page ${locale} has no installer link`);
+  assert(html.includes('id="whose-cluster"'), `Home page ${locale} does not say whose cluster is shown`);
+}
+
 const sitemapPath = join(dist, 'sitemap.xml');
 assert(existsSync(sitemapPath), 'Missing sitemap.xml');
 if (existsSync(sitemapPath)) {

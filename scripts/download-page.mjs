@@ -73,6 +73,7 @@ export function renderDownloadMain(locale, escape) {
       <section class="part alt"><div class="wrap"><h2>${e(t.limitsTitle)}</h2><ul class="limits">${t.limits.map((x) => `<li>${e(x)}</li>`).join('')}</ul></div></section>
       <section class="part"><div class="wrap other">
         <div><h3>${e(t.otherTitle)}</h3><p>${e(w ? t.other : t.windows)}</p><nav><a href="${repo}/releases">${e(t.cli)}</a><a href="${repo}/blob/main/docs/edge-node.md">${e(t.guide)}</a><a href="${repo}">${e(t.source)}</a>${appPageLinks(locale, e)}</nav></div>
+        <div><h3>${e(t.ownTitle)}</h3><p>${e(t.own)}</p><nav><a href="${repo}/blob/main/docs/edge-node.md#run-a-relay-in-kubernetes">${e(t.ownGuide)}</a></nav></div>
         <div><h3>${e(t.check)}</h3><p>${e(t.signed(r))} SHA-256:</p><code>${r.sha256}</code>${w ? `<p style="margin-top:14px">${e(w.signed ? t.windowsSigned : t.windowsCheck)} SHA-256:</p><code>${w.sha256}</code>` : ''}<p style="margin-top:14px">${e(t.remove)}</p></div>
       </div></section>
     </main>`;
