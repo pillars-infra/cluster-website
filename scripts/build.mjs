@@ -106,7 +106,7 @@ function accountUrl(locale) {
 }
 
 function authStartUrl() {
-  return 'https://auth.re8ch.com/#home';
+  return new URL(siteUrl).hostname === 'pilrs.org' ? '/auth/start' : 'https://auth.re8ch.com/#home';
 }
 
 // pilrs.org signs people in itself. Where that is off, and on the other hosts of
@@ -122,10 +122,10 @@ function accountAuthScript() {
       if (response.ok) state = await response.json();
     } catch { /* then sign-in is not offered here */ }
     if (!state?.defaultSource) {
-      at('status').textContent = 'Account and sign-in are managed in RE8CH User Hub';
+      at('status').textContent = 'Sign-in status unavailable';
       return;
     }
-    login.href = `/auth/start?${new URLSearchParams({ source: state.defaultSource, return_to: location.pathname })}`;
+    login.href = `/auth/start?${new URLSearchParams({ return_to: location.pathname })}`;
     const { user } = state;
     const failed = new URLSearchParams(location.search).get('login') === 'failed';
     at('status').textContent = user ? 'Signed in' : failed ? 'Sign-in did not work. Please try again.' : 'Signed out';
@@ -316,9 +316,9 @@ function renderAccountPage(locale) {
     <div class="shell">
       <re8ch-navigator product="${product.id}" site-account="${accountPath(locale)}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
       <main class="account">
-        <p class="eyebrow">RE8CH Account</p>
+        <p class="eyebrow">Account</p>
         <h1>${product.name} account</h1>
-        <p class="lead">Use one RE8CH login across product sites. ${product.name} uses this identity for operational access and service-scoped permissions.</p>
+        <p class="lead">Sign in with BiziOps. ${product.name} uses this identity for operational access and service-scoped permissions.</p>
         <div class="grid">
           <section class="card">
             <h2>Identity</h2>
@@ -330,7 +330,7 @@ function renderAccountPage(locale) {
               <div><span>Subject</span><strong data-auth-subject>--</strong></div>
             </div>
             <div class="actions">
-              <a class="button primary" data-auth-login href="${authStartUrl(locale)}">Sign in with RE8CH</a>
+              <a class="button primary" data-auth-login href="${authStartUrl(locale)}">Sign in</a>
               <button class="button hidden" data-auth-logout type="button">Sign out</button>
             </div>
           </section>
