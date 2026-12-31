@@ -70,6 +70,18 @@ code { display: block; padding: 14px 16px; border-radius: 10px; background: var(
 .plain li { margin: 6px 0; }
 .plain nav { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--hair); }
 
+#open .trial { margin-top: 24px; padding: 14px 18px; border-radius: 12px; background: var(--alt); font-weight: 600; }
+#open-none { margin-top: 24px; }
+#open dl { margin: 0 0 20px; }
+#open dl div { display: grid; grid-template-columns: 9em 1fr; gap: 16px; padding: 14px 0; border-top: 1px solid var(--hair); }
+#open dt { color: var(--dim); }
+#open dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+#open button.get { border: 0; color: var(--on-accent); font-family: inherit; cursor: pointer; }
+#open button.get:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+#open-next:focus { outline: none; }
+#open [hidden] { display: none; }
+#open pre { margin: 16px 0; padding: 16px 18px; border-radius: 12px; background: var(--alt); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 @media (max-width: 760px) {
   .hero { padding: 92px 20px 0; }
   .desk { height: 392px; margin-top: 44px; }
