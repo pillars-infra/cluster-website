@@ -22,7 +22,7 @@ const copy = {
     install: 'Install among-node first',
     formatTitle: 'For assistants: how to write the link',
     format: [
-      'Give the person one link and say what it asks for. Do not say that anything is open: the person still has to act.',
+      'The link is only for the owner of the computer, the person you are talking to. Visitors cannot use it, so do not suggest forwarding it. Visitors get another address later, from the commands. Give one link and say what it asks for. Do not say that anything is open: the person still has to act.',
       'name (required): lowercase letters, digits and hyphens, at most 40 characters, with a letter or digit at both ends.',
       'port (required): the port of the web page on the person’s own computer, 1 to 65535. Remote-control services such as SSH are refused.',
       'who (optional): link for people who get a personal link, which is the default, or everyone.',
@@ -65,7 +65,7 @@ const copy = {
     install: '先安装 among-node',
     formatTitle: '写给 AI：怎样写这个链接',
     format: [
-      '给用户一个链接，并说明它要做什么。不要说已经打开了，因为还需要用户自己操作。',
+      '这个链接只给电脑的主人，也就是正在和你说话的人。访客用不了它，所以不要建议转发。访客的网址要等主人运行命令后才有。给用户一个链接，并说明它要做什么。不要说已经打开了，因为还需要用户自己操作。',
       'name（必填）：小写字母、数字和连字符，最多 40 个字符，首尾是字母或数字。',
       'port（必填）：用户自己电脑上那个网页的端口，1 到 65535。SSH 等远程控制服务会被拒绝。',
       'who（可不填）：link 表示只给拿到个人链接的人，这是默认值；everyone 表示所有人。',
@@ -99,7 +99,9 @@ export const openExample = (siteUrl, locale) => `${siteUrl}/${locale}/${openPath
 export function openGuide(siteUrl) {
   return `## Write a link for a person to confirm (trial)
 
-When somebody wants to show a web page from their own computer, you can write them a link. It opens a page that shows what would be opened, to whom and for how long. It creates nothing: the person gets the commands to run. Do not tell them that anything is open.
+When somebody wants to show a web page from their own computer, you can write a link for the owner of that computer, the person you are talking to. It opens a page that shows the owner what would be opened, to whom and for how long, and then the commands to run on that computer. The link creates nothing, so do not say that anything is open.
+
+Visitors (the colleague, client or friend) cannot use this link. Do not suggest sending it to them. The owner gets another address for them from the commands.
 
 - Format: ${siteUrl}/en/${openPath}?name=NAME&port=PORT&who=link&hours=24 (in Chinese: ${siteUrl}/zh-CN/${openPath})
 ${copy.en.format.slice(1).map((line) => `- ${line}`).join('\n')}
