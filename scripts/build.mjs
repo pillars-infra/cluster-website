@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { instanceCard, feedSource } from './instances.mjs';
 const lab = !process.env.CI && process.argv.includes('--local-instances');
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -466,7 +467,16 @@ function renderIndex() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url=/en/"><title>${product.name}</title><link rel="canonical" href="${localeUrl('en')}"><link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">${alternateLinks()}${faviconLinks()}</head><body><p><a href="/en/">${product.name}</a></p></body></html>`;
 }
 
+// The date of the last change to the site source. A shallow clone does not know
+// it, and a date that is not true is worse for crawlers than none.
+function lastChange() {
+  const git = (...args) => spawnSync('git', args, { encoding: 'utf8' }).stdout?.trim();
+  const date = git('rev-parse', '--is-shallow-repository') === 'false' ? git('log', '-1', '--format=%cs', '--', 'src', 'scripts') : '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '';
+}
+
 function renderSitemap() {
+  const changed = lastChange();
   const urls = [];
   const all = languages.map(([code]) => code);
   const pages = [['', all], ...(offersMac ? [[downloadPath, all], ...Object.values(appPages).map((path) => [path, appPageLocales]), [openPath, openLocales]] : []), ['account/', all]];
@@ -476,7 +486,7 @@ function renderSitemap() {
       `    <xhtml:link rel="alternate" hreflang="x-default" href="${localeUrl('en', path)}"/>`,
     ].join('\n');
     for (const code of written) {
-      urls.push(`  <url>\n    <loc>${localeUrl(code, path)}</loc>\n${alternates}\n    <changefreq>weekly</changefreq>\n    <priority>${path ? '0.6' : code === 'en' ? '0.9' : '0.8'}</priority>\n  </url>`);
+      urls.push(`  <url>\n    <loc>${localeUrl(code, path)}</loc>\n${changed ? `    <lastmod>${changed}</lastmod>\n` : ''}${alternates}\n    <changefreq>weekly</changefreq>\n    <priority>${path ? '0.6' : code === 'en' ? '0.9' : '0.8'}</priority>\n  </url>`);
     }
   }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset\n  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n  xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>`;
