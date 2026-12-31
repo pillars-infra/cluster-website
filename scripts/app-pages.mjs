@@ -11,6 +11,7 @@ const copy = {
   en: {
     contact: 'Write to us',
     source: 'Source code',
+    assistants: 'Links from an assistant (trial)',
     other: { privacy: 'Privacy', support: 'Support', download: 'Download' },
     privacy: {
       title: 'Privacy policy for the Pillars app',
@@ -48,6 +49,7 @@ const copy = {
   'zh-CN': {
     contact: '联系我们',
     source: '源代码',
+    assistants: '让 AI 写链接（试验）',
     other: { privacy: '隐私', support: '支持', download: '下载' },
     privacy: {
       title: 'Pillars App 隐私政策',
@@ -100,5 +102,5 @@ export function renderAppPageMain(locale, page, e) {
 
 export function appPageLinks(locale, e) {
   const from = copy[locale] ? locale : 'en';
-  return Object.entries(appPages).map(([name, path]) => `<a href="/${from}/${path}">${e(copy[from].other[name])}</a>`).join('');
+  return Object.entries(appPages).map(([name, path]) => `<a href="/${from}/${path}">${e(copy[from].other[name])}</a>`).join('') + `<a href="/${from}/open/">${e(copy[from].assistants)}</a>`;
 }

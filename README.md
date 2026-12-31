@@ -58,7 +58,7 @@ https://zh-brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon.svg
   sitemap.
 - IndexNow verification is published at
   `/4790e3784bdc45bf85e11ff304b3868f.txt`; run
-  `npm run indexnow:submit` for global and `npm run indexnow:submit:china`
+  `npm run indexnow:submit` for global (a deployment from a push does it) and `npm run indexnow:submit:china`
   for the China sitemap after deployment.
 - `<re8ch-navigator>` and `<re8ch-footer>` receive the same locale and language
   options with `language-mode="available"`, so footer language follows the
