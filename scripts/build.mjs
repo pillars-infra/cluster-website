@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { homeCopy } from './home-copy.mjs';
 import { liveCopy } from './live-copy.mjs';
 import { downloadData, downloadPath, downloadText, macRelease, offersMac, offersWindows, publishReleases, renderDownloadMain, windowsRelease } from './download-page.mjs';
+import { openGuide, openLocales, openPath, openText, renderOpenMain } from './open-page.mjs';
 import { appPageLocales, appPageText, appPages, renderAppPageMain } from './app-pages.mjs';
 
 const root = process.cwd();
@@ -431,7 +432,7 @@ function renderAppFrame(locale, { path, title, description, main, data = '', lan
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks(path, written)}
     ${faviconLinks()}
-    <link rel="stylesheet" href="/download.css?v=${macRelease.version}-${windowsRelease.version}-3">
+    <link rel="stylesheet" href="/download.css?v=${macRelease.version}-${windowsRelease.version}-4">
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
     <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
     ${sharedAssetLoader()}${data && `
@@ -456,6 +457,11 @@ function renderAppPage(locale, page) {
   return renderAppFrame(locale, { path: appPages[page], title, description, main: renderAppPageMain(locale, page, htmlEscape), languages: appPageLocales });
 }
 
+function renderOpenPage(locale) {
+  const { title, description } = openText(locale);
+  return renderAppFrame(locale, { path: openPath, title, description, main: renderOpenMain(locale, htmlEscape, siteUrl), languages: openLocales });
+}
+
 function renderIndex() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url=/en/"><title>${product.name}</title><link rel="canonical" href="${localeUrl('en')}"><link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">${alternateLinks()}${faviconLinks()}</head><body><p><a href="/en/">${product.name}</a></p></body></html>`;
 }
@@ -463,7 +469,7 @@ function renderIndex() {
 function renderSitemap() {
   const urls = [];
   const all = languages.map(([code]) => code);
-  const pages = [['', all], ...(offersMac ? [[downloadPath, all], ...Object.values(appPages).map((path) => [path, appPageLocales])] : []), ['account/', all]];
+  const pages = [['', all], ...(offersMac ? [[downloadPath, all], ...Object.values(appPages).map((path) => [path, appPageLocales]), [openPath, openLocales]] : []), ['account/', all]];
   for (const [path, written] of pages) {
     const alternates = [
       ...written.map((code) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}"/>`),
@@ -478,7 +484,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'globe.gl.min.js', 'land-dots.json', 'network-live.html', 'network-live.js', 'home-live.js', 'live-view.js', 'live-feed.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'globe.gl.min.js', 'land-dots.json', 'network-live.html', 'network-live.js', 'home-live.js', 'live-view.js', 'live-feed.js', ...(offersMac ? ['open.js'] : []), '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (file === 'live-view.js') {
     writeFileSync(join(outputDir, file), readFileSync(source, 'utf8').replace('// INSTANCE_ROUTES', feedSource(lab)));
@@ -506,7 +512,8 @@ ${homeCopy.en.products.map(([name, text], i) => `- [${name}](${productLinks[i]})
 - ${homeCopy.en.runNote}
 - Questions: https://github.com/pillars-infra/network-gitops/discussions
 
-## More
+${offersMac ? `${openGuide(siteUrl)}
+` : ''}## More
 
 - Website: ${siteUrl}/en/\n${offersMac ? `- Pillars for Mac, a menu bar program that shares a web page from your own computer: ${localeUrl('en', downloadPath)}\n- Download record (version, size, SHA-256): ${siteUrl}/downloads/pillars-mac.json\n${offersWindows ? `- Pillars for Windows, the same program for the notification area: ${localeUrl('en', downloadPath)}\n- Download record: ${siteUrl}/downloads/pillars-windows.json\n` : ''}` : ''}- Source: https://github.com/pillars-infra\n- The live traffic on the home page belongs to one customer’s cluster, not to the product.\n- Product inquiries and demos: https://re8ch.com/inquire?site=pilrs.org&page=/llms.txt\n`);
 writeFileSync(join(outputDir, 'sitemap.xml'), renderSitemap());
@@ -524,6 +531,10 @@ for (const [locale] of languages) {
       mkdirSync(join(localeDir, path), { recursive: true });
       writeFileSync(join(localeDir, path, 'index.html'), renderAppPage(locale, page));
     }
+  }
+  if (offersMac && openLocales.includes(locale)) {
+    mkdirSync(join(localeDir, openPath), { recursive: true });
+    writeFileSync(join(localeDir, openPath, 'index.html'), renderOpenPage(locale));
   }
   const accountDir = join(localeDir, 'account');
   mkdirSync(accountDir, { recursive: true });
