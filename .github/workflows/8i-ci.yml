@@ -18,3 +18,13 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
+          npm run verify:i18n
+          node --test live/*.test.mjs src/*.test.mjs edge/*.test.mjs
+      - name: Verify compiled instance policy against Lean
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y elan
+          elan toolchain install leanprover/lean4:v4.19.0
+          lean +leanprover/lean4:v4.19.0 --run formal/Instances.lean > "$RUNNER_TEMP/policy.mjs"
+          diff -u live/policy.mjs "$RUNNER_TEMP/policy.mjs"
