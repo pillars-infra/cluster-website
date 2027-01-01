@@ -15,11 +15,19 @@ const STALE = 8000; // a trip older than this is not worth showing as "now"
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const phase = (age) => (age < LEG ? 1 : age < LEG + PAUSE ? 2 : 3);
 
+function publicStream(take) {
+  const source = new EventSource(SOURCE);
+  source.onmessage = ({ data }) => take(JSON.parse(data));
+  return source;
+}
+
 export class LiveView {
+  // open(take): starts a stream and returns { close }; each message goes to take.
+  // ready: wait for this before drawing the globe.
   // scene: holds the globe and the cards. cards(): node id -> element.
   // render(view): once a second. onBatch(batch): each reading. onTrip(trip, step).
-  constructor({ scene, globe, colors, cityName = (city) => city, cards, render, onBatch = () => {}, onTrip = () => {} }) {
-    Object.assign(this, { scene, element: globe, colors, cityName, cards, render, onBatch, onTrip });
+  constructor({ scene, globe, colors, cityName = (city) => city, cards, render, onBatch = () => {}, onTrip = () => {}, open = publicStream, ready = null }) {
+    Object.assign(this, { scene, element: globe, colors, cityName, cards, render, onBatch, onTrip, open });
     this.canvas = scene.querySelector('canvas.wires');
     this.feed = new Feed();
     this.sites = new Map();
@@ -31,7 +39,7 @@ export class LiveView {
       this.connect();
       this.render(this);
     });
-    fetch('/land-dots.json').then((r) => r.json()).then((flat) => {
+    Promise.resolve(ready).then(() => fetch('/land-dots.json')).then((r) => r.json()).then((flat) => {
       const land = [];
       for (let i = 0; i + 1 < flat.length; i += 2) land.push([flat[i], flat[i + 1]]);
       this.boot(land);
@@ -44,11 +52,9 @@ export class LiveView {
   }
 
   connect() {
-    if (!SOURCE || this.source) return;
+    if (this.source) return;
     this.feed = new Feed(); // coming back to the tab is a new connection, not an outage
-    this.source = new EventSource(SOURCE);
-    this.source.onmessage = ({ data }) => {
-      const message = JSON.parse(data);
+    this.source = this.open((message) => {
       if (message.sites) {
         this.sites = new Map(message.sites.map((s) => [s.id, { ...s, name: this.cityName(s.city), angle: ANGLE[s.city] ?? 0.5 }]));
         this.globe?.htmlElementsData([...this.sites.values()]);
@@ -56,7 +62,7 @@ export class LiveView {
       if (!this.feed.take(message)) return;
       this.trips.push(...(message.trips || []).map((t) => ({ ...t, seen: performance.now() })));
       if (!document.hidden) this.onBatch(message);
-    };
+    });
   }
 
   disconnect() {
