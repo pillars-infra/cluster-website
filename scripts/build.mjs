@@ -7,6 +7,7 @@ import { homeCopy } from './home-copy.mjs';
 import { liveCopy } from './live-copy.mjs';
 import { downloadData, downloadPath, downloadText, macRelease, offersMac, offersWindows, publishReleases, renderDownloadMain, windowsRelease } from './download-page.mjs';
 import { openGuide, openLocales, openPath, openText, renderOpenMain } from './open-page.mjs';
+import { myCard, publishMyPage } from './my-page.mjs';
 import { appPageLocales, appPageText, appPages, renderAppPageMain } from './app-pages.mjs';
 
 const root = process.cwd();
@@ -402,6 +403,7 @@ function renderAccountPage(locale) {
 `}
           </aside>
         </div>
+        ${myCard(locale)}
       </main>
       <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
     </div>
@@ -550,6 +552,8 @@ for (const [locale] of languages) {
   mkdirSync(accountDir, { recursive: true });
   writeFileSync(join(accountDir, 'index.html'), renderAccountPage(locale));
 }
+
+if (process.env.PREVIEW !== '1') await publishMyPage(outputDir);
 
 // PREVIEW=1 builds the pages without the package, to look at them before a release.
 if (offersMac && process.env.PREVIEW !== '1') await publishReleases(outputDir, siteUrl);
