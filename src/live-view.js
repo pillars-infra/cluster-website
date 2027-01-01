@@ -1,35 +1,31 @@
-// What the home page and the full-screen page share: the packet stream, and a
-// globe that draws each packet once, right after it arrives.
-import { Feed, CATEGORY, routeId } from './live-feed.js';
+// The stream, and the scene above it: machines at home stand outside the globe,
+// the cluster is the globe, its other machines stand on the far side.
+import { Feed } from './live-feed.js';
 
 // INSTANCE_ROUTES
 export const available = Boolean(SOURCE);
 // Where each name sits around its site: Shanghai and Zhejiang are one degree apart.
 const ANGLE = { Hunan: Math.PI, Hubei: 2.2, Shanghai: 0.5, Zhejiang: -0.35, Guangdong: -2.3 };
-const COUNTRY = { SG: [1, 104], CN: [35, 104], US: [39, -98], DE: [51, 10], CA: [56, -106], FI: [64, 26], MY: [4, 102], AU: [-25, 134], JP: [36, 138], KR: [36, 128], HK: [22, 114], TW: [24, 121], IN: [21, 78], GB: [54, -2], FR: [46, 2], NL: [52, 5], IE: [53, -8], SE: [62, 15], PL: [52, 19], RU: [60, 90], BR: [-10, -55], ZA: [-29, 24], ID: [-2, 118], TH: [15, 101], VN: [16, 106], TR: [39, 35], IT: [42, 12], ES: [40, -4], CH: [47, 8] };
-const DOTS_PER_BATCH = 24;
-export const FLIGHT = 1500;
+const LEG = 1900;   // a request takes milliseconds; here each way takes this long
+const PAUSE = 500;
+const REST = 2200;
+export const TRIP = 2 * LEG + PAUSE + REST;
+const STALE = 8000; // a trip older than this is not worth showing as "now"
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const fade = (color, alpha) => color.replace('rgb(', 'rgba(').replace(')', `,${alpha})`);
+const phase = (age) => (age < LEG ? 1 : age < LEG + PAUSE ? 2 : 3);
 
-export function rate(n, locale, under) {
-  const digits = n >= 10 ? 0 : 1;
-  return n >= 1 ? n.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }) : `${under}${(1).toLocaleString(locale)}`;
-}
-
-// element: where the globe goes. colors(): rgb() strings svc, ops, net, sphere,
-// land, air, dim. render(view): called once a second. onPacket(id, category,
-// reverse): called for every packet drawn. noGlobe: text when WebGL is missing.
 export class LiveView {
-  constructor({ element, colors, cityName = (city) => city, render, onPacket = () => {}, noGlobe = '' }) {
-    Object.assign(this, { element, readColors: colors, cityName, render, onPacket, noGlobe });
-    this.colors = colors();
+  // scene: holds the globe and the cards. cards(): node id -> element.
+  // render(view): once a second. onBatch(batch): each reading. onTrip(trip, step).
+  constructor({ scene, globe, colors, cityName = (city) => city, cards, render, onBatch = () => {}, onTrip = () => {} }) {
+    Object.assign(this, { scene, element: globe, colors, cityName, cards, render, onBatch, onTrip });
+    this.canvas = scene.querySelector('canvas.wires');
     this.feed = new Feed();
     this.sites = new Map();
+    this.links = [];
+    this.trips = [];
     this.picked = '';
-    this.packets = [];
-    this.mesh = [];
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) return this.disconnect();
       this.connect();
@@ -43,114 +39,167 @@ export class LiveView {
     this.connect();
     this.render(this);
     setInterval(() => this.render(this), 1000);
-    setInterval(() => this.draw(), 120);
+    const frame = () => { this.draw(); requestAnimationFrame(frame); };
+    frame();
   }
 
   connect() {
-    if (!SOURCE) return;
-    if (this.source) return;
+    if (!SOURCE || this.source) return;
     this.feed = new Feed(); // coming back to the tab is a new connection, not an outage
     this.source = new EventSource(SOURCE);
     this.source.onmessage = ({ data }) => {
       const message = JSON.parse(data);
-      const events = this.feed.take(message);
       if (message.sites) {
         this.sites = new Map(message.sites.map((s) => [s.id, { ...s, name: this.cityName(s.city), angle: ANGLE[s.city] ?? 0.5 }]));
-        this.paint();
+        this.globe?.htmlElementsData([...this.sites.values()]);
       }
-      this.play(events, message.ms);
+      if (!this.feed.take(message)) return;
+      this.trips.push(...(message.trips || []).map((t) => ({ ...t, seen: performance.now() })));
+      if (!document.hidden) this.onBatch(message);
     };
   }
 
   disconnect() {
     this.source?.close();
     this.source = null;
-    this.packets = [];
+    this.stop();
   }
 
-  // Replays one second of packets with their real spacing, right after it arrives.
-  play(events, ms) {
-    if (still.matches || document.hidden || !events.length) return;
-    const step = Math.ceil(events.length / DOTS_PER_BATCH);
-    const start = Math.min(...events.map((e) => e.t));
-    events.filter((_, i) => i % step === 0).forEach((e) => setTimeout(() => this.fire(e), Math.min(e.t - start, ms)));
-  }
-
-  fire(e) {
-    const site = this.sites.get(e.to);
-    if (!site || !this.source) return;
-    const id = routeId(e);
-    const category = e.f ? CATEGORY(e.k) : 'net';
-    let a, b, reverse;
-    if (e.f) {
-      [a, b] = [this.sites.get(e.f), site];
-      reverse = e.f > e.to;
-    } else {
-      const [lat, lng] = COUNTRY[e.cc] || [];
-      const world = lat === undefined ? null : { lat, lng };
-      reverse = e.d === 'in';
-      [a, b] = reverse ? [world, site] : [site, world];
-    }
-    this.onPacket(id, category, reverse);
-    if (a && b) this.packets.push({ a, b, id, category, born: performance.now() });
-  }
-
-  // The lines under the packets. No routes: nothing is live, so nothing is drawn.
-  routes(routes) {
-    if (!routes.length) this.packets = [];
-    if (this.picked && !routes.some((r) => r.id === this.picked)) this.pick('');
-    const max = Math.max(...routes.map((r) => r.rate), 1);
-    this.mesh = routes.filter((r) => r.ends?.every((id) => this.sites.has(id)))
-      .map((r) => ({ a: this.sites.get(r.ends[0]), b: this.sites.get(r.ends[1]), id: r.id, weight: r.rate / max, mesh: true }));
+  stop() {
+    this.trips = [];
+    this.trip = null;
+    this.onTrip(null, 0);
   }
 
   pick(id) {
-    this.picked = id;
-    this.paint();
+    this.picked = this.picked === id ? '' : id;
+    this.trip = null;
+  }
+
+  // One real request at a time. Another machine than last time first, so that
+  // the busiest pair does not hide the rest.
+  next(now) {
+    this.trips = this.trips.filter((t) => now - t.seen < STALE);
+    const fits = this.trips.filter((t) => !this.picked || t.f === this.picked || t.to === this.picked);
+    const pair = (t) => `${t.f}|${t.to}`;
+    this.shown ??= new Map();
+    fits.sort((a, b) => (this.shown.get(pair(a)) || 0) - (this.shown.get(pair(b)) || 0) || b.seen - a.seen);
+    const trip = fits[0];
+    if (!trip) return null;
+    this.shown.set(pair(trip), now);
+    this.trips = this.trips.filter((t) => t !== trip);
+    return { ...trip, born: now };
+  }
+
+  // card -> where its site is on the globe -> the other site -> the other card
+  path(f, to) {
+    const box = this.scene.getBoundingClientRect(), g = this.element.getBoundingClientRect();
+    const middle = { x: g.left + g.width / 2 - box.left, y: g.top + g.height / 2 - box.top };
+    const edge = (id) => {
+      const r = this.cards().get(id)?.getBoundingClientRect();
+      if (!r?.width) return null;
+      const beside = r.right <= g.left + 4 || r.left >= g.right - 4;
+      const x = beside ? (r.left < g.left + g.width / 2 ? r.right : r.left) : r.left + r.width / 2;
+      const y = beside ? r.top + r.height / 2 : (r.top < g.top + g.height / 2 ? r.bottom : r.top);
+      return { x: x - box.left, y: y - box.top, beside };
+    };
+    const pin = (id) => {
+      const s = this.sites.get(this.feed.nodes.get(id)?.site);
+      const p = s && this.globe?.getScreenCoords(s.lat, s.lng, 0.01);
+      return p ? { x: p.x + g.left - box.left, y: p.y + g.top - box.top } : middle;
+    };
+    const [a, b] = [edge(f), edge(to)];
+    return a && b ? { a, b, p: pin(f), q: pin(to) } : null;
+  }
+
+  trace({ a, b, p, q }) {
+    const bend = (e, d) => (e.beside ? [{ x: (e.x + d.x) / 2, y: e.y }, { x: (e.x + d.x) / 2, y: d.y }] : [{ x: e.x, y: (e.y + d.y) / 2 }, { x: d.x, y: (e.y + d.y) / 2 }]);
+    return [[a, ...bend(a, p), p], [p, p, q, q], [q, ...bend(b, q).reverse(), b]];
+  }
+
+  point(curves, at) {
+    // The stretch on the globe is short; give it a smaller share of the time.
+    const shares = [0.45, 0.1, 0.45];
+    let i = 0;
+    while (i < 2 && at > shares[i]) at -= shares[i++];
+    const t = Math.min(1, at / shares[i]), u = 1 - t, [a, b, c, d] = curves[i];
+    const mix = (k) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k];
+    return { x: mix('x'), y: mix('y') };
   }
 
   draw() {
-    const now = performance.now();
-    this.packets = this.packets.filter((p) => now - p.born < FLIGHT);
-    this.globe?.arcsData(this.mesh.concat(this.packets.filter((p) => !this.picked || p.id === this.picked)));
-  }
-
-  recolor() {
-    this.colors = this.readColors();
-    this.paint();
-  }
-
-  paint() {
-    if (!this.globe) return;
-    const { colors, picked } = this;
-    const material = this.globe.globeMaterial();
-    material.color.set(colors.sphere);
-    material.emissive?.set(colors.sphere);
-    this.globe.atmosphereColor(colors.air).particlesColor(() => colors.land)
-      .arcColor((d) => (d.mesh ? fade(colors.dim, picked && picked !== d.id ? 0.12 : 0.5) : colors[d.category]))
-      .htmlElementsData([...this.sites.values()].map((s) => ({ ...s, off: picked && picked !== 'net' && !picked.split('|').includes(s.id) })));
+    const { canvas, scene, colors } = this;
+    if (document.hidden || !canvas) return;
+    const now = performance.now(), ratio = Math.min(devicePixelRatio || 1, 2), w = scene.clientWidth, h = scene.clientHeight;
+    if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) Object.assign(canvas, { width: Math.round(w * ratio), height: Math.round(h * ratio) });
+    const c = canvas.getContext('2d');
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.clearRect(0, 0, w, h);
+    if (this.feed.state() !== 'on') {
+      if (this.trip || this.trips.length) this.stop();
+      return;
+    }
+    if (!this.trip || now - this.trip.born > TRIP) {
+      const trip = this.next(now);
+      if (trip || this.trip) { this.trip = trip; this.step = 0; }
+      if (!trip && this.idle !== true) this.onTrip(null, 0);
+      this.idle = !trip;
+    }
+    const { trip } = this;
+    const line = (curves, color, width) => {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.beginPath();
+      for (const [a, b, d, e] of curves) { c.moveTo(a.x, a.y); c.bezierCurveTo(b.x, b.y, d.x, d.y, e.x, e.y); }
+      c.stroke();
+    };
+    const most = Math.max(...this.links.map((l) => l.rate), 1);
+    for (const l of this.links) {
+      const at = this.path(l.f, l.to);
+      const off = this.picked && l.f !== this.picked && l.to !== this.picked;
+      if (at && !off) line(this.trace(at), colors.wire, 1 + 2 * Math.sqrt(l.rate / most));
+    }
+    if (!trip) return;
+    const age = now - trip.born, step = phase(age);
+    if (step !== this.step) { this.step = step; this.onTrip(trip, step); }
+    const at = this.path(trip.f, trip.to);
+    if (!at || still.matches) return;
+    const curves = this.trace(at), back = step === 3, color = back ? colors.back : colors.ask;
+    line(curves, color, 2);
+    const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t));
+    const far = step === 1 ? ease(age / LEG) : back ? 1 - ease(Math.min(1, (age - LEG - PAUSE) / LEG)) : 1;
+    const dot = this.point(curves, far);
+    c.fillStyle = color;
+    c.shadowColor = color;
+    c.shadowBlur = 18;
+    c.beginPath();
+    c.arc(dot.x, dot.y, 8, 0, 7);
+    c.fill();
+    c.shadowBlur = 0;
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.arc(dot.x, dot.y, 3, 0, 7);
+    c.fill();
   }
 
   boot(land) {
-    const el = this.element;
-    try { this.globe = window.Globe({ animateIn: false })(el); } catch { el.textContent = this.noGlobe; return; }
-    this.globe.backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereAltitude(0.09)
-      .particlesData([land]).particleLat((d) => d[0]).particleLng((d) => d[1]).particleAltitude(0.002).particlesSize(1.7)
-      .arcStartLat((d) => d.a.lat).arcStartLng((d) => d.a.lng).arcEndLat((d) => d.b.lat).arcEndLng((d) => d.b.lng)
-      .arcAltitude((d) => Math.min(0.42, 0.07 + Math.hypot(d.a.lat - d.b.lat, d.a.lng - d.b.lng) / 70)).arcsTransitionDuration(0)
-      .arcStroke((d) => (d.mesh ? 0.18 + 0.5 * Math.sqrt(d.weight) : 0.95)).arcDashLength((d) => (d.mesh ? 1 : 0.22)).arcDashGap((d) => (d.mesh ? 0 : 3))
-      .arcDashInitialGap((d) => (d.mesh ? 0 : 1)).arcDashAnimateTime((d) => (d.mesh ? 0 : FLIGHT))
-      .htmlLat('lat').htmlLng('lng').htmlAltitude(0.01).htmlElement(label);
+    const el = this.element, { colors } = this;
+    try { this.globe = window.Globe({ animateIn: false })(el); } catch { return; } // the cards and lines work without it
+    this.globe.backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereAltitude(0.09).atmosphereColor(colors.air)
+      .particlesData([land]).particleLat((d) => d[0]).particleLng((d) => d[1]).particleAltitude(0.002).particlesSize(1.7).particlesColor(() => colors.land)
+      .htmlLat('lat').htmlLng('lng').htmlAltitude(0.01).htmlElement(label).htmlElementsData([...this.sites.values()]);
+    const material = this.globe.globeMaterial();
+    material.color.set(colors.sphere);
+    material.emissive?.set(colors.sphere);
     const controls = this.globe.controls();
     controls.enableZoom = false;
     controls.autoRotate = false;
     controls.enableRotate = !matchMedia('(pointer: coarse)').matches;
-    if (!controls.enableRotate) el.querySelectorAll('canvas').forEach((c) => { c.style.touchAction = 'pan-y'; });
-    this.globe.pointOfView({ lat: 22, lng: 112, altitude: 1.62 }, 0);
+    if (!controls.enableRotate) el.querySelectorAll('canvas').forEach((x) => { x.style.touchAction = 'pan-y'; });
+    this.globe.pointOfView({ lat: 24, lng: 113, altitude: 1.5 }, 0);
     const size = () => this.globe.width(el.clientWidth).height(el.clientWidth);
     new ResizeObserver(size).observe(el);
     size();
-    this.paint();
   }
 }
 
@@ -158,7 +207,7 @@ function label(s) {
   const e = document.createElement('div');
   const x = Math.cos(s.angle) * 48;
   const y = -Math.sin(s.angle) * 40;
-  e.className = `city${s.off ? ' off' : ''}`;
+  e.className = 'city';
   for (const [k, v] of Object.entries({ dx: `${x}px`, dy: `${y}px`, len: `${Math.hypot(x, y)}px`, rot: `${Math.atan2(y, x)}rad`, tx: `${(Math.cos(s.angle) - 1) / 2 * 100}%` })) e.style.setProperty(`--${k}`, v);
   e.innerHTML = '<i></i><b></b>';
   e.lastChild.textContent = s.name;

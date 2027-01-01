@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { join } from 'node:path';
 import { homeCopy } from './home-copy.mjs';
 import { liveCopy } from './live-copy.mjs';
+import { homeScene, outsideScene } from './live-scenes.mjs';
 import { downloadData, downloadPath, downloadText, macRelease, offersMac, offersWindows, publishReleases, renderDownloadMain, windowsRelease } from './download-page.mjs';
 import { openGuide, openLocales, openPath, openText, renderOpenMain } from './open-page.mjs';
 import { publishMyPage } from './my-page.mjs';
@@ -19,7 +20,7 @@ const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.co
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
 // Networks accept pilrs.org by its address; the other hosts of this build send people there.
 const accountSite = isChina ? 'https://pilrs.org' : siteUrl;
-const assetVersion = '20270101-shell-2';
+const assetVersion = '20270101-home-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 // Counts page views at Cloudflare, without cookies. The China build counts nothing.
 const countingToken = isChina ? '' : process.env.ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN || '';
@@ -125,7 +126,6 @@ function pageLinks(locale) {
     { label: t.nav.network, href: `/${locale}/#network` },
     { label: t.nav.layers, href: `/${locale}/#layers`, minor: true },
     { label: t.nav.privacy, href: `/${locale}/#privacy`, minor: true },
-    { label: t.nav.live, href: '/network-live.html' },
     ...(offersMac ? [{ label: downloadText(locale).nav, href: `/${locale}/${downloadPath}` }] : []),
   ];
 }
@@ -148,14 +148,25 @@ const cityNames = {
   'zh-TW': { Guangdong: '廣東', Hubei: '湖北', Hunan: '湖南', Shanghai: '上海', Zhejiang: '浙江', Beijing: '北京', 'Hong Kong': '香港' },
 };
 
+const liveData = (locale) => ({ ...liveCopy[locale], cityNames: cityNames[locale] || {} });
+const liveScripts = `<script src="/globe.gl.min.js?v=${assetVersion}" defer></script>
+    <script src="/home-live.js?v=${assetVersion}" type="module"></script>`;
+
+// The live scenes alone, for a screen on the wall and for other instances.
+function renderLivePage(template) {
+  const locale = 'zh-CN', live = liveCopy[locale];
+  const parts = {
+    ASSETS: `<link rel="stylesheet" href="/stage.css?v=${assetVersion}"><link rel="stylesheet" href="/pillars.css?v=${assetVersion}">${shellAssets(assetVersion)}`,
+    SHELL_HEADER: header(locale, []), COPY: jsonAttr(liveData(locale)), TITLE: htmlEscape(live.homeTitle + '，' + live.cluster),
+    SCENES: homeScene(live, homeFor(locale).customer, htmlEscape), OUTSIDE: outsideScene(live, htmlEscape, lines), SCRIPTS: liveScripts,
+  };
+  return template.replace(/<!-- ([A-Z_]+) -->/g, (_, name) => parts[name]);
+}
+
 function renderPage(locale) {
   const t = homeFor(locale);
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
   const live = liveCopy[locale];
-  const clientCopy = {
-    live: live.live, connecting: live.connecting, lost: live.lost, missed: live.missed, internet: live.internet,
-    cityNames: cityNames[locale] || {},
-  };
   const layers = [t.layerGateway, t.layerControl, t.layerWorker];
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}" data-theme="dark" data-theme-lock="dark">
@@ -177,7 +188,7 @@ function renderPage(locale) {
   </head>
   <body class="stage" data-product="${product.id}">
     ${header(locale, languageOptions())}
-    <main data-live-root data-copy="${jsonAttr(clientCopy)}">
+    <main data-live-root data-copy="${jsonAttr(liveData(locale))}">
       <header class="hero">
         <div class="hero-copy">
           <p class="eyebrow">${product.name}</p>
@@ -186,14 +197,10 @@ function renderPage(locale) {
           <div class="ctas"><a class="pill" href="#install">${htmlEscape(t.install)}</a><a class="more" href="${repoUrl}" rel="noopener">${htmlEscape(t.source)}</a>${offersMac ? `<a class="more" href="/${locale}/${downloadPath}">${htmlEscape(downloadText(locale).button)}</a>` : ''}</div>
           ${feedback(locale, contactHref)}
         </div>
-        <div class="globe-stage">
-          <div class="globe-map" role="img" aria-label="${htmlEscape(live.globeLabel)}"></div>
-          <p class="note" role="status"><i class="live-dot" aria-hidden="true"></i> <span data-live="state">${htmlEscape(live.connecting)}</span></p>
-          <p class="note" id="whose-cluster">${htmlEscape(t.customer)}</p>
-          <ol class="net-rail" data-live="routes"></ol>
-          <ul class="net-keys">${['svc', 'ops', 'net'].map((c) => `<li data-c="${c}"><i></i>${htmlEscape(live[c])}</li>`).join('')}</ul>
-        </div>
+        ${homeScene(live, t.customer, htmlEscape)}
       </header>
+
+      ${outsideScene(live, htmlEscape, lines)}
 
       <section class="chapter" id="products">
         <h2>${htmlEscape(t.productsTitle)}</h2>
@@ -207,16 +214,6 @@ function renderPage(locale) {
         <ol class="figure trio">${t.run.map(([h, p]) => `<li><strong>${htmlEscape(h)}</strong><p>${htmlEscape(p)}</p></li>`).join('')}</ol>
         <div class="ctas"><a class="pill" href="${installUrl(locale)}" rel="noopener">${htmlEscape(t.install)}</a></div>
         <p class="run-note">${htmlEscape(t.runNote)}</p>
-      </section>
-
-      <section class="chapter" id="network">
-        <h2>${lines(live.netTitle)}</h2>
-        <p class="lede">${htmlEscape(live.netLead)}</p>
-        <div class="figure readings">
-${['packets', 'paths', 'countries'].map((name) => `            <div><strong data-live="${name}">--</strong><span>${htmlEscape(live[name])}</span></div>`).join('\n')}
-        </div>
-        <p class="note" data-live="missed"></p>
-        <p class="note"><a class="more" href="/network-live.html">${htmlEscape(t.liveLink)}</a></p>
       </section>
 
       <section class="chapter" id="layers">
@@ -238,8 +235,7 @@ ${['packets', 'paths', 'countries'].map((name) => `            <div><strong data
     </main>
     ${footer(locale)}
     <script src="/client.js?v=${assetVersion}" defer></script>
-    <script src="/globe.gl.min.js?v=${assetVersion}" defer></script>
-    <script src="/home-live.js" type="module"></script>
+    ${liveScripts}
   </body>
 </html>`;
 }
@@ -346,12 +342,13 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'shell.js', 'shell.css', 'globe.gl.min.js', 'land-dots.json', 'network-live.html', 'network-live.js', 'home-live.js', 'live-view.js', 'live-feed.js', ...(offersMac ? ['open.js'] : []), '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'shell.js', 'shell.css', 'globe.gl.min.js', 'land-dots.json', 'network-live.html', 'home-live.js', 'live-view.js', 'live-feed.js', ...(offersMac ? ['open.js'] : []), '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
-  if (file === 'live-view.js') {
-    writeFileSync(join(outputDir, file), readFileSync(source, 'utf8').replace('// INSTANCE_ROUTES', feedSource(lab)));
+  if (['home-live.js', 'live-view.js'].includes(file)) {
+    // Browsers keep a script for hours; a new version needs a new address.
+    writeFileSync(join(outputDir, file), readFileSync(source, 'utf8').replace('// INSTANCE_ROUTES', feedSource(lab)).replace(/from '(\.\/[\w-]+\.js)'/g, `from '$1?v=${assetVersion}'`));
   } else if (file === 'network-live.html') {
-    writeFileSync(join(outputDir, file), readFileSync(source, 'utf8').replace('<!-- SHELL_ASSETS -->', shellAssets(assetVersion)).replace('<!-- SHELL_HEADER -->', header('zh-CN', [])));
+    writeFileSync(join(outputDir, file), renderLivePage(readFileSync(source, 'utf8')));
   } else if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
 writeFileSync(join(outputDir, 'shell.js'), readFileSync(join(sourceDir, 'shell.js'), 'utf8').replace("'COUNTING_TOKEN'", JSON.stringify(countingToken)));
