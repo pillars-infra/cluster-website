@@ -121,6 +121,13 @@ The account page reads `/auth/session`. Where nothing answers there, as on
 cluster.re8ch.com and the China site, it links to User Hub instead. A person is `source`
 plus `subject`. Do not join accounts by email address.
 
+## Sign-in with any identity service
+
+`/my/` is a static page that among-clusters builds and releases. To take a newer one, put
+its version, size and SHA-256 in `scripts/my-pillars.json`. A network accepts this site
+when its relay runs with `--site=https://pilrs.org/my/`. New file names also need a line in
+`edge/site.mjs`, and that Worker is deployed by hand.
+
 ## Pillars for Mac and Windows
 
 `scripts/release.py` in pillars-infra/among-clusters releases both and changes these
