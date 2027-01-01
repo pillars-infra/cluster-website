@@ -3,52 +3,22 @@
 // Every number covers the last ten seconds; without the stream, none is shown.
 import { RESULT } from './live-feed.js';
 import { LiveView, available } from './live-view.js';
+import { el, fill, makeCards } from './live-cards.js';
 
 const main = document.querySelector('[data-live-root]');
 const copy = JSON.parse(main.dataset.copy);
 const locale = document.documentElement.lang;
-const $ = (name) => main.querySelector(`[data-live="${name}"]`);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
-const number = (n) => (n >= 1 || !n ? Math.round(n).toLocaleString(locale) : `<${(1).toLocaleString(locale)}`);
-const millis = (ms) => new Intl.NumberFormat(locale, { style: 'unit', unit: 'millisecond', maximumFractionDigits: ms < 10 ? 1 : 0 }).format(ms);
 const country = new Intl.DisplayNames(locale, { type: 'region' });
-const el = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text ?? '' });
-
-const cards = new Map();
 function name(id) {
   const node = view.feed.nodes.get(id);
   return node ? `${view.sites.get(node.site)?.name || ''} ${fill(copy[node.kind], { n: Number(id.split('-').pop()).toLocaleString(locale) })}`.trim() : '';
 }
 
-function card(node) {
-  const button = el('button', 'machine');
-  button.type = 'button';
-  button.dataset.kind = node.kind;
-  button.append(el('i', ''), el('b', ''), el('span', ''));
-  button.addEventListener('click', () => { view.pick(node.id); render(view); });
-  return button;
-}
-
-function machines(view, on, sums) {
-  const nodes = on ? [...view.feed.nodes.values()] : [];
-  for (const [box, mine] of [[$('mine'), true], [$('others'), false]]) {
-    const all = nodes.filter((n) => (n.kind === 'home') === mine);
-    const up = all.filter((n) => n.up).sort((a, b) => (a.kind === 'server' ? 0 : 1) - (b.kind === 'server' ? 0 : 1) || (a.id < b.id ? -1 : 1));
-    for (const n of up) if (!cards.has(n.id)) cards.set(n.id, card(n));
-    const wanted = up.map((n) => cards.get(n.id));
-    if (wanted.length !== box.children.length || wanted.some((e, i) => box.children[i] !== e)) box.replaceChildren(...wanted);
-    for (const n of up) {
-      const e = cards.get(n.id);
-      e.children[1].textContent = name(n.id);
-      // No record at all means nobody could look, not that it is quiet.
-      e.children[2].textContent = !(n.id in sums.out) && !(n.id in sums.into) ? '--' : fill(copy.traffic, { out: number(sums.out[n.id] || 0), in: number(sums.into[n.id] || 0) });
-      e.setAttribute('aria-pressed', view.picked === n.id);
-    }
-    const away = all.length - up.length;
-    $(mine ? 'mine-away' : 'others-away').textContent = away ? fill(copy.away, { n: away.toLocaleString(locale) }) : '';
-  }
-}
+const { cards, $, number, millis, clock, machines, onTrip } = makeCards({
+  root: main, words: () => ({ copy, locale }), name, view: () => view, render: () => render(view),
+  steps: (trip) => [fill(copy.step1, { a: name(trip.f) }), fill(copy.step2, { b: name(trip.to) }), fill(copy.step3, { ms: millis(trip.ms) })],
+});
 
 // A lane is one way through: a name, a rail with what passes now, and results.
 const lanes = new Map();
@@ -92,7 +62,6 @@ function pass(e, r, delay) {
   }, delay);
 }
 
-const clock = (t) => new Date(t).toLocaleTimeString(locale);
 const from = (e) => [e.cc && country.of(e.cc), e.ext].filter(Boolean).join(' ') || copy.unknown;
 // The newest one, long enough on the page to be read.
 const latest = {};
@@ -116,18 +85,6 @@ function onBatch(batch) {
   newest('served-last', known.length ? known : away.length ? away : served?.events || [], (e) => `${clock(e.t)} · ${from(e)} → ${name(e.to)} → ${copy[RESULT(e.code)]} (${e.code})${e.ms ? `, ${millis(e.ms)}` : ''}`);
 }
 
-function onTrip(trip, step) {
-  const list = $('steps');
-  list.dataset.step = step;
-  $('follow').textContent = trip ? fill(copy.follow, { t: clock(trip.t) }) : copy.quiet;
-  const texts = trip ? [fill(copy.step1, { a: name(trip.f) }), fill(copy.step2, { b: name(trip.to) }), fill(copy.step3, { ms: millis(trip.ms) })] : ['', '', ''];
-  texts.forEach((text, i) => { list.children[i].textContent = text; });
-  for (const [id, e] of cards) {
-    e.classList.toggle('from', trip?.f === id);
-    e.classList.toggle('to', trip?.to === id && step > 1);
-  }
-}
-
 function render(view) {
   const state = view.feed.state(), on = state === 'on';
   main.dataset.state = state;
@@ -135,7 +92,7 @@ function render(view) {
   $('state').textContent = on ? `${copy.live} · ${clock(view.feed.last)} · ${`${number(sums.total)} ${copy.packets}`}` : state === 'off' ? copy.lost : copy.connecting;
   $('missed').textContent = sums.lost ? copy.missed : '';
   view.links = sums.links;
-  machines(view, on, sums);
+  machines(on, sums);
   for (const p of ['web', 'other']) count(door(p), sums.doors[p]);
   if (on) for (const id of Object.keys(sums.served)) if (name(id)) gate(id);
   for (const [id, e] of lanes) if (id.startsWith('served|')) count(e, sums.served[id.slice(7)]);

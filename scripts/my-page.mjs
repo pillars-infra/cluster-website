@@ -9,11 +9,14 @@ export const myRelease = JSON.parse(readFileSync(new URL('./my-pillars.json', im
 export const myPath = 'my/';
 export const myFiles = ['app.css', 'common.js', 'index.html', 'mine.js', 'my.js', 'session.js'];
 
-// Publishes the released files unchanged, after checking they are the recorded ones.
-export async function publishMyPage(outputDir) {
+// Publishes the released files after checking they are the recorded ones. Only the page
+// itself gets one more script, which draws the live scene of this site (src/my-live.js).
+export async function publishMyPage(outputDir, script) {
   const answer = await fetch(myRelease.source);
   if (!answer.ok) throw new Error(`${myRelease.source} answered ${answer.status}`);
   unpackMyPage(Buffer.from(await answer.arrayBuffer()), myRelease, join(outputDir, myPath));
+  const page = join(outputDir, myPath, 'index.html');
+  writeFileSync(page, withScript(readFileSync(page, 'utf8'), script));
 }
 
 export function unpackMyPage(bytes, release, folder) {
@@ -28,4 +31,9 @@ export function unpackMyPage(bytes, release, folder) {
     mkdirSync(folder, { recursive: true });
     for (const file of found) writeFileSync(join(folder, file), readFileSync(join(work, file)));
   } finally { rmSync(work, { recursive: true, force: true }); }
+}
+
+export function withScript(html, script) {
+  if (html.split('</body>').length !== 2) throw new Error('My Pillars has no place for the live scene');
+  return html.replace('</body>', `<script type="module" src="${script}"></script>\n</body>`);
 }

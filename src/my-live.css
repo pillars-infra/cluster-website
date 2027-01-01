@@ -1,0 +1,12 @@
+/* The scene of the public page inside "My Pillars" (a shadow root, so :root and body rules do not reach it). */
+:host {
+  --ink: #f5f5f7; --dim: #9a9aa0; --hair: rgba(255, 255, 255, .14); --accent: #36d1b8;
+  --display: "Inter Display", "Inter", -apple-system, "SF Pro Display", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --text: "Inter", -apple-system, "SF Pro Text", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  background: #000; color: var(--ink); color-scheme: dark; display: block; font: 400 17px/1.5 var(--text); overflow: hidden;
+}
+:host([hidden]) { display: none; }
+.live-stage { padding: 20px 20px 36px; }
+.scene { grid-template-columns: minmax(200px, 300px) minmax(0, 400px) minmax(200px, 300px); }
+.note { margin-top: 0; text-align: center; }
+@media (max-width: 900px) { .scene { grid-template-columns: minmax(0, 1fr); } .middle .globe-map { max-width: 240px; } .steps { min-height: 96px; } }

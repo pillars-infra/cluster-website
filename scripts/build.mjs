@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { homeCopy } from './home-copy.mjs';
 import { liveCopy } from './live-copy.mjs';
 import { homeScene, outsideScene } from './live-scenes.mjs';
+import { myLiveCopy } from './my-live-copy.mjs';
 import { downloadData, downloadPath, downloadText, macRelease, offersMac, offersWindows, publishReleases, renderDownloadMain, windowsRelease } from './download-page.mjs';
 import { openGuide, openLocales, openPath, openText, renderOpenMain } from './open-page.mjs';
 import { publishMyPage } from './my-page.mjs';
@@ -21,7 +22,7 @@ const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.co
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
 // Networks accept pilrs.org by its address; the other hosts of this build send people there.
 const accountSite = isChina ? 'https://pilrs.org' : siteUrl;
-const assetVersion = '20270101-home-2';
+const assetVersion = '20270101-home-3';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 // Counts page views at Cloudflare, without cookies. The China build counts nothing.
 const countingToken = isChina ? '' : process.env.ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN || '';
@@ -152,6 +153,9 @@ const cityNames = {
 const liveData = (locale) => ({ ...liveCopy[locale], cityNames: cityNames[locale] || {} });
 const liveScripts = `<script src="/globe.gl.min.js?v=${assetVersion}" defer></script>
     <script src="/home-live.js?v=${assetVersion}" type="module"></script>`;
+
+// My Pillars speaks Chinese and English. Its scene has the markup of the home page.
+const myTexts = { ...myLiveCopy, scene: homeScene(myLiveCopy.en.copy, myLiveCopy.en.copy.customer, htmlEscape) };
 
 // The live scenes alone, for a screen on the wall and for other instances.
 function renderLivePage(template) {
@@ -348,11 +352,12 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'contact.js', 'shell.js', 'shell.css', 'globe.gl.min.js', 'land-dots.json', 'network-live.html', 'home-live.js', 'live-view.js', 'live-feed.js', ...(offersMac ? ['open.js'] : []), '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'contact.js', 'shell.js', 'shell.css', 'globe.gl.min.js', 'land-dots.json', 'network-live.html', 'home-live.js', 'live-view.js', 'live-feed.js', 'live-cards.js', 'my-live.js', 'my-feed.js', 'my-live.css', ...(offersMac ? ['open.js'] : []), '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
-  if (['home-live.js', 'live-view.js'].includes(file)) {
+  if (['home-live.js', 'live-view.js', 'my-live.js'].includes(file)) {
     // Browsers keep a script for hours; a new version needs a new address.
-    writeFileSync(join(outputDir, file), readFileSync(source, 'utf8').replace('// INSTANCE_ROUTES', feedSource(lab)).replace(/from '(\.\/[\w-]+\.js)'/g, `from '$1?v=${assetVersion}'`));
+    writeFileSync(join(outputDir, file), readFileSync(source, 'utf8').replace('// INSTANCE_ROUTES', feedSource(lab))
+      .replace("'MY_TEXTS'", () => JSON.stringify(myTexts)).replaceAll('ASSET_VERSION', assetVersion).replace(/from '(\.\/[\w-]+\.js)'/g, `from '$1?v=${assetVersion}'`));
   } else if (file === 'network-live.html') {
     writeFileSync(join(outputDir, file), renderLivePage(readFileSync(source, 'utf8')));
   } else if (existsSync(source)) copyFileSync(source, join(outputDir, file));
@@ -409,7 +414,7 @@ for (const [locale] of languages) {
   writeFileSync(join(accountDir, 'index.html'), renderAccountPage(locale));
 }
 
-if (process.env.PREVIEW !== '1') await publishMyPage(outputDir);
+if (process.env.PREVIEW !== '1') await publishMyPage(outputDir, `/my-live.js?v=${assetVersion}`);
 
 // PREVIEW=1 builds the pages without the package, to look at them before a release.
 if (offersMac && process.env.PREVIEW !== '1') await publishReleases(outputDir, siteUrl);
