@@ -1,6 +1,6 @@
 """Render a static product journal. Only public GitHub IDs, dates and tags leave the build."""
 from datetime import date
-from html import escape, unescape
+from html import escape
 import json
 from pathlib import Path
 import re
@@ -18,35 +18,22 @@ github = 'https://github.com/' + repo
 languages = data['languages']
 
 
-ASSETS = 'https://brand-assets.re8ch.com/dist/current'
-NAVIGATOR = 'https://brand-assets.re8ch.com/dist/navigator/20261231-cf27760'
-CHROME = ''.join(
-    f'<link rel="stylesheet" href="{base}/re8ch-{part}.css">'
-    f'<script defer src="{base}/re8ch-{part}.js"></script>'
-    for part, base in (('navigator', NAVIGATOR), ('footer', ASSETS))
-)
+# The header and footer of the site, from its home page, with the languages of the journal.
+def components(html):
+    part = {name: re.search(f'<!--{name}-->(.*?)<!--/{name}-->', html, re.S)[1] for name in ('head', 'foot')}
+    nav = re.sub(r'(hreflang="([^"]+)" href=")/\2/"', r'\1/updates/\2/"', part['head'])
+    return nav, part['foot']
 
 
-def components(html, lang, home):
-    product = re.search(r'<re8ch-navigator\s[^>]*?\bproduct="([^"]+)"', html)[1]
-    options = re.search(r"""language-options=(['"])(.*?)\1""", html)[2]
-    names = {item['value']: item['label'] for item in json.loads(unescape(options))}
-    paths = [{'value': code, 'label': names.get(code, code), 'href': f'/updates/{code}/'}
-             for code in languages]
-    opts = escape(json.dumps(paths, ensure_ascii=False))
-    attrs = f'locale="{lang}" language-mode="available" language-options="{opts}"'
-    links = escape(json.dumps([{'label': brand, 'href': home}, {'label': 'GitHub', 'href': github}]))
-    nav = (f'<re8ch-navigator product="{product}" home-href="{home}" links="{links}" '
-           f'{attrs}></re8ch-navigator>')
-    footer = f'<re8ch-footer active-product="{product}" {attrs}></re8ch-footer>'
-    return nav, footer
+def chrome(html):
+    return ''.join(re.findall(r'<link rel="stylesheet" href="/shell\.css[^>]*>|<script src="/(?:my/session|shell)\.js[^>]*></script>', html))
 
 
-def recovery(root, nav, footer, home):
+def recovery(root, chrome, nav, footer, home):
     head = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<meta name="robots" content="noindex">'
-            '<link rel="stylesheet" href="/updates/journal.css">' + CHROME)
+            '<link rel="stylesheet" href="/updates/journal.css">' + chrome)
     missing = (head + f'<title>404 · {brand}</title></head><body>{nav}<main class="reading">'
                '<h1>404</h1><p>Page not found · <span lang="zh-CN">此页面不存在或已迁移</span></p>'
                f'<p><a href="{home}">{brand} · Home</a> · <a href="/zh-CN/">中文首页</a></p>'
@@ -145,7 +132,7 @@ time,code{font: .92rem monospace;direction:ltr;display:inline-block;margin-inlin
     sitemap = root / 'sitemap.xml'
     xml = sitemap.read_text()
     english = root / 'en/index.html'
-    root_english = not english.exists() or 're8ch-navigator' not in english.read_text()
+    root_english = not english.exists() or '<!--head-->' not in english.read_text()
     for lang, (title, published, changes, search, labels) in languages.items():
         locale = path / lang
         locale.mkdir(exist_ok=True)
@@ -164,13 +151,13 @@ time,code{font: .92rem monospace;direction:ltr;display:inline-block;margin-inlin
         def sales_link(source):
             return f'<a style="color:inherit;text-decoration:underline" href="https://re8ch.com/inquire?site={data["host"]}&amp;page={source}">{inquiry}</a>'
 
-        nav, footer = components(html, lang, home)
+        nav, footer = components(html)
         page = f"""<!doctype html>
 <html lang="{lang}" dir="{direction}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{brand} · {title}</title><meta name="description" content="{description}">
 <link rel="canonical" href="{url}">{alternatives}
-<link rel="stylesheet" href="/updates/journal.css"><script defer src="/updates/filter.js"></script>{CHROME}<script defer src="https://brand-assets.re8ch.com/dist/contact/v1/card.js"></script></head>
+<link rel="stylesheet" href="/updates/journal.css"><script defer src="/updates/filter.js"></script>{chrome(html)}</head>
 <body>{nav}<div class="reading"><header><a href="{home}">{brand}</a> · <a dir="ltr" href="{github}">{repo} ↗</a>
 <h1>{title}</h1><p>{sales_link(f"/updates/{lang}/")}</p><nav dir="ltr">{menu}</nav></header>
 <main><p>{summary}</p><ul>{highlights}</ul><input type="search" aria-label="{search}" placeholder="{search}"> <output aria-live="polite"></output>
@@ -179,7 +166,7 @@ time,code{font: .92rem monospace;direction:ltr;display:inline-block;margin-inlin
 <ul>{archive}</ul></main></div>{footer}</body></html>"""
         (locale/'index.html').write_text(page)
         if lang == 'en':
-            recovery(root, nav, footer, home)
+            recovery(root, chrome(html), nav, footer, home)
             (path/'index.html').write_text(page.replace(sales_link('/updates/en/'), sales_link('/updates/')))
         link = f'<p style="text-align:center;padding:1rem"><a style="color:inherit;text-decoration:underline" href="/updates/{lang}/">{title} · GitHub ↗</a></p>'
         if f'href="/updates/{lang}/"' not in html:

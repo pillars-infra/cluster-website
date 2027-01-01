@@ -35,14 +35,12 @@ class JournalTest(unittest.TestCase):
 
 
     def test_navigation_uses_journal_urls(self):
-        sample = """<re8ch-navigator product="cluster" language-options='[{"value":"en","label":"English","href":"/"}]'>"""
-        nav, footer = j.components(sample, 'en', '/')
-        for element in (nav, footer):
-            for code in j.languages:
-                self.assertIn(f'/updates/{code}/', element)
-        self.assertIn('home-href="/"', nav)
-        self.assertIn('re8ch-navigator.js', j.CHROME)
-        self.assertIn('re8ch-footer.js', j.CHROME)
+        sample = ('<link rel="stylesheet" href="/shell.css?v=1"><script src="/shell.js?v=1" defer></script><script src="/other.js"></script>'
+                  '<!--head--><header><a href="/en/">Home</a><a hreflang="fr" href="/fr/">F</a></header><!--/head--><!--foot--><footer></footer><!--/foot-->')
+        nav, footer = j.components(sample)
+        self.assertEqual(nav, '<header><a href="/en/">Home</a><a hreflang="fr" href="/updates/fr/">F</a></header>')
+        self.assertEqual(footer, '<footer></footer>')
+        self.assertEqual(j.chrome(sample), '<link rel="stylesheet" href="/shell.css?v=1"><script src="/shell.js?v=1" defer></script>')
 
 
 if __name__ == '__main__':

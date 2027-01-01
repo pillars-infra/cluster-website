@@ -11,10 +11,9 @@ https://cn.cluster.re8ch.com
 This is the product website of Pillars Cloud (創生雲), open-source
 infrastructure for Kubernetes clusters you own. Source, releases and the
 organization profile live at [github.com/pillars-infra](https://github.com/pillars-infra).
-RE8CH is a Pillars Cloud customer; the site is hosted on RE8CH's platform and
-reuses its shared navigator, footer, sign-in and brand-asset CDN
-(`re8ch/brand-assets`). That hosting relationship does not make RE8CH the
-product owner, so page copy names Pillars Cloud, not RE8CH.
+RE8CH is a Pillars Cloud customer, and the site is hosted on RE8CH's platform. That does
+not make RE8CH the product owner, so page copy names Pillars Cloud, not RE8CH. The header,
+the footer and sign-in belong to this site and load nothing from RE8CH.
 
 ## Local build
 
@@ -40,14 +39,6 @@ TENCENTCLOUD_SECRET_ID
 TENCENTCLOUD_SECRET_KEY
 ```
 
-## Brand assets
-
-```text
-https://brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon.svg
-https://brand-assets.re8ch.com/PRODUCTS/cluster/PNG/icon.png
-https://zh-brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon.svg
-```
-
 ## Product Site Design Compliance
 
 - `npm run build` emits 27 localized pages under `/<locale>/`; `/en/` is
@@ -60,9 +51,9 @@ https://zh-brand-assets.re8ch.com/PRODUCTS/cluster/SVG/icon.svg
   `/4790e3784bdc45bf85e11ff304b3868f.txt`; run
   `npm run indexnow:submit` for global (a deployment from a push does it) and `npm run indexnow:submit:china`
   for the China sitemap after deployment.
-- `<re8ch-navigator>` and `<re8ch-footer>` receive the same locale and language
-  options with `language-mode="available"`, so footer language follows the
-  navigator.
+- `scripts/shell.mjs` writes the header and footer of every page, in every language;
+  `src/shell.js` and `src/shell.css` belong to them. The journal takes both from the built
+  home page.
 - China builds publish to Tencent COS bucket `clusterwebsite-1301339749` in
   `ap-chengdu`, with EdgeOne expected at `https://cn.cluster.re8ch.com`.
 - Run `npm run verify:i18n` after build to verify generated SEO coverage.
@@ -109,19 +100,16 @@ After reviewing routing changes, run node --test edge/*.test.mjs and deploy
 with the pinned Wrangler CLI using edge/wrangler.jsonc. Check /re8ch before
 and after deployment. Remove just the website route to revert traffic.
 
-## Sign-in on pilrs.org
-
-`pilrs.org/auth/*` is answered by the sign-in program that all product sites share,
-[`site-sign-in`](https://github.com/biziops/identity-gitops/tree/main/functions/site-sign-in)
-in biziops/identity-gitops. Its registry lists the identity sources of pilrs.org and the
-default one, `re8ch`. Its route is more specific than `pilrs.org/*`, so these requests do
-not reach the Worker here.
-
-The account page reads `/auth/session`. Where nothing answers there, as on
-cluster.re8ch.com and the China site, it links to User Hub instead. A person is `source`
-plus `subject`. Do not join accounts by email address.
-
 ## Sign-in with any identity service
+
+There is one sign-in, at `/my/`. Every other page shows the account in the header and signs
+out there, with `/my/session.js`. `/LOCALE/account/` only leads to `/my/`. The session stays
+in the memory of the open tabs, and signing out ends it in all of them and at the network.
+
+Scripts on a page can use the session. So the inquiry card and the analytics load only
+while nobody is signed in, and no page may start a script of another host by itself;
+`npm run verify:i18n` checks that. Networks accept this site by its address, so the same
+pages on cluster.re8ch.com and the China site lead to https://pilrs.org/my/.
 
 `/my/` is a static page that among-clusters builds and releases. To take a newer one, put
 its version, size and SHA-256 in `scripts/my-pillars.json`. A network accepts this site
