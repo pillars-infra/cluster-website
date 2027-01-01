@@ -20,7 +20,7 @@ const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.co
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
 // Networks accept pilrs.org by its address; the other hosts of this build send people there.
 const accountSite = isChina ? 'https://pilrs.org' : siteUrl;
-const assetVersion = '20270101-home-1';
+const assetVersion = '20270101-home-2';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 // Counts page views at Cloudflare, without cookies. The China build counts nothing.
 const countingToken = isChina ? '' : process.env.ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN || '';
