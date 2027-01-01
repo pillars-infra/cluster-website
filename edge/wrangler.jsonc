@@ -9,6 +9,7 @@
     "binding": "ASSETS",
     "run_worker_first": true,
     "not_found_handling": "404-page"
-  },
-  "routes": [{"pattern":"pilrs.org/*","zone_name":"pilrs.org"}]
+  }
+  // The route pilrs.org/* is set once in Cloudflare. The deployment may replace the
+  // program but not change which names lead to it, so no route is listed here.
 }
