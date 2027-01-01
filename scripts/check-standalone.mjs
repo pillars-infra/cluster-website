@@ -46,7 +46,7 @@ async function open(path, wait = 0, session) {
 
 const locales = ['en', 'zh-CN', 'ar'];
 const paths = ['/', '/download', '/my/', ...locales.flatMap((l) => [`/${l}/`, `/${l}/download/`, `/updates/${l}/`]),
-  ...['en', 'zh-CN'].flatMap((l) => [`/${l}/open/`, `/${l}/download/privacy/`, `/${l}/download/support/`])];
+  ...['en', 'zh-CN'].flatMap((l) => [`/${l}/open/`, `/${l}/download/privacy/`, `/${l}/download/support/`, `/${l}/contact/`])];
 await Promise.all(paths.map(async (path) => (await open(path)).close()));
 
 // Without the cluster that lends its live data, the pages say so and show no numbers.
@@ -79,6 +79,28 @@ for (const [lang, button] of [['en', 'Sign in with this network'], ['zh-CN', 'ç”
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/my-${lang}.png` });
   await page.getByRole('button', { name: button }).click();
   await page.waitForURL(`${somebody}/.pillars/mine/site?**`);
+  await close();
+}
+
+// A private question: nothing typed is lost when it fails, and nobody's inbox is tested here.
+for (const lang of ['en', 'zh-CN']) {
+  const { page, close } = await open(`/${lang}/contact/?site=pbedge.org&page=/`);
+  let status = 503;
+  const asked = [];
+  await page.route(`${site}/${lang}/contact/**`, (route) => { asked.push(route.request().postData()); return route.fulfill({ status }); });
+  await page.locator('#email').fill('ada@example.com');
+  await page.locator('#message').fill('How do I start?');
+  await page.locator('[name=consent]').check();
+  await page.locator('form button').click();
+  await page.locator('#failed').waitFor();
+  assert.equal(await page.locator('#message').inputValue(), 'How do I start?');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/contact-${lang}.png`, fullPage: true });
+  status = 204;
+  await page.locator('form button').click();
+  await page.locator('#received').waitFor();
+  assert.ok(!await page.locator('form').isVisible());
+  assert.equal(asked.length, 2);
+  assert.match(asked[1], /email=ada%40example.com&message=How\+do\+I\+start%3F&website=&consent=yes/);
   await close();
 }
 
