@@ -62,8 +62,8 @@
 .split { border-inline-start: 2px solid var(--hair); color: var(--dim); font-size: 15px; margin: 28px 0 36px; max-width: 640px; padding-inline-start: 16px; }
 .live-dot::after { animation: pulse 1.6s ease-out infinite; border: 1px solid var(--accent); border-radius: 50%; content: ""; inset: -4px; position: absolute; }
 .live-dot { background: var(--accent); border-radius: 50%; display: inline-block; margin-right: 4px; height: 8px; position: relative; width: 8px; }
-main:not([data-state="on"]) .live-dot { background: var(--dim); }
-main:not([data-state="on"]) .live-dot::after { display: none; }
+[data-live-root]:not([data-state="on"]) .live-dot { background: var(--dim); }
+[data-live-root]:not([data-state="on"]) .live-dot::after { display: none; }
 [data-state="off"] .live-dot { background: var(--lat-slow) !important; }
 @keyframes pulse { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(1.6); } }
 

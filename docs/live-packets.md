@@ -38,3 +38,13 @@ Hubble relay (follow) -> publisher pod -> POST pillars-live-hub.re8ch-default.sv
   traffic. A quiet network and a broken feed are shown differently.
 
 Tests: `node --test live/protocol.test.mjs src/live-feed.test.mjs`.
+
+## The same scene on My Pillars
+
+`/my/` is a released page of among-clusters. The build adds one script to it, `src/my-live.js`,
+which draws the scene of the home page for the computers of whoever is signed in. It asks
+their own network once a second (`/.pillars/mine/live`, among-clusters#230), not the public
+stream. Answers stay in the page. `src/my-feed.js` turns them into the form of the public
+stream; words are in `scripts/my-live-copy.mjs` (Chinese and English, like the page). The
+scene sits in a shadow root, so the two style sheets do not touch each other. It stays hidden
+when nobody is signed in, when there are no computers, or when the network's relay is older.
