@@ -112,7 +112,8 @@ function onBatch(batch) {
   const knocks = doors?.events || [], odd = knocks.filter((e) => e.p === 'other');
   newest('door-last', odd.length ? odd : knocks, (e) => `${clock(e.t)} · ${from(e)} → ${copy[e.p]} → ${copy[e.r]}`);
   const known = (served?.events || []).filter((e) => e.cc), away = (served?.events || []).filter((e) => e.to !== e.f);
-  newest('served-last', known.length ? known : away.length ? away : served?.events || [], (e) => `${clock(e.t)} · ${from(e)} → ${name(e.to)} → ${copy[RESULT(e.code)]} (${e.code}), ${millis(e.ms)}`);
+  // The gateway sometimes records no duration; that is not "0 ms".
+  newest('served-last', known.length ? known : away.length ? away : served?.events || [], (e) => `${clock(e.t)} · ${from(e)} → ${name(e.to)} → ${copy[RESULT(e.code)]} (${e.code})${e.ms ? `, ${millis(e.ms)}` : ''}`);
 }
 
 function onTrip(trip, step) {
