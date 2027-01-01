@@ -10,9 +10,9 @@ test('never shows live without a recent reading', () => {
   assert.equal(feed.state(0), 'waiting');
   feed.take({ type: 'hello', now: 100000, last: {}, sites: [] }, 100000);
   assert.equal(feed.state(100000), 'waiting');
-  assert.deepEqual(feed.take(batch(101000, { ok: false }), 101000), [], 'a publisher that cannot see traffic draws nothing');
+  assert.equal(feed.take(batch(101000, { ok: false }), 101000), false, 'a publisher that cannot see traffic draws nothing');
   assert.equal(feed.state(101000), 'waiting');
-  assert.equal(feed.take(batch(102000), 102000).length, 1);
+  assert.equal(feed.take(batch(102000), 102000), true);
   assert.equal(feed.state(103000), 'on');
   assert.equal(feed.state(109000), 'off');
   const late = new Feed();
@@ -26,14 +26,19 @@ test('a feed that never answers is not connecting for ever', () => {
   assert.equal(feed.state(14000), 'off');
 });
 
-test('rates use full counts, both directions, and the server clock', () => {
+test('sums use full counts, the last ten seconds and the server clock', () => {
   const feed = new Feed();
-  feed.take(batch(1000000), 5000);
-  feed.take(batch(1001000), 6000);
-  const { total, routes } = feed.rates(6000);
-  assert.equal(total, 45);
-  assert.deepEqual(routes.map((r) => [r.id, r.rate]), [['c1-a|c1-b', 40], ['net', 5]]);
-  assert.deepEqual(routes[0].mix, { svc: 30, ops: 10 });
-  assert.deepEqual(routes[1].countries, { US: 5 });
-  assert.equal(feed.rates(20000).routes.length, 0);
+  const steps = { nodes: [{ id: 'h1', site: 'c1-a', kind: 'home', up: true }], links: [{ f: 'h1', to: 's1', n: 30 }, { f: 's1', to: 'h1', n: 10 }],
+    doors: { n: [{ p: 'web', r: 'ok', n: 3 }, { p: 'other', r: 'none', n: 2 }], events: [] },
+    served: { n: [{ to: 's1', code: 200, n: 4 }, { to: 's1', code: 302, n: 1 }, { to: 's1', code: 404, n: 2 }, { to: 'h1', code: 503, n: 1 }], events: [] } };
+  feed.take(batch(1000000, steps), 5000);
+  feed.take(batch(1001000, steps), 6000);
+  const sums = feed.sums(6000);
+  assert.equal(sums.total, 45); // between machines, and 5 from the internet; sites are in the links already
+  assert.deepEqual([sums.out, sums.into], [{ h1: 30, s1: 10 }, { s1: 30, h1: 10 }]);
+  assert.deepEqual(sums.links, [{ f: 'h1', to: 's1', rate: 30 }, { f: 's1', to: 'h1', rate: 10 }]);
+  assert.deepEqual(sums.doors, { web: { ok: 6 }, other: { none: 4 } });
+  assert.deepEqual(sums.served, { s1: { good: 10, denied: 4 }, h1: { failed: 2 } });
+  assert.equal(feed.nodes.get('h1').kind, 'home');
+  assert.deepEqual(feed.sums(20000).links, []);
 });

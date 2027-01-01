@@ -1,53 +1,160 @@
-// The home page: the same live packets as /network-live.html, on the hero globe.
-// Every number is a ten-second average of the live stream; without it, none is shown.
-import { LiveView, rate } from './live-view.js';
+// Words, cards and lanes around the live stream. The home page and
+// /network-live.html are the same markup (scripts/live-scenes.mjs).
+// Every number covers the last ten seconds; without the stream, none is shown.
+import { RESULT } from './live-feed.js';
+import { LiveView, available } from './live-view.js';
 
 const main = document.querySelector('[data-live-root]');
 const copy = JSON.parse(main.dataset.copy);
 const locale = document.documentElement.lang;
-const all = (name) => main.querySelectorAll(`[data-live="${name}"]`);
-const put = (name, text) => all(name).forEach((e) => { e.textContent = text; });
-const chips = main.querySelector('[data-live="routes"]');
+const $ = (name) => main.querySelector(`[data-live="${name}"]`);
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
+const number = (n) => (n >= 1 || !n ? Math.round(n).toLocaleString(locale) : `<${(1).toLocaleString(locale)}`);
+const millis = (ms) => new Intl.NumberFormat(locale, { style: 'unit', unit: 'millisecond', maximumFractionDigits: ms < 10 ? 1 : 0 }).format(ms);
+const country = new Intl.DisplayNames(locale, { type: 'region' });
+const el = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text ?? '' });
 
-function chip(route, sites) {
-  const li = document.createElement('li');
-  li.innerHTML = '<button type="button" class="net-chip" aria-pressed="false"><i></i><span></span><strong></strong></button>';
-  const button = li.firstChild;
-  button.dataset.id = route.id;
-  button.children[1].textContent = route.ends ? route.ends.map((id) => sites.get(id)?.name || id).join(' ⇄ ') : copy.internet;
-  return li;
+const cards = new Map();
+function name(id) {
+  const node = view.feed.nodes.get(id);
+  return node ? `${view.sites.get(node.site)?.name || ''} ${fill(copy[node.kind], { n: Number(id.split('-').pop()).toLocaleString(locale) })}`.trim() : '';
 }
 
-function render(view) {
-  const state = view.feed.state();
-  main.dataset.state = state;
-  put('state', state === 'on' ? `${copy.live} · ${new Date(view.feed.last).toLocaleTimeString(locale)}` : state === 'off' ? copy.lost : copy.connecting);
-  const { total, routes, lost } = state === 'on' ? view.feed.rates() : { total: null, routes: [], lost: 0 };
-  view.routes(routes);
-  put('packets', total === null ? '--' : rate(total, locale, '<'));
-  put('paths', total === null ? '--' : routes.filter((r) => r.ends).length.toLocaleString(locale));
-  put('countries', total === null ? '--' : Object.keys(routes.find((r) => !r.ends)?.countries || {}).length.toLocaleString(locale));
-  put('missed', lost ? copy.missed : '');
-  const known = new Map([...chips.children].map((li) => [li.firstChild.dataset.id, li]));
-  if (routes.length !== known.size || routes.some((r) => !known.has(r.id))) chips.replaceChildren(...routes.map((r) => known.get(r.id) || chip(r, view.sites)));
-  for (const { firstChild: button } of chips.children) {
-    const route = routes.find((r) => r.id === button.dataset.id);
-    button.dataset.c = Object.entries(route.mix).sort((x, y) => y[1] - x[1])[0][0];
-    button.children[2].textContent = `${rate(route.rate, locale, '<')}/s`;
-    button.setAttribute('aria-pressed', route.id === view.picked);
+function card(node) {
+  const button = el('button', 'machine');
+  button.type = 'button';
+  button.dataset.kind = node.kind;
+  button.append(el('i', ''), el('b', ''), el('span', ''));
+  button.addEventListener('click', () => { view.pick(node.id); render(view); });
+  return button;
+}
+
+function machines(view, on, sums) {
+  const nodes = on ? [...view.feed.nodes.values()] : [];
+  for (const [box, mine] of [[$('mine'), true], [$('others'), false]]) {
+    const all = nodes.filter((n) => (n.kind === 'home') === mine);
+    const up = all.filter((n) => n.up).sort((a, b) => (a.kind === 'server' ? 0 : 1) - (b.kind === 'server' ? 0 : 1) || (a.id < b.id ? -1 : 1));
+    for (const n of up) if (!cards.has(n.id)) cards.set(n.id, card(n));
+    const wanted = up.map((n) => cards.get(n.id));
+    if (wanted.length !== box.children.length || wanted.some((e, i) => box.children[i] !== e)) box.replaceChildren(...wanted);
+    for (const n of up) {
+      const e = cards.get(n.id);
+      e.children[1].textContent = name(n.id);
+      // No record at all means nobody could look, not that it is quiet.
+      e.children[2].textContent = !(n.id in sums.out) && !(n.id in sums.into) ? '--' : fill(copy.traffic, { out: number(sums.out[n.id] || 0), in: number(sums.into[n.id] || 0) });
+      e.setAttribute('aria-pressed', view.picked === n.id);
+    }
+    const away = all.length - up.length;
+    $(mine ? 'mine-away' : 'others-away').textContent = away ? fill(copy.away, { n: away.toLocaleString(locale) }) : '';
   }
 }
 
-const view = new LiveView({
-  element: main.querySelector('.globe-map'),
-  colors: () => ({ svc: 'rgb(0, 168, 84)', ops: 'rgb(57, 135, 229)', net: 'rgb(217, 89, 38)', sphere: '#0a0f0c', land: '#7e9a8c', air: '#00b559', dim: 'rgb(152, 152, 157)' }),
-  cityName: (city) => copy.cityNames[city] || city,
-  render,
-});
+// A lane is one way through: a name, a rail with what passes now, and results.
+const lanes = new Map();
+function lane(box, key, title, results) {
+  const id = `${box}|${key}`;
+  let e = lanes.get(id);
+  if (!e) {
+    e = el('li', 'lane');
+    e.append(el('b', ''), el('span', 'rail'), el('span', 'results'));
+    for (const r of results) {
+      const chip = el('span', 'result');
+      chip.dataset.r = r;
+      chip.append(el('i', ''), el('span', '', copy[r]), el('strong', ''));
+      e.lastChild.append(chip);
+    }
+    lanes.set(id, e);
+    $(box).append(e);
+  }
+  e.firstChild.textContent = title;
+  return e;
+}
+function count(e, n = {}) {
+  for (const chip of e.lastChild.children) {
+    const value = n[chip.dataset.r] || 0;
+    chip.lastChild.textContent = value.toLocaleString(locale);
+    chip.classList.toggle('zero', !value);
+  }
+}
+const DOOR = ['ok', 'no', 'none'], GATE = ['good', 'denied', 'failed'];
+const door = (p) => lane('doors', p, copy[p], DOOR);
+const gate = (id) => lane('served', id, name(id), GATE);
 
-chips.addEventListener('click', (event) => {
-  const button = event.target.closest('.net-chip');
-  if (!button) return;
-  view.pick(view.picked === button.dataset.id ? '' : button.dataset.id);
-  render(view);
-});
+function pass(e, r, delay) {
+  const rail = e.children[1];
+  if (still.matches || rail.childElementCount > 25) return;
+  setTimeout(() => {
+    const dot = el('i', 'dot');
+    dot.dataset.r = r;
+    rail.append(dot);
+    dot.animate([{ insetInlineStart: '0%' }, { insetInlineStart: '100%' }], { duration: 2400, easing: 'linear' }).onfinish = () => dot.remove();
+  }, delay);
+}
+
+const clock = (t) => new Date(t).toLocaleTimeString(locale);
+const from = (e) => [e.cc && country.of(e.cc), e.ext].filter(Boolean).join(' ') || copy.unknown;
+// The newest one, long enough on the page to be read.
+const latest = {};
+function newest(box, events, text) {
+  const now = performance.now(), e = events.at(-1);
+  if (!e || (latest[box] && now - latest[box] < 3500)) return;
+  latest[box] = now;
+  $(box).textContent = text(e);
+}
+
+function onBatch(batch) {
+  const { doors, served } = batch;
+  const start = Math.min(...[...(doors?.events || []), ...(served?.events || [])].map((e) => e.t));
+  for (const e of doors?.events || []) pass(door(e.p), e.r, Math.min(e.t - start, 1000));
+  for (const e of served?.events || []) if (name(e.to)) pass(gate(e.to), RESULT(e.code), Math.min(e.t - start, 1000));
+  // Scans are what nobody expects to see; show one whenever there is one.
+  const knocks = doors?.events || [], odd = knocks.filter((e) => e.p === 'other');
+  newest('door-last', odd.length ? odd : knocks, (e) => `${clock(e.t)} · ${from(e)} → ${copy[e.p]} → ${copy[e.r]}`);
+  const known = (served?.events || []).filter((e) => e.cc), away = (served?.events || []).filter((e) => e.to !== e.f);
+  newest('served-last', known.length ? known : away.length ? away : served?.events || [], (e) => `${clock(e.t)} · ${from(e)} → ${name(e.to)} → ${copy[RESULT(e.code)]} (${e.code}), ${millis(e.ms)}`);
+}
+
+function onTrip(trip, step) {
+  const list = $('steps');
+  list.dataset.step = step;
+  $('follow').textContent = trip ? fill(copy.follow, { t: clock(trip.t) }) : copy.quiet;
+  const texts = trip ? [fill(copy.step1, { a: name(trip.f) }), fill(copy.step2, { b: name(trip.to) }), fill(copy.step3, { ms: millis(trip.ms) })] : ['', '', ''];
+  texts.forEach((text, i) => { list.children[i].textContent = text; });
+  for (const [id, e] of cards) {
+    e.classList.toggle('from', trip?.f === id);
+    e.classList.toggle('to', trip?.to === id && step > 1);
+  }
+}
+
+function render(view) {
+  const state = view.feed.state(), on = state === 'on';
+  main.dataset.state = state;
+  const sums = on ? view.feed.sums() : { links: [], out: {}, into: {}, doors: {}, served: {}, total: 0, lost: 0 };
+  $('state').textContent = on ? `${copy.live} · ${clock(view.feed.last)} · ${`${number(sums.total)} ${copy.packets}`}` : state === 'off' ? copy.lost : copy.connecting;
+  $('missed').textContent = sums.lost ? copy.missed : '';
+  view.links = sums.links;
+  machines(view, on, sums);
+  for (const p of ['web', 'other']) count(door(p), sums.doors[p]);
+  if (on) for (const id of Object.keys(sums.served)) if (name(id)) gate(id);
+  for (const [id, e] of lanes) if (id.startsWith('served|')) count(e, sums.served[id.slice(7)]);
+  if (!on) {
+    for (const box of ['door-last', 'served-last']) $(box).textContent = '';
+    main.querySelectorAll('.results strong').forEach((e) => { e.textContent = '--'; });
+  }
+}
+
+let view;
+if (!available) document.body.replaceChildren('Unknown Pilrs instance');
+else {
+  // The view renders while it is being made; the first picture comes right after.
+  view = { feed: { nodes: new Map(), state: () => 'waiting' }, sites: new Map(), picked: '', pick() {} };
+  view = new LiveView({
+    scene: main.querySelector('.scene'),
+    globe: main.querySelector('.globe-map'),
+    colors: { ask: '#1fd67a', back: '#5aa9ff', wire: 'rgba(160, 170, 180, .28)', sphere: '#0a0f0c', land: '#7e9a8c', air: '#00b559' },
+    cityName: (city) => copy.cityNames[city] || city,
+    cards: () => cards,
+    render, onBatch, onTrip,
+  });
+}

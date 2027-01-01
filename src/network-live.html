@@ -1,60 +1,15 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8">
-<title>Pillars Cloud · 正在传输的数据包</title>
+<html lang="zh-CN" data-theme="dark" data-theme-lock="dark"><head><meta charset="utf-8">
+<title>Pillars Cloud · 正在处理的请求</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#1d1d1f,#f5f5f7);--dim:light-dark(#66666b,#98989d);--hair:light-dark(#d9d9de,#2c2c2e);--band:light-dark(#f5f5f7,#0e0e10);
---svc:light-dark(#008a45,#00a854);--ops:light-dark(#2a78d6,#3987e5);--net:light-dark(#eb6834,#d95926);--warn:light-dark(#a35200,#ffb340);--sphere:light-dark(#eef2ef,#0a0f0c);--land:light-dark(#93a89c,#7e9a8c);--air:light-dark(#9fd9bb,#00b559)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,-apple-system,"SF Pro Text","PingFang SC","Noto Sans CJK SC","Noto Sans SC",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-.flag{padding:10px 20px;text-align:center;font-size:14px;color:var(--dim);border-bottom:1px solid var(--hair)}
-h2{font-size:clamp(34px,5vw,64px);line-height:1.1;font-weight:600;margin:0;text-wrap:balance;word-break:keep-all}
-.head{padding:72px 20px 8px;text-align:center}
-.head p{max-width:640px;margin:18px auto 0;color:var(--dim);font-size:clamp(17px,1.6vw,21px)}
-.keys{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:center;margin:26px 0 0;padding:0;list-style:none;font-size:15px}
-.keys i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--c)}
-[data-c=svc]{--c:var(--svc)}[data-c=ops]{--c:var(--ops)}[data-c=net]{--c:var(--net)}
-.stage{max-width:1320px;margin:0 auto;padding:16px 24px 40px;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:12px 40px;align-items:center}
-#globe{width:100%;aspect-ratio:1;overflow:hidden;cursor:grab;position:relative}
-.city{font-size:13px;pointer-events:none;position:relative;transition:opacity .2s}
-.city i{position:absolute;left:0;top:0;height:1px;background:var(--dim);transform-origin:0 0;width:var(--len);transform:rotate(var(--rot))}
-.city b{position:absolute;left:var(--dx);top:var(--dy);transform:translate(var(--tx),-50%);white-space:nowrap;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--bg) 82%,transparent);padding:1px 6px;border-radius:6px}
-.city.off{opacity:.25}
-ol.lanes{list-style:none;margin:0;padding:0}
-.lanes li{border-top:1px solid var(--hair)}.lanes li:last-child{border-bottom:1px solid var(--hair)}
-.lane{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto minmax(40px,1fr) auto 118px;gap:12px;align-items:center;width:100%;min-height:58px;padding:6px 4px;transition:opacity .2s}
-.lane:focus-visible{outline:2px solid var(--svc);outline-offset:2px}
-.lanes.picked .lane[aria-expanded=false]{opacity:.45}
-.lane b{font-weight:600}
-.rail{position:relative;height:20px}
-.rail::before{content:"";position:absolute;left:0;right:0;top:50%;height:var(--w);transform:translateY(-50%);border-radius:9px;background:var(--hair)}
-.dot{position:absolute;top:50%;left:0;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--bg)}
-.num{text-align:right;line-height:1.25}.num strong{display:block;font-weight:600;font-variant-numeric:tabular-nums}.num span{font-size:13px;color:var(--dim)}.num .bad{color:var(--warn)}
-.more{padding:0 4px 16px;font-size:15px;color:var(--dim)}
-.mix{display:flex;gap:2px;height:10px;margin:0 0 8px}.mix i{background:var(--c);border-radius:3px;min-width:3px}
-.gap{font-size:14px;color:var(--dim);margin:14px 4px 0}
-@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr);padding:8px 16px 32px}.head{padding-top:48px}#globe{max-width:520px;margin:auto}}
-@media(max-width:480px){.lane{grid-template-columns:auto minmax(28px,1fr) auto 98px;gap:8px;font-size:15px}.num span{font-size:12px}}
-.state{display:inline-flex;align-items:center;gap:8px;margin:0 0 18px;font-size:15px;color:var(--dim)}
-.state i{width:9px;height:9px;border-radius:50%;background:var(--dim)}
-[data-live=on] .state i{background:var(--svc)}[data-live=off] .state{color:var(--warn)}[data-live=off] .state i{background:var(--warn)}
-#title{font-variant-numeric:tabular-nums}
-html:not([data-live=on]) .stage{opacity:.55}
-</style>
-<!-- SHELL_ASSETS --></head><body>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://pilrs.org/zh-CN/">
+<!-- ASSETS --></head>
+<body class="stage">
 <!-- SHELL_HEADER -->
-<section class="head">
-<p class="state" role="status"><i></i><span id="state">正在连接集群</span></p>
-<h2 id="title">等第一个数据包</h2>
-<p>每个光点都是集群里刚刚发出或收到的一个数据包。太多时只画出一部分，数字按记录到的全部计算。</p>
-<p>数据来自一个客户的集群。你自己安装的集群不会向这个页面发送任何数据。</p>
-<ul class="keys"><li data-c="svc"><i></i>服务之间的调用</li><li data-c="ops"><i></i>平台自己的管理和检查</li><li data-c="net"><i></i>和公网的往来</li></ul>
-</section>
-<section class="stage">
-<div id="globe" role="img" aria-label="地球：站点之间正在传输的数据包"></div>
-<div><ol class="lanes" id="lanes"></ol><p class="gap" id="gap"></p></div>
-</section>
-<script src="/globe.gl.min.js"></script>
-<script src="/network-live.js" type="module"></script>
-</body></html>
+<main data-live-root data-copy="<!-- COPY -->">
+<div class="hero live-only"><h1 class="live-title"><!-- TITLE --></h1>
+<!-- SCENES --></div>
+<!-- OUTSIDE -->
+</main>
+<!-- SCRIPTS --></body></html>
