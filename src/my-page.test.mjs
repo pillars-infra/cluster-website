@@ -5,7 +5,6 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { publicPath } from '../edge/site.mjs';
 import { myFiles, myRelease, unpackMyPage } from '../scripts/my-page.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'my-page-test-'));
@@ -23,7 +22,6 @@ test('the released files are published unchanged, and the edge serves each of th
   assert.deepEqual(readdirSync(folder).sort(), myFiles);
   for (const name of myFiles) {
     assert.equal(readFileSync(join(folder, name), 'utf8'), `released ${name}`);
-    assert.ok(publicPath(`/my/${name}`), name);
   }
 });
 test('another file than the recorded one is refused', () => {

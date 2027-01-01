@@ -6,7 +6,7 @@ const batch = (now, extra = {}) => ({ type: 'packets', now, ok: true, ms: 1000, 
   { f: 'c1-b', to: 'c1-a', k: 'tcp', n: 30 }, { f: 'c1-a', to: 'c1-b', k: 'dns', n: 10 }, { d: 'out', to: 'c1-a', k: 'https', cc: 'US', n: 5 }], ...extra });
 
 test('never shows live without a recent reading', () => {
-  const feed = new Feed();
+  const feed = new Feed(100000);
   assert.equal(feed.state(0), 'waiting');
   feed.take({ type: 'hello', now: 100000, last: {}, sites: [] }, 100000);
   assert.equal(feed.state(100000), 'waiting');
@@ -18,6 +18,12 @@ test('never shows live without a recent reading', () => {
   const late = new Feed();
   late.take({ type: 'hello', now: 500000, last: { c1: 1000 }, sites: [] }, 500000);
   assert.equal(late.state(500000), 'off', 'the feed stopped before this page opened');
+});
+
+test('a feed that never answers is not connecting for ever', () => {
+  const feed = new Feed(1000);
+  assert.equal(feed.state(12000), 'waiting');
+  assert.equal(feed.state(14000), 'off');
 });
 
 test('rates use full counts, both directions, and the server clock', () => {
