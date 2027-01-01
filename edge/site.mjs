@@ -9,6 +9,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (!['GET', 'HEAD'].includes(request.method) || discovery(url.pathname)) return fetch(request);
-    return app.fetch(request, { ASSETS: env.ASSETS });
+    const page = await app.fetch(request, { ASSETS: env.ASSETS });
+    if (!page.headers.get('Content-Type')?.startsWith('text/html')) return page;
+    // Cloudflare can add a counting script to pages by itself, also while somebody is
+    // signed in. no-transform keeps pages as they are; shell.js counts when it may.
+    const kept = new Response(page.body, page);
+    kept.headers.append('Cache-Control', 'no-transform');
+    return kept;
   },
 };

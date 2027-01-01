@@ -47,11 +47,19 @@
   });
 
   // A script on this page could use the session, so none comes from another host
-  // while somebody is signed in. Without this one, the links open the inquiry page.
+  // while somebody is signed in.
   (session?.ready ?? Promise.resolve()).then(() => {
-    if (session?.get() || !document.querySelector('a[href^="https://re8ch.com/inquire?"]')) return;
-    const card = document.createElement('script');
-    card.src = 'https://brand-assets.re8ch.com/dist/contact/v1/card.js?v=journey-20261223';
-    document.head.append(card);
+    if (session?.get()) return;
+    const load = (src, more = {}) => document.head.append(Object.assign(document.createElement('script'), { src, defer: true, ...more }));
+
+    const counting = 'COUNTING_TOKEN';
+    if (counting && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1') {
+      load('https://static.cloudflareinsights.com/beacon.min.js');
+      document.head.lastChild.dataset.cfBeacon = JSON.stringify({ token: counting, spa: false });
+    }
+
+    // The card opens from these links. When its host is down they lead nowhere, so they go.
+    const inquiry = document.querySelectorAll('a[href^="https://re8ch.com/inquire?"]');
+    if (inquiry.length) load('https://brand-assets.re8ch.com/dist/contact/v1/card.js?v=journey-20261223', { onerror: () => inquiry.forEach((link) => link.remove()) });
   });
 }

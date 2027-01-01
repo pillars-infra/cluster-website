@@ -8,6 +8,7 @@ const site = new URL(process.argv[2] || 'https://pilrs.org').origin;
 const somebody = 'https://login.somebody.example';
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' });
 const refused = new Map();
+const live = new Set(['pillars-live.apps.re8ch.com', new URL(site).host]); // the customer's live data
 
 if (process.env.EXPECT) {
   for (let i = 0; ; i++) {
@@ -18,14 +19,16 @@ if (process.env.EXPECT) {
   }
 }
 
-async function open(path, wait = 0) {
+async function open(path, wait = 0, session) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  const page = await context.newPage(), wrong = [];
+  if (session) await context.addInitScript((value) => sessionStorage.setItem('pillars-session', value), JSON.stringify(session));
+  const page = await context.newPage(), wrong = [], hosts = new Set();
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
     // On localhost the pages ask for live data here; it still is a cluster's, not the site's.
     const own = url.origin === site && url.pathname !== '/api/public/live';
     if (own || ['data:', 'blob:'].includes(url.protocol)) return route.continue();
+    hosts.add(url.host);
     refused.set(url.host, (refused.get(url.host) || new Set()).add(path));
     return route.abort();
   });
@@ -37,7 +40,8 @@ async function open(path, wait = 0) {
   assert.ok(await page.locator('h1:visible, #title:visible').count(), `${path} shows no heading`);
   assert.equal(await page.evaluate(() => [...document.images].filter((i) => i.complete && !i.naturalWidth).length), 0, `${path} misses pictures`);
   assert.deepEqual(wrong, [], path);
-  return { page, close: () => context.close() };
+  if (!session) assert.equal(await page.locator('a[href*="re8ch.com/inquire"]').count(), 0, `${path} keeps links to an inquiry page that is down`);
+  return { page, hosts, close: () => context.close() };
 }
 
 const locales = ['en', 'zh-CN', 'ar'];
@@ -53,6 +57,17 @@ await Promise.all(Object.entries(interrupted).map(async ([path, words]) => {
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${path.replaceAll('/', '_')}.png` });
   await close();
 }));
+
+// While somebody is signed in, no page asks another host for a script.
+const session = { network: somebody, secret: 'x', account: 'ada@somebody.example', since: Date.now(), expiresAt: new Date(Date.now() + 36e5).toISOString() };
+await Promise.all(['/en/', '/zh-CN/', '/zh-CN/download/', '/updates/zh-CN/', '/network-live.html'].map(async (path) => {
+  const { page, hosts, close } = await open(path, 1500, session);
+  assert.ok(await page.getByText(session.account).first().isVisible(), `${path} shows the account`);
+  assert.deepEqual([...hosts].filter((host) => !live.has(host)), [], `${path} while signed in`);
+  await close();
+}));
+const known = new Set([...live, 'static.cloudflareinsights.com', 'brand-assets.re8ch.com']);
+assert.deepEqual([...refused.keys()].filter((host) => !known.has(host)), [], 'hosts that nobody decided on');
 
 // Sign-in goes to the network that the visitor names, whoever runs it.
 for (const [lang, button] of [['en', 'Sign in with this network'], ['zh-CN', '用这个网络的账户登录']]) {

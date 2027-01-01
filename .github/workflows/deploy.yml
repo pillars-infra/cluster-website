@@ -28,10 +28,7 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          ANALYTICS_GA4_MEASUREMENT_ID: ${{ vars.ANALYTICS_GA4_MEASUREMENT_ID }}
           ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ secrets.CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
-          ANALYTICS_POSTHOG_PROJECT_TOKEN: ${{ vars.ANALYTICS_POSTHOG_PROJECT_TOKEN }}
-          ANALYTICS_POSTHOG_HOST: ${{ vars.ANALYTICS_POSTHOG_HOST }}
 
       - name: Render public development journal
         run: python3 journal/journal.py dist --refresh
@@ -83,7 +80,7 @@ jobs:
           test -f dist-cn/brand-icon.png
           grep -q 'Pillars Cloud' dist-cn/en/index.html
           grep -q 'https://pilrs.org/my/' dist-cn/en/index.html
-          ! grep -Eq 'googletagmanager|cloudflareinsights|posthog' dist-cn/client.js
+          grep -q "const counting = \"\"" dist-cn/shell.js
 
       - name: Deploy cn.cluster.re8ch.com
         run: npm run upload:china
