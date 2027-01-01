@@ -11,6 +11,7 @@ import { downloadData, downloadPath, downloadText, macRelease, offersMac, offers
 import { openGuide, openLocales, openPath, openText, renderOpenMain } from './open-page.mjs';
 import { publishMyPage } from './my-page.mjs';
 import { renderFooter, renderHeader, shellAssets, signInPage } from './shell.mjs';
+import { contactLocales, contactPath, contactText, renderContactMain } from './contact-page.mjs';
 import { appPageLocales, appPageText, appPages, renderAppPageMain } from './app-pages.mjs';
 
 const root = process.cwd();
@@ -287,7 +288,7 @@ function renderAppFrame(locale, { path, title, description, main, data = '', lan
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks(path, written)}
     ${faviconLinks()}
-    <link rel="stylesheet" href="/download.css?v=${macRelease.version}-${windowsRelease.version}-4">
+    <link rel="stylesheet" href="/download.css?v=${macRelease.version}-${windowsRelease.version}-5">
     ${shellAssets(assetVersion)}${data && `
     <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`}
   </head>
@@ -315,6 +316,11 @@ function renderOpenPage(locale) {
   return renderAppFrame(locale, { path: openPath, title, description, main: renderOpenMain(locale, htmlEscape, siteUrl), languages: openLocales });
 }
 
+function renderContactPage(locale) {
+  const { title, description } = contactText(locale);
+  return renderAppFrame(locale, { path: contactPath, title: `${title} · ${product.name}`, description, main: renderContactMain(locale, htmlEscape, assetVersion), languages: contactLocales });
+}
+
 function renderIndex() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url=/en/"><title>${product.name}</title><link rel="canonical" href="${localeUrl('en')}"><link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">${alternateLinks()}${faviconLinks()}</head><body><p><a href="/en/">${product.name}</a></p></body></html>`;
 }
@@ -331,7 +337,7 @@ function renderSitemap() {
   const changed = lastChange();
   const urls = [];
   const all = languages.map(([code]) => code);
-  const pages = [['', all], ...(offersMac ? [[downloadPath, all], ...Object.values(appPages).map((path) => [path, appPageLocales]), [openPath, openLocales]] : [])];
+  const pages = [['', all], ...(isChina ? [] : [[contactPath, contactLocales]]), ...(offersMac ? [[downloadPath, all], ...Object.values(appPages).map((path) => [path, appPageLocales]), [openPath, openLocales]] : [])];
   for (const [path, written] of pages) {
     const alternates = [
       ...written.map((code) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}"/>`),
@@ -346,7 +352,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'shell.js', 'shell.css', 'globe.gl.min.js', 'land-dots.json', 'network-live.html', 'home-live.js', 'live-view.js', 'live-feed.js', 'live-cards.js', 'my-live.js', 'my-feed.js', 'my-live.css', ...(offersMac ? ['open.js'] : []), '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'contact.js', 'shell.js', 'shell.css', 'globe.gl.min.js', 'land-dots.json', 'network-live.html', 'home-live.js', 'live-view.js', 'live-feed.js', 'live-cards.js', 'my-live.js', 'my-feed.js', 'my-live.css', ...(offersMac ? ['open.js'] : []), '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (['home-live.js', 'live-view.js', 'my-live.js'].includes(file)) {
     // Browsers keep a script for hours; a new version needs a new address.
@@ -397,6 +403,11 @@ for (const [locale] of languages) {
   if (offersMac && openLocales.includes(locale)) {
     mkdirSync(join(localeDir, openPath), { recursive: true });
     writeFileSync(join(localeDir, openPath, 'index.html'), renderOpenPage(locale));
+  }
+  // Only the program of pilrs.org takes questions.
+  if (!isChina && contactLocales.includes(locale)) {
+    mkdirSync(join(localeDir, contactPath), { recursive: true });
+    writeFileSync(join(localeDir, contactPath, 'index.html'), renderContactPage(locale));
   }
   const accountDir = join(localeDir, 'account');
   mkdirSync(accountDir, { recursive: true });
