@@ -4,5 +4,11 @@
   "compatibility_date": "2026-06-12",
   "workers_dev": false,
   "preview_urls": false,
+  "assets": {
+    "directory": "../dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "404-page"
+  },
   "routes": [{"pattern":"pilrs.org/*","zone_name":"pilrs.org"}]
 }

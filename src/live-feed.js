@@ -2,12 +2,14 @@
 // Nothing here falls back to recorded or sample data.
 export const FRESH = 6000; // without a reading for this long the picture is not live
 const WINDOW = 10000;
+const PATIENCE = 12000; // how long a first connection may take
 
 export const CATEGORY = (kind) => (['tcp', 'https', 'http', 'db', 'cache', 'mail'].includes(kind) ? 'svc' : 'ops');
 export const routeId = (e) => (e.f ? [e.f, e.to].sort().join('|') : 'net');
 
 export class Feed {
-  constructor() {
+  constructor(now = Date.now()) {
+    this.since = now;
     this.batches = [];
     this.sites = [];
     this.offset = 0; // server clock minus this browser's clock
@@ -25,9 +27,9 @@ export class Feed {
     return message.events;
   }
 
-  // waiting: nothing was ever received. off: it was, and it stopped.
+  // waiting: still connecting. off: the data stopped, or never came.
   state(now = Date.now()) {
-    if (!this.last) return 'waiting';
+    if (!this.last) return now - this.since > PATIENCE ? 'off' : 'waiting';
     return now + this.offset - this.last > FRESH ? 'off' : this.batches.length ? 'on' : 'waiting';
   }
 

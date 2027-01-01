@@ -19,7 +19,15 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
           npm run verify:i18n
+          python3 journal/journal.py dist
           node --test live/*.test.mjs src/*.test.mjs edge/*.test.mjs
+      - name: Open the site in a browser that reaches no other host
+        shell: bash
+        run: |
+          echo _worker.js > dist/.assetsignore
+          npx wrangler dev --config edge/wrangler.jsonc --port 8799 > "$RUNNER_TEMP/site.log" 2>&1 &
+          timeout 60 bash -c 'until curl -sf -o /dev/null http://localhost:8799/en/; do sleep 1; done' || { cat "$RUNNER_TEMP/site.log"; exit 1; }
+          node scripts/check-standalone.mjs http://localhost:8799
       - name: Verify compiled instance policy against Lean
         shell: bash
         run: |

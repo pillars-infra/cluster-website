@@ -11,9 +11,12 @@ https://cn.cluster.re8ch.com
 This is the product website of Pillars Cloud (創生雲), open-source
 infrastructure for Kubernetes clusters you own. Source, releases and the
 organization profile live at [github.com/pillars-infra](https://github.com/pillars-infra).
-RE8CH is a Pillars Cloud customer, and the site is hosted on RE8CH's platform. That does
-not make RE8CH the product owner, so page copy names Pillars Cloud, not RE8CH. The header,
-the footer and sign-in belong to this site and load nothing from RE8CH.
+RE8CH is a Pillars Cloud customer, not the product owner, so page copy names Pillars Cloud.
+The Worker in `edge/` serves pilrs.org with the files of this repository and asks no other
+host for a page. `scripts/check-standalone.mjs` proves it, before a merge and on the live
+site after each deployment: a browser that can reach nothing else opens every kind of page
+and signs in to a network of somebody's own. `cluster.re8ch.com` still serves the same files
+and is the way back.
 
 ## Local build
 
@@ -27,6 +30,7 @@ python3 -m http.server 4181 --directory dist
 
 ```bash
 npm run deploy:pages
+npx wrangler deploy --config edge/wrangler.jsonc   # pilrs.org
 npm run deploy:china
 ```
 

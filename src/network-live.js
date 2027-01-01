@@ -33,7 +33,7 @@ function render(view) {
   const clock = (t) => new Date(t).toLocaleTimeString('zh-CN', { hour12: false });
   if (state !== 'on') {
     $('state').textContent = state === 'off' ? '实时数据断开了，正在等它恢复' : '正在连接集群';
-    $('title').textContent = state === 'off' ? `最后一次收到数据是 ${new Date(feed.last).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })} ${clock(feed.last)}` : '还没有收到实时数据';
+    $('title').textContent = state === 'off' && feed.last ? `最后一次收到数据是 ${new Date(feed.last).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })} ${clock(feed.last)}` : '还没有收到实时数据';
     $('gap').textContent = '';
     $('lanes').replaceChildren();
     view.routes([]);
