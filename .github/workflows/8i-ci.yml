@@ -19,6 +19,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
           npm run verify:i18n
+          python3 journal/journal.py dist
           node --test live/*.test.mjs src/*.test.mjs edge/*.test.mjs
       - name: Open the site in a browser that reaches no other host
         shell: bash
