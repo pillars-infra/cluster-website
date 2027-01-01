@@ -45,11 +45,3 @@ if (selector) {
     window.location.href = `/${locale}/`;
   });
 }
-
-if (location.hostname === 'cluster.re8ch.com') {
-  for (const link of document.querySelectorAll('a[href^="https://re8ch.com/inquire?site=pilrs.org&"]')) {
-    const target = new URL(link.href);
-    target.searchParams.set('site', location.hostname);
-    link.href = target.href;
-  }
-}

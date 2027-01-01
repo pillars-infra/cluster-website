@@ -92,13 +92,6 @@ def render(root, refresh):
             raise ValueError('Incomplete milestone translations or missing evidence')
     path.mkdir(exist_ok=True)
     (path / 'filter.js').write_text("""
-if (location.hostname === 'cluster.re8ch.com') {
-  for (const link of document.querySelectorAll('a[href^="https://re8ch.com/inquire?site=pilrs.org&"]')) {
-    const target = new URL(link.href);
-    target.searchParams.set('site', location.hostname);
-    link.href = target.href;
-  }
-}
 const input = document.querySelector('input');
 const rows = [...document.querySelectorAll('li')];
 input.addEventListener('input', () => {
@@ -149,7 +142,7 @@ time,code{font: .92rem monospace;direction:ltr;display:inline-block;margin-inlin
         html = index.read_text()
         inquiry = '产品咨询' if lang.startswith('zh') else 'Contact sales'
         def sales_link(source):
-            return f'<a style="color:inherit;text-decoration:underline" href="https://re8ch.com/inquire?site={data["host"]}&amp;page={source}">{inquiry}</a>'
+            return f'<a style="color:inherit;text-decoration:underline" href="https://pilrs.org/{"zh-CN" if lang.startswith("zh") else "en"}/contact/?page={source}">{inquiry}</a>'
 
         nav, footer = components(html)
         page = f"""<!doctype html>
