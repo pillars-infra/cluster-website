@@ -70,7 +70,7 @@ jobs:
           test -f dist-cn/zh-CN/index.html
           test -f dist-cn/brand-icon.png
           grep -q 'Pillars Cloud' dist-cn/en/index.html
-          grep -q 'zh-brand-assets.re8ch.com' dist-cn/en/index.html
+          grep -q 'https://pilrs.org/my/' dist-cn/en/index.html
           ! grep -Eq 'googletagmanager|cloudflareinsights|posthog' dist-cn/client.js
 
       - name: Deploy cn.cluster.re8ch.com

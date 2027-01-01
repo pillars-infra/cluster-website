@@ -16,7 +16,6 @@
 * { box-sizing: border-box; }
 html, body { max-width: 100%; overflow-x: clip; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 var(--text); -webkit-font-smoothing: antialiased; }
-re8ch-navigator, re8ch-footer { display: block; width: 100%; max-width: 100vw; min-width: 0; }
 main a { color: var(--accent); }
 main a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 h1, h2 { font-family: var(--display); font-weight: 600; letter-spacing: -.03em; margin: 0; text-wrap: balance; }

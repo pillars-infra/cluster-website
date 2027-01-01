@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dist = join(process.cwd(), 'dist');
@@ -42,6 +42,16 @@ for (const locale of languages) {
   assert(html.match(/<a class="pill" href="([^"]+)"/)?.[1] === '#install', `Home page ${locale}: the first button must lead to the installation`);
   assert(/<a class="pill" href="https:\/\/pillars-infra\.github\.io\/network-gitops\/(?:zh\.html)?#start"/.test(html), `Home page ${locale} has no installer link`);
   assert(html.includes('id="whose-cluster"'), `Home page ${locale} does not say whose cluster is shown`);
+}
+
+// Every page shows who is signed in and can sign out, and starts no script of another host.
+for (const file of readdirSync(dist, { recursive: true }).filter((name) => name.endsWith('.html') && !/^(index|404)\.html$|^my\/|\/account\//.test(name))) {
+  const html = readFileSync(join(dist, file), 'utf8');
+  for (const part of ['data-shell', 'data-out', '/my/session.js', '/shell.js', '/shell.css']) assert(html.includes(part), `${file} has no ${part}`);
+  assert(!/<script[^>]+src="(?:https?:)?\/\//.test(html), `${file} starts a script of another host`);
+}
+for (const locale of languages) {
+  assert(readFileSync(join(dist, locale, 'account/index.html'), 'utf8').includes(`/my/#lang=${locale}`), `The old account page ${locale} does not lead to the new one`);
 }
 
 const sitemapPath = join(dist, 'sitemap.xml');

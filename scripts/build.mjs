@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { instanceCard, feedSource } from './instances.mjs';
+import { feedSource } from './instances.mjs';
 const lab = !process.env.CI && process.argv.includes('--local-instances');
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,19 +7,19 @@ import { homeCopy } from './home-copy.mjs';
 import { liveCopy } from './live-copy.mjs';
 import { downloadData, downloadPath, downloadText, macRelease, offersMac, offersWindows, publishReleases, renderDownloadMain, windowsRelease } from './download-page.mjs';
 import { openGuide, openLocales, openPath, openText, renderOpenMain } from './open-page.mjs';
-import { myCard, publishMyPage } from './my-page.mjs';
+import { publishMyPage } from './my-page.mjs';
+import { renderFooter, renderHeader, shellAssets, signInPage } from './shell.mjs';
 import { appPageLocales, appPageText, appPages, renderAppPageMain } from './app-pages.mjs';
 
 const root = process.cwd();
 const sourceDir = join(root, 'src');
 const isChina = process.argv.includes('--china') || process.env.BRAND_ASSETS_REGION === 'zh';
 const outputDir = join(root, isChina ? 'dist-cn' : 'dist');
-const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-assets.re8ch.com').replace(/\/+$/, '');
-const sharedShellRelease = { navigator: '20261231-cf27760', footer: '20261226-d33b5de' };
-const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease[component]}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.com' : 'https://pilrs.org')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261230-product-1';
+// Networks accept pilrs.org by its address; the other hosts of this build send people there.
+const accountSite = isChina ? 'https://pilrs.org' : siteUrl;
+const assetVersion = '20270101-shell-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -84,50 +84,6 @@ function jsonAttr(value) {
   return htmlEscape(JSON.stringify(value));
 }
 
-function openProviderPicker(event) {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const chain = event.composedPath();
-  const nav = chain.find(node => node.localName === 're8ch-navigator');
-  const link = chain.find(node => node.localName === 'a' && node.dataset.authState === 'signed-out');
-  if (!nav || !link || link.origin !== location.origin || link.pathname !== '/auth/start') return;
-  const account = nav.getAttribute('site-account');
-  if (!account || !/^\/[a-zA-Z-]+\/account\/$/.test(account)) return;
-  event.preventDefault();
-  if (location.pathname === account) {
-    document.querySelector('[data-auth-choices] input:checked, [data-auth-login]')?.focus();
-  } else location.assign(account);
-}
-
-// The pinned shell hides both account links below 471px. Keep the menu link
-// visible across session re-renders without changing the shared shell for other products.
-function mobileAccountLink() {
-  if (!('adoptedStyleSheets' in Document.prototype)) return;
-  const style = new CSSStyleSheet();
-  style.replaceSync('@media(max-width:470px){.re8ch-nav__panel[data-open] a.re8ch-nav__action[data-auth-state]{display:inline-flex;min-height:40px;align-items:center}}');
-  for (const nav of document.querySelectorAll('re8ch-navigator[site-account]')) {
-    const root = nav.shadowRoot;
-    if (!root) continue;
-    root.adoptedStyleSheets = [...root.adoptedStyleSheets, style];
-    // Also send keyboard activation and open-in-new-tab through the picker.
-    const routeLogin = () => {
-      for (const link of root.querySelectorAll('a[data-auth-state="signed-out"]')) {
-        if (link.origin === location.origin && link.pathname === '/auth/start') link.href = nav.getAttribute('site-account');
-      }
-    };
-    routeLogin();
-    new MutationObserver(routeLogin).observe(root, {childList:true, subtree:true});
-  }
-}
-
-function sharedAssetLoader() {
-  return [
-    new URL(siteUrl).hostname === 'pilrs.org' ? `<script>document.addEventListener('click', ${openProviderPicker.toString()}, true);window.addEventListener('DOMContentLoaded', ${mobileAccountLink.toString()})</script>` : '',
-    `<script src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js" defer></script>`,
-    `<script src="${sharedShellAsset('navigator', 're8ch-navigator.js')}" defer></script>`,
-    `<script src="${sharedShellAsset('footer', 're8ch-footer.js')}" defer></script>`,
-  ].join('');
-}
-
 function faviconLinks() {
   return `<link rel="icon" href="/favicon.ico?v=github-20261218" sizes="any">
     <link rel="icon" href="/favicon-32x32.png?v=github-20261218" type="image/png" sizes="32x32">
@@ -136,65 +92,6 @@ function faviconLinks() {
 
 function localeUrl(locale, path = '') {
   return `${siteUrl}/${locale}/${path}`.replace(/\/+$/, '/');
-}
-
-function accountPath(locale) {
-  return `/${locale}/account/`;
-}
-
-function accountUrl(locale) {
-  return `${siteUrl}${accountPath(locale)}`;
-}
-
-function authStartUrl(locale) {
-  return new URL(siteUrl).hostname === 'pilrs.org'
-    ? 'https://bzops.net/login/?client=pilrs-web&amp;lang=' + encodeURIComponent(locale)
-    : 'https://auth.re8ch.com/#home';
-}
-
-// pilrs.org signs people in itself. Where that is off, and on the other hosts of
-// this build, /auth/session does not answer and the link leads to User Hub.
-function accountAuthScript() {
-  return `(${async function () {
-    const at = (name) => document.querySelector(`[data-auth-${name}]`);
-    const login = at('login');
-    const logout = at('logout');
-    let state = null;
-    try {
-      const response = await fetch('/auth/session', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-      if (response.ok) state = await response.json();
-    } catch { /* then sign-in is not offered here */ }
-    if (!state?.defaultSource) {
-      at('status').textContent = 'Sign-in status unavailable';
-      return;
-    }
-    const pilrs = location.hostname === 'pilrs.org';
-    if (pilrs && state.defaultSource === 'biziops') {
-      login.href = '/auth/start?' + new URLSearchParams({source:'biziops',return_to:location.pathname});
-    } else if (!pilrs) {
-      login.href = '/auth/start?' + new URLSearchParams({return_to:location.pathname});
-    }
-    const { user } = state;
-    const failed = new URLSearchParams(location.search).get('login') === 'failed';
-    at('status').textContent = user ? 'Signed in' : failed ? 'Sign-in did not work. Please try again.' : 'Signed out';
-    if (!user) {
-      for (const key of ['name','email','provider','subject']) at(key).parentElement.classList.add('hidden');
-      // A session source identifies a backend route, not a product IdP.
-      at('choices').hidden = !pilrs;
-      return;
-    }
-    at('email').textContent = user.email || '--';
-    at('name').textContent = user.name || '--';
-    at('provider').textContent = pilrs ? 'BiziOps · bzops.net' : user.source;
-    at('subject').textContent = user.subject;
-    login.classList.add('hidden');
-    logout.classList.remove('hidden');
-    logout.addEventListener('click', async () => {
-      const response = await fetch('/auth/logout', { method: 'POST' }).catch(() => null);
-      if (response?.ok) location.replace(location.pathname);
-      else at('status').textContent = 'Sign-out did not work. Please try again.';
-    });
-  }.toString()})();`;
 }
 
 function alternateLinks(path = '', written = languages.map(([code]) => code)) {
@@ -229,15 +126,28 @@ function lines(parts) {
 function pageLinks(locale) {
   const t = homeFor(locale);
   return [
-    { label: t.nav.overview, href: `/${locale}/` },
+    { label: t.nav.overview, href: `/${locale}/`, minor: true },
     { label: t.nav.products, href: `/${locale}/#products` },
     { label: t.install, href: `/${locale}/#install` },
     { label: t.nav.network, href: `/${locale}/#network` },
-    { label: t.nav.layers, href: `/${locale}/#layers` },
-    { label: t.nav.privacy, href: `/${locale}/#privacy` },
+    { label: t.nav.layers, href: `/${locale}/#layers`, minor: true },
+    { label: t.nav.privacy, href: `/${locale}/#privacy`, minor: true },
     { label: t.nav.live, href: '/network-live.html' },
     ...(offersMac ? [{ label: downloadText(locale).nav, href: `/${locale}/${downloadPath}` }] : []),
   ];
+}
+
+const header = (locale, options) => renderHeader(locale, { name: product.name, links: pageLinks(locale), languages: options, site: accountSite });
+
+function footer(locale) {
+  const t = homeFor(locale);
+  return renderFooter(locale, { name: product.name, links: [
+    { label: t.install, href: installUrl(locale) },
+    { label: t.source, href: repoUrl },
+    ...(offersMac ? [{ label: downloadText(locale).nav, href: `/${locale}/${downloadPath}` }] : []),
+    { label: t.contact, href: `https://re8ch.com/inquire?site=pilrs.org&page=/${locale}/` },
+    { label: 'Apache-2.0', href: 'https://www.apache.org/licenses/LICENSE-2.0' },
+  ] });
 }
 
 const cityNames = {
@@ -270,13 +180,10 @@ function renderPage(locale) {
     ${faviconLinks()}
     <link rel="stylesheet" href="/stage.css?v=${assetVersion}">
     <link rel="stylesheet" href="/pillars.css?v=${assetVersion}">
-    <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
-    <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
-    ${sharedAssetLoader()}
-  <script defer src="https://brand-assets.re8ch.com/dist/contact/v1/card.js?v=journey-20261223"></script>
-</head>
+    ${shellAssets(assetVersion)}
+  </head>
   <body class="stage" data-product="${product.id}">
-    <re8ch-navigator product="${product.id}" site-account="${accountPath(locale)}" locale="${locale}" theme="dark" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
+    ${header(locale, languageOptions())}
     <main data-live-root data-copy="${jsonAttr(clientCopy)}">
       <header class="hero">
         <div class="hero-copy">
@@ -336,8 +243,8 @@ ${['packets', 'paths', 'countries'].map((name) => `            <div><strong data
         <div class="ctas"><a class="pill" href="${installUrl(locale)}" rel="noopener">${htmlEscape(t.install)}</a><a class="more" href="${repoUrl}" rel="noopener">${htmlEscape(t.details)}</a><a class="more" href="https://re8ch.com/inquire?site=pilrs.org&amp;page=/${locale}/">${htmlEscape(t.contact)}</a></div>
       </section>
     </main>
-    <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
-    <script src="/client.js?v=journey-20261223" defer></script>
+    ${footer(locale)}
+    <script src="/client.js?v=${assetVersion}" defer></script>
     <script src="/globe.gl.min.js?v=${assetVersion}" defer></script>
     <script src="/home-live.js" type="module"></script>
   </body>
@@ -345,69 +252,21 @@ ${['packets', 'paths', 'countries'].map((name) => `            <div><strong data
 }
 
 
+// The account page of before. It ends a session of the sign-in it had, and leads to the new one.
 function renderAccountPage(locale) {
-  const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
-  const links = pageLinks(locale);
+  const to = signInPage(accountSite, locale);
   return `<!doctype html>
-<html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
+<html lang="${htmlEscape(locale)}" dir="${rtlLocales.has(locale) ? 'rtl' : 'ltr'}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Account | ${product.name}</title>
-    <meta name="description" content="Identity provider and service link status for ${product.name}.">
-    <meta name="theme-color" content="#06101c">
-    <link rel="canonical" href="${accountUrl(locale)}">
-    <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
-    ${alternateLinks('account/')}
-    ${faviconLinks()}
-    <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
-    <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
-    ${sharedAssetLoader()}
-    <style>:root{color-scheme:light;--ink:#06101f;--muted:#56647a;--line:#dce4ef;--soft:#f6f8fb;--paper:#fff;--accent:${product.accent}}*{box-sizing:border-box}body{margin:0;background:var(--soft);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:0}.shell{min-height:100svh}.account{margin:0 auto;max-width:1040px;padding:clamp(84px,10vw,126px) clamp(18px,5vw,56px) 48px}.eyebrow{color:var(--accent);font-size:13px;font-weight:950;text-transform:uppercase}h1{font-size:clamp(42px,7vw,78px);line-height:.95;margin:16px 0}.lead{color:#26354a;font-size:clamp(19px,2.5vw,26px);font-weight:800;line-height:1.25;max-width:760px}.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);margin-top:30px}.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px}.card h2{font-size:22px;margin:0 0 14px}.kv{display:grid;gap:10px}.kv div{border-top:1px solid var(--line);display:grid;gap:4px;padding-top:10px}.kv span{color:var(--muted);font-size:12px;font-weight:900;text-transform:uppercase}.kv strong{font-size:16px;overflow-wrap:anywhere}.button{align-items:center;border:1px solid var(--line);border-radius:8px;color:var(--ink);display:inline-flex;font-weight:900;justify-content:center;min-height:44px;padding:0 16px;text-decoration:none}.primary{background:var(--ink);border-color:var(--ink);color:#fff}[data-auth-choices] label{display:flex;gap:10px;align-items:center;padding:14px;border-radius:10px;border:1px solid var(--line);cursor:pointer;margin-bottom:6px}[data-auth-choices] label:has(:checked){border-color:#2563eb;background:#eff6ff}[data-auth-choices] input{accent-color:#2563eb;width:18px;height:18px}[data-auth-choices] small{color:var(--muted);margin-inline-start:auto}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.hidden,.kv div.hidden{display:none}.status{background:#edf9f2;border:1px solid #bfe8cd;border-radius:8px;color:#14532d;font-weight:900;margin-top:16px;padding:12px 14px}@media(max-width:820px){.grid{grid-template-columns:1fr}}</style>
+    <meta name="robots" content="noindex">
+    <meta http-equiv="refresh" content="3; url=${htmlEscape(to)}">
+    <title>${product.name}</title>
   </head>
   <body>
-    <div class="shell">
-      <re8ch-navigator product="${product.id}" site-account="${accountPath(locale)}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
-      <main class="account">
-        <p class="eyebrow">Account</p>
-        <h1>${product.name} account</h1>
-        <p class="lead">Choose an identity provider to access your ${product.name} services.</p>
-        <div class="grid">
-          <section class="card">
-            <h2>Identity</h2>
-            <div class="kv">
-              <div><span>Status</span><strong data-auth-status>Checking session</strong></div>
-              <div><span>Email</span><strong data-auth-email>--</strong></div>
-              <div><span>Name</span><strong data-auth-name>--</strong></div>
-              <div><span>${new URL(siteUrl).hostname === 'pilrs.org' ? 'Sign-in service' : 'Provider'}</span><strong data-auth-provider>--</strong></div>
-              <div><span>Subject</span><strong data-auth-subject>--</strong></div>
-            </div>
-            <fieldset data-auth-choices hidden style="padding:0;border:0;margin:20px 0 0;min-width:0">
-              <legend style="font-weight:700;margin-bottom:8px">Identity provider</legend>
-              ${new URL(siteUrl).hostname === 'pilrs.org' ? '<label><input type="radio" name="idp" value="biziops" checked>BiziOps<small>bzops.net</small></label>' : ''}
-            </fieldset>
-            <div class="actions">
-              <a class="button primary" data-auth-login href="${authStartUrl(locale)}">Sign in</a>
-              <button class="button hidden" data-auth-logout type="button">Sign out</button>
-            </div>
-          </section>
-          <aside class="card">
-            ${new URL(siteUrl).hostname === 'pilrs.org' ? instanceCard(locale, lab) : `
-            <h2>Service Link</h2>
-            <div class="kv">
-              <div><span>Service</span><strong>${product.id}</strong></div>
-              <div><span>Data Plane</span><strong>Public cluster snapshots stay anonymous</strong></div>
-              <div><span>Access Scope</span><strong>Operational identity, support, and future service requests</strong></div>
-            </div>
-            <p class="status">This account is shared at the identity layer. Product data remains service-local.</p>
-`}
-          </aside>
-        </div>
-        ${myCard(locale)}
-      </main>
-      <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
-    </div>
-    <script>${accountAuthScript()}</script>
+    <p><a href="${htmlEscape(to)}">${product.name}</a></p>
+    <script>fetch('/auth/logout', { method: 'POST' }).catch(() => {}).finally(() => location.replace(document.querySelector('a').href));</script>
   </body>
 </html>`;
 }
@@ -436,16 +295,14 @@ function renderAppFrame(locale, { path, title, description, main, data = '', lan
     ${alternateLinks(path, written)}
     ${faviconLinks()}
     <link rel="stylesheet" href="/download.css?v=${macRelease.version}-${windowsRelease.version}-4">
-    <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
-    <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
-    ${sharedAssetLoader()}${data && `
+    ${shellAssets(assetVersion)}${data && `
     <script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`}
   </head>
   <body>
-    <re8ch-navigator product="${product.id}" site-account="${accountPath(locale)}" locale="${locale}" theme="auto" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(options)}' language-mode="available" extra-actions='${jsonAttr([])}'></re8ch-navigator>
+    ${header(locale, options)}
     ${main}
-    <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(options)}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
-    <script src="/client.js?v=journey-20261223" defer></script>
+    ${footer(locale)}
+    <script src="/client.js?v=${assetVersion}" defer></script>
   </body>
 </html>`;
 }
@@ -481,7 +338,7 @@ function renderSitemap() {
   const changed = lastChange();
   const urls = [];
   const all = languages.map(([code]) => code);
-  const pages = [['', all], ...(offersMac ? [[downloadPath, all], ...Object.values(appPages).map((path) => [path, appPageLocales]), [openPath, openLocales]] : []), ['account/', all]];
+  const pages = [['', all], ...(offersMac ? [[downloadPath, all], ...Object.values(appPages).map((path) => [path, appPageLocales]), [openPath, openLocales]] : [])];
   for (const [path, written] of pages) {
     const alternates = [
       ...written.map((code) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}"/>`),
@@ -496,17 +353,25 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'globe.gl.min.js', 'land-dots.json', 'network-live.html', 'network-live.js', 'home-live.js', 'live-view.js', 'live-feed.js', ...(offersMac ? ['open.js'] : []), '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png', 'client.js', 'shell.js', 'shell.css', 'globe.gl.min.js', 'land-dots.json', 'network-live.html', 'network-live.js', 'home-live.js', 'live-view.js', 'live-feed.js', ...(offersMac ? ['open.js'] : []), '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (file === 'live-view.js') {
     writeFileSync(join(outputDir, file), readFileSync(source, 'utf8').replace('// INSTANCE_ROUTES', feedSource(lab)));
+  } else if (file === 'network-live.html') {
+    writeFileSync(join(outputDir, file), readFileSync(source, 'utf8').replace('<!-- SHELL_ASSETS -->', shellAssets(assetVersion)).replace('<!-- SHELL_HEADER -->', header('zh-CN', [])));
   } else if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
 const analyticsSource = isChina
   ? ''
   : readFileSync(join(sourceDir, 'analytics.js'), 'utf8')
     .replace('__RE8CH_ANALYTICS_CONFIG__', JSON.stringify(analyticsConfig));
-writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'client.js'), 'utf8')}\n${analyticsSource}\n`);
+writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'client.js'), 'utf8')}
+// Nothing from another host runs while somebody is signed in, see shell.js.
+(async () => {
+  if (typeof PillarsSession !== 'undefined') { await PillarsSession.ready; if (PillarsSession.get()) return; }
+${analyticsSource}
+})();
+`);
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n${offersMac ? `/download /en/${downloadPath} 302\n` : ''}`);
 writeFileSync(join(outputDir, '404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · Pillars Cloud</title><h1>Not found</h1><p>The requested Pillars Cloud page does not exist.</p></html>\n');

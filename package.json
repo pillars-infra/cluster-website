@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "build:china": "BRAND_ASSETS_REGION=zh BRAND_ASSETS_BASE_URL=https://zh-brand-assets.re8ch.com SITE_URL=https://cn.cluster.re8ch.com node scripts/build.mjs --china",
+    "build:china": "SITE_URL=https://cn.cluster.re8ch.com node scripts/build.mjs --china",
     "dev": "npm run build && python3 -m http.server 4181 --directory dist",
     "deploy:pages": "npm run build && wrangler pages deploy dist --project-name=cluster-website --branch=main --commit-dirty=true",
     "upload:china": "COS_BUCKET_NAME=clusterwebsite-1301339749 COS_REGION=ap-chengdu COS_PUBLIC_READ=1 node scripts/upload-cos.mjs dist-cn",

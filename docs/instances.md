@@ -1,6 +1,7 @@
 # Pilrs instances
 
-The account page selects a public Live Hub. BiziOps handles human sign-in.
+The live map shows a public Live Hub, by default the one of RE8CH. `?instance=ID` selects another
+reviewed one.
 No human session grants publication, deployment or DNS rights. The hub verifies
 the projected service account token against the configured keys before checking
 its instance grant. Keep each installation's keys independent.
@@ -17,7 +18,7 @@ For a second deployment use a fresh temporary kubeconfig, kind and jq.
     kind create cluster --name pilrs-test --kubeconfig "$KUBECONFIG"
     bash scripts/sandbox.sh
 
-In another terminal run the following and visit /en/account/ on port 4187.
+In another terminal run the following and visit /network-live.html?instance=sandbox on port 4187.
 The sandbox has no continuous publisher. The browser receives a hello and
 heartbeats. The normal build excludes this instance.
 
