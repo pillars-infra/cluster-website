@@ -1,5 +1,7 @@
 // The header and footer of every page. They belong to this site and load nothing from
 // elsewhere. src/shell.js fills in who is signed in.
+import { myRelease } from './my-page.mjs';
+
 const words = {
   // sign in, sign out, menu, language, signed out, network silent, sign out at the identity service too
   en: ['Sign in', 'Sign out', 'Menu', 'Language', 'Signed out in every tab.', 'This browser is signed out, but your network did not answer. The session there ends by itself within 12 hours.', 'Also sign out at {name}'],
@@ -41,7 +43,7 @@ const bars = icon('M4 8h16M4 16h16');
 export const signInPage = (site, locale) => `${site}/my/#lang=${locale}&home=/${locale}/`;
 
 export const shellAssets = (version) => `<link rel="stylesheet" href="/shell.css?v=${version}">
-    <script src="/my/session.js" defer></script>
+    <script src="/my/session.js?v=${myRelease.version}" defer></script>
     <script src="/shell.js?v=${version}" defer></script>`;
 
 // links: [{ label, href, minor }]. Minor ones are only in the menu of narrow windows.

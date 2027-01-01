@@ -1,6 +1,6 @@
 {
-  "version": "0.1.0-alpha.11",
-  "source": "https://github.com/pillars-infra/among-clusters/releases/download/node-v0.1.0-alpha.11/my-pillars-site.tar.gz",
-  "bytes": 15858,
-  "sha256": "78039030768cdbc5a4b4dee8a45a772d2187434f2ceb970356d10291cca069d1"
+  "version": "0.1.0-alpha.12",
+  "source": "https://github.com/pillars-infra/among-clusters/releases/download/node-v0.1.0-alpha.12/my-pillars-site.tar.gz",
+  "bytes": 15889,
+  "sha256": "7be87433e6dfbb13a2a309e3c95d0b1391e09b68a608790250fd22c77ef3fe9c"
 }
