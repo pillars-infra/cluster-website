@@ -1,0 +1,45 @@
+name: Artifact check
+on:
+  push:
+    branches: ['claude/*-artifact-check']
+permissions:
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Scan stored artifacts, print only counts and redacted matches
+        shell: python
+        run: |
+          import subprocess as s, json, io, zipfile, re, os, collections as c
+          R=os.environ['REPO']
+          def api(p): return s.run(['gh','api',p],capture_output=True,check=True).stdout
+          arts=[]
+          for p in range(1,9):
+              a=json.loads(api(f'repos/{R}/actions/artifacts?per_page=100&page={p}'))['artifacts']
+              arts+=a
+              if len(a)<100: break
+          pats={'private key':r'-----BEGIN [A-Z ]*PRIVATE KEY','github':r'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}','aws':r'AKIA[0-9A-Z]{16}','tencent':r'AKID[A-Za-z0-9]{20,}','slack':r'xox[abprs]-[\w-]{10,}','sk':r'\bsk-[\w-]{20,}','google':r'AIza[\w-]{35}','jwt':r'eyJ[\w-]{15,}\.eyJ[\w-]{15,}','dburl':r'\w+://[^\s:/"]+:[^\s@"]+@','bearer':r'(?i)bearer [\w.-]{20,}','named':r'(?i)(password|passwd|secret|api_?key|token|authorization|cookie)\w*["\']?\s*[:=]\s*["\']?[\w+/=.-]{8,}'}
+          hits=c.Counter(); emails=c.Counter(); ips=c.Counter(); hosts=c.Counter(); keys=c.Counter(); ok=0; files=0; bad=[]
+          for a in arts:
+              if a['expired']: continue
+              kind='-'.join(a['name'].split('-')[:2])
+              if kind.startswith(('diagnosis','reconcile')): kind=kind.split('-')[0]
+              try: z=zipfile.ZipFile(io.BytesIO(api(f"repos/{R}/actions/artifacts/{a['id']}/zip")))
+              except Exception as e: bad.append((a['id'],a['name'],type(e).__name__)); continue
+              ok+=1
+              for n in z.namelist():
+                  files+=1; t=z.read(n).decode('utf8','replace')
+                  for k,p in pats.items():
+                      for m in re.finditer(p,t): hits[(kind,k,m.group()[:14]+'...')]+=1
+                  for m in re.findall(r'[\w.+-]+@([\w-]+\.[a-z]{2,})',t): emails[(kind,m)]+=1
+                  for m in re.findall(r'\b(\d{1,3}\.\d{1,3})\.\d{1,3}\.\d{1,3}\b',t): ips[(kind,m+'.x.x')]+=1
+                  for m in re.findall(r'https?://([\w.-]+)',t): hosts[(kind,m)]+=1
+                  for m in re.findall(r'"([\w-]{2,40})"\s*:',t): keys[(kind,m)]+=1
+          print('RESULT artifacts',len(arts),'read',ok,'files',files,'unreadable',bad)
+          for n,v in [('hits',hits),('email domains',emails),('ip prefixes',ips),('hosts',hosts),('keys',keys)]:
+              print('RESULT',n,len(v),v.most_common(150))
