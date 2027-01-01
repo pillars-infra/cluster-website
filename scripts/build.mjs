@@ -22,7 +22,7 @@ const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.co
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
 // Networks accept pilrs.org by its address; the other hosts of this build send people there.
 const accountSite = isChina ? 'https://pilrs.org' : siteUrl;
-const assetVersion = '20270101-home-3';
+const assetVersion = '20270101-home-4';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 // Counts page views at Cloudflare, without cookies. The China build counts nothing.
 const countingToken = isChina ? '' : process.env.ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN || '';
@@ -101,7 +101,8 @@ function languageOptions(path = '') {
   return languages.map(([code, label]) => ({ label, value: code, href: `/${code}/${path}` }));
 }
 
-const contactHref = 'mailto:contact@re8ch.com?subject=Pillars%20Cloud';
+// Questions go to pilrs.org from every host of this build: only its program takes them.
+const contactUrl = (locale, page = `/${locale}/`) => `https://pilrs.org/${locale.startsWith('zh') ? 'zh-CN' : 'en'}/${contactPath}?page=${page}`;
 const repoUrl = 'https://github.com/pillars-infra';
 const productLinks = ['https://pbedge.org/', 'https://amocls.org/', 'https://advfab.org/', `${repoUrl}/network-gitops`];
 
@@ -140,7 +141,7 @@ function footer(locale) {
     { label: t.install, href: installUrl(locale) },
     { label: t.source, href: repoUrl },
     ...(offersMac ? [{ label: downloadText(locale).nav, href: `/${locale}/${downloadPath}` }] : []),
-    { label: t.contact, href: `https://re8ch.com/inquire?site=pilrs.org&page=/${locale}/` },
+    { label: t.contact, href: contactUrl(locale) },
     { label: 'Apache-2.0', href: 'https://www.apache.org/licenses/LICENSE-2.0' },
   ] });
 }
@@ -200,7 +201,7 @@ function renderPage(locale) {
           <h1>${lines(t.h1)}</h1>
           <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
           <div class="ctas"><a class="pill" href="#install">${htmlEscape(t.install)}</a><a class="more" href="${repoUrl}" rel="noopener">${htmlEscape(t.source)}</a>${offersMac ? `<a class="more" href="/${locale}/${downloadPath}">${htmlEscape(downloadText(locale).button)}</a>` : ''}</div>
-          ${feedback(locale, contactHref)}
+          ${feedback(locale, contactUrl(locale))}
         </div>
         ${homeScene(live, t.customer, htmlEscape)}
       </header>
@@ -235,7 +236,7 @@ function renderPage(locale) {
 
       <section class="end">
         <h2>${lines(t.finalTitle)}</h2>
-        <div class="ctas"><a class="pill" href="${installUrl(locale)}" rel="noopener">${htmlEscape(t.install)}</a><a class="more" href="${repoUrl}" rel="noopener">${htmlEscape(t.details)}</a><a class="more" href="https://re8ch.com/inquire?site=pilrs.org&amp;page=/${locale}/">${htmlEscape(t.contact)}</a></div>
+        <div class="ctas"><a class="pill" href="${installUrl(locale)}" rel="noopener">${htmlEscape(t.install)}</a><a class="more" href="${repoUrl}" rel="noopener">${htmlEscape(t.details)}</a><a class="more" href="${contactUrl(locale)}">${htmlEscape(t.contact)}</a></div>
       </section>
     </main>
     ${footer(locale)}
@@ -423,33 +424,33 @@ console.log(`Built ${languages.length} localized ${product.name} pages into ${ou
 
 function feedback(locale, mail) {
   const labels = {
-    "en": ["Questions & feedback", "Ask publicly", "Report a bug", "Private email"],
-    "zh-CN": ["提问与反馈", "公开提问", "报告问题", "私下发邮件"],
-    "zh-TW": ["提問與回饋", "公開提問", "回報問題", "私下寄信"],
-    "es": ["Preguntas y comentarios", "Pregunta pública", "Informar de un error", "Correo privado"],
-    "ar": ["الأسئلة والملاحظات", "سؤال عام", "الإبلاغ عن خطأ", "بريد خاص"],
-    "hi": ["सवाल और सुझाव", "सार्वजनिक सवाल", "बग की रिपोर्ट करें", "निजी ईमेल"],
-    "pt-BR": ["Dúvidas e sugestões", "Pergunta pública", "Relatar erro", "E-mail privado"],
-    "bn": ["প্রশ্ন ও মতামত", "প্রকাশ্যে প্রশ্ন করুন", "ত্রুটি জানান", "ব্যক্তিগত ইমেল"],
-    "ru": ["Вопросы и отзывы", "Задать вопрос публично", "Сообщить об ошибке", "Личное письмо"],
-    "ja": ["質問・フィードバック", "公開で質問", "不具合を報告", "非公開メール"],
-    "fr": ["Questions et avis", "Question publique", "Signaler un bug", "E-mail privé"],
-    "de": ["Fragen und Feedback", "Öffentlich fragen", "Fehler melden", "Private E-Mail"],
-    "ko": ["질문 및 피드백", "공개 질문", "버그 신고", "비공개 이메일"],
-    "id": ["Pertanyaan dan masukan", "Tanya di publik", "Laporkan bug", "Email pribadi"],
-    "tr": ["Sorular ve geri bildirim", "Herkese açık soru", "Hata bildir", "Özel e-posta"],
-    "vi": ["Câu hỏi và góp ý", "Hỏi công khai", "Báo lỗi", "Email riêng"],
-    "it": ["Domande e feedback", "Domanda pubblica", "Segnala un errore", "Email privata"],
-    "fa": ["پرسش و بازخورد", "پرسش عمومی", "گزارش خطا", "ایمیل خصوصی"],
-    "ur": ["سوالات اور رائے", "عوامی سوال", "خرابی کی اطلاع دیں", "نجی ای میل"],
-    "th": ["คำถามและข้อเสนอแนะ", "ถามแบบสาธารณะ", "รายงานปัญหา", "อีเมลส่วนตัว"],
-    "pl": ["Pytania i opinie", "Pytanie publiczne", "Zgłoś błąd", "Prywatny e-mail"],
-    "nl": ["Vragen en feedback", "Openbare vraag", "Fout melden", "Privé-e-mail"],
-    "sw": ["Maswali na maoni", "Uliza hadharani", "Ripoti hitilafu", "Barua pepe binafsi"],
-    "ms": ["Soalan dan maklum balas", "Tanya secara terbuka", "Laporkan pepijat", "E-mel peribadi"],
-    "fil": ["Mga tanong at puna", "Magtanong sa publiko", "Mag-ulat ng bug", "Pribadong email"],
-    "uk": ["Запитання й відгуки", "Публічне запитання", "Повідомити про помилку", "Приватний лист"],
-    "he": ["שאלות ומשוב", "שאלה פומבית", "דיווח על תקלה", "דוא״ל פרטי"],
+    "en": ["Questions & feedback", "Ask publicly", "Report a bug", "Private message"],
+    "zh-CN": ["提问与反馈", "公开提问", "报告问题", "私下留言"],
+    "zh-TW": ["提問與回饋", "公開提問", "回報問題", "私下留言"],
+    "es": ["Preguntas y comentarios", "Pregunta pública", "Informar de un error", "Mensaje privado"],
+    "ar": ["الأسئلة والملاحظات", "سؤال عام", "الإبلاغ عن خطأ", "رسالة خاصة"],
+    "hi": ["सवाल और सुझाव", "सार्वजनिक सवाल", "बग की रिपोर्ट करें", "निजी संदेश"],
+    "pt-BR": ["Dúvidas e sugestões", "Pergunta pública", "Relatar erro", "Mensagem privada"],
+    "bn": ["প্রশ্ন ও মতামত", "প্রকাশ্যে প্রশ্ন করুন", "ত্রুটি জানান", "ব্যক্তিগত বার্তা"],
+    "ru": ["Вопросы и отзывы", "Задать вопрос публично", "Сообщить об ошибке", "Личное сообщение"],
+    "ja": ["質問・フィードバック", "公開で質問", "不具合を報告", "非公開メッセージ"],
+    "fr": ["Questions et avis", "Question publique", "Signaler un bug", "Message privé"],
+    "de": ["Fragen und Feedback", "Öffentlich fragen", "Fehler melden", "Private Nachricht"],
+    "ko": ["질문 및 피드백", "공개 질문", "버그 신고", "비공개 메시지"],
+    "id": ["Pertanyaan dan masukan", "Tanya di publik", "Laporkan bug", "Pesan pribadi"],
+    "tr": ["Sorular ve geri bildirim", "Herkese açık soru", "Hata bildir", "Özel mesaj"],
+    "vi": ["Câu hỏi và góp ý", "Hỏi công khai", "Báo lỗi", "Tin nhắn riêng"],
+    "it": ["Domande e feedback", "Domanda pubblica", "Segnala un errore", "Messaggio privato"],
+    "fa": ["پرسش و بازخورد", "پرسش عمومی", "گزارش خطا", "پیام خصوصی"],
+    "ur": ["سوالات اور رائے", "عوامی سوال", "خرابی کی اطلاع دیں", "نجی پیغام"],
+    "th": ["คำถามและข้อเสนอแนะ", "ถามแบบสาธารณะ", "รายงานปัญหา", "ข้อความส่วนตัว"],
+    "pl": ["Pytania i opinie", "Pytanie publiczne", "Zgłoś błąd", "Prywatna wiadomość"],
+    "nl": ["Vragen en feedback", "Openbare vraag", "Fout melden", "Privébericht"],
+    "sw": ["Maswali na maoni", "Uliza hadharani", "Ripoti hitilafu", "Ujumbe binafsi"],
+    "ms": ["Soalan dan maklum balas", "Tanya secara terbuka", "Laporkan pepijat", "Mesej peribadi"],
+    "fil": ["Mga tanong at puna", "Magtanong sa publiko", "Mag-ulat ng bug", "Pribadong mensahe"],
+    "uk": ["Запитання й відгуки", "Публічне запитання", "Повідомити про помилку", "Приватне повідомлення"],
+    "he": ["שאלות ומשוב", "שאלה פומבית", "דיווח על תקלה", "הודעה פרטית"],
   };
   const [title, ask, bug, email] = labels[locale] || labels.en;
   const community = 'https://github.com/pillars-infra/network-gitops';
@@ -458,7 +459,7 @@ function feedback(locale, mail) {
     <div style="display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;justify-content:center">
       <a class="more" href="${community}/discussions">${ask} · GitHub ↗</a>
       <a class="more" href="${community}/issues/new/choose">${bug} · GitHub ↗</a>
-      <a class="more" href="${mail}">${email} · <bdi>contact@re8ch.com</bdi></a>
+      <a class="more" href="${mail}">${email}</a>
     </div>
   </details>`;
 }

@@ -40,7 +40,7 @@ async function open(path, wait = 0, session) {
   assert.ok(await page.locator('h1:visible, #title:visible').count(), `${path} shows no heading`);
   assert.equal(await page.evaluate(() => [...document.images].filter((i) => i.complete && !i.naturalWidth).length), 0, `${path} misses pictures`);
   assert.deepEqual(wrong, [], path);
-  if (!session) assert.equal(await page.locator('a[href*="re8ch.com/inquire"]').count(), 0, `${path} keeps links to an inquiry page that is down`);
+  assert.equal(await page.locator('a[href*="re8ch.com/inquire"]').count(), 0, `${path} sends questions to another site`);
   return { page, hosts, close: () => context.close() };
 }
 
@@ -66,7 +66,7 @@ await Promise.all(['/en/', '/zh-CN/', '/zh-CN/download/', '/updates/zh-CN/', '/n
   assert.deepEqual([...hosts].filter((host) => !live.has(host)), [], `${path} while signed in`);
   await close();
 }));
-const known = new Set([...live, 'static.cloudflareinsights.com', 'brand-assets.re8ch.com']);
+const known = new Set([...live, 'static.cloudflareinsights.com']);
 assert.deepEqual([...refused.keys()].filter((host) => !known.has(host)), [], 'hosts that nobody decided on');
 
 // Sign-in goes to the network that the visitor names, whoever runs it.

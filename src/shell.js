@@ -57,9 +57,5 @@
       load('https://static.cloudflareinsights.com/beacon.min.js');
       document.head.lastChild.dataset.cfBeacon = JSON.stringify({ token: counting, spa: false });
     }
-
-    // The card opens from these links. When its host is down they lead nowhere, so they go.
-    const inquiry = document.querySelectorAll('a[href^="https://re8ch.com/inquire?"]');
-    if (inquiry.length) load('https://brand-assets.re8ch.com/dist/contact/v1/card.js?v=journey-20261223', { onerror: () => inquiry.forEach((link) => link.remove()) });
   });
 }
