@@ -19,17 +19,10 @@ const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.cluster.re8ch.co
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
 // Networks accept pilrs.org by its address; the other hosts of this build send people there.
 const accountSite = isChina ? 'https://pilrs.org' : siteUrl;
-const assetVersion = '20270101-shell-1';
+const assetVersion = '20270101-shell-2';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
-const analyticsConfig = {
-  enabled: !isChina,
-  siteId: 'pillars-cloud',
-  brand: 'Pillars Cloud',
-  ga4MeasurementId: process.env.ANALYTICS_GA4_MEASUREMENT_ID || '',
-  cloudflareToken: process.env.ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN || '',
-  posthogToken: process.env.ANALYTICS_POSTHOG_PROJECT_TOKEN || '',
-  posthogHost: 'https://metrics.re8ch.com',
-};
+// Counts page views at Cloudflare, without cookies. The China build counts nothing.
+const countingToken = isChina ? '' : process.env.ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN || '';
 
 const languages = [
   ['en', 'English'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['es', 'Español'], ['ar', 'العربية'],
@@ -361,17 +354,7 @@ for (const file of ['stage.css', 'pillars.css', 'download.css', 'pillars-mac.png
     writeFileSync(join(outputDir, file), readFileSync(source, 'utf8').replace('<!-- SHELL_ASSETS -->', shellAssets(assetVersion)).replace('<!-- SHELL_HEADER -->', header('zh-CN', [])));
   } else if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
-const analyticsSource = isChina
-  ? ''
-  : readFileSync(join(sourceDir, 'analytics.js'), 'utf8')
-    .replace('__RE8CH_ANALYTICS_CONFIG__', JSON.stringify(analyticsConfig));
-writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'client.js'), 'utf8')}
-// Nothing from another host runs while somebody is signed in, see shell.js.
-(async () => {
-  if (typeof PillarsSession !== 'undefined') { await PillarsSession.ready; if (PillarsSession.get()) return; }
-${analyticsSource}
-})();
-`);
+writeFileSync(join(outputDir, 'shell.js'), readFileSync(join(sourceDir, 'shell.js'), 'utf8').replace("'COUNTING_TOKEN'", JSON.stringify(countingToken)));
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n${offersMac ? `/download /en/${downloadPath} 302\n` : ''}`);
 writeFileSync(join(outputDir, '404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · Pillars Cloud</title><h1>Not found</h1><p>The requested Pillars Cloud page does not exist.</p></html>\n');

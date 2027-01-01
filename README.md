@@ -89,20 +89,16 @@ node ops/product-platform/verify-product-tenants.mjs
 
 ## Measurement
 
-Global pages use Cloudflare Web Analytics by default. GPC and DNT disable
-this site's analytics scripts. Optional Google Analytics and PostHog events
-require a page-local action. No choice or session ID is persisted. Count
-page views and contact clicks, not returning visitors or confirmed inquiries.
-China builds exclude these scripts. Run `node scripts/check-analytics.cjs`.
+`src/shell.js` counts page views with Cloudflare Web Analytics, without cookies, and not for
+visitors who are signed in or send GPC or DNT. The China build counts nothing. Clicks and
+inquiry outcomes are no longer recorded: that code ended with issue #150, and reverting
+its change brings it back.
 
 ## International site delivery
 
-Both public hosts use the same international Pages build. The pilrs.org route
-in edge/wrangler.jsonc reads public pages from cluster.re8ch.com. Other requests
-continue to the existing discovery Custom Domain. Do not change that DNS record.
-After reviewing routing changes, run node --test edge/*.test.mjs and deploy
-with the pinned Wrangler CLI using edge/wrangler.jsonc. Check /re8ch before
-and after deployment. Remove just the website route to revert traffic.
+Each deployment uploads the same build to the Worker of pilrs.org and to the Pages project
+behind cluster.re8ch.com. The Worker passes `/re8ch` on to the discovery service on the
+same name; do not change that DNS record. To go back, deploy an earlier version of the Worker.
 
 ## Sign-in with any identity service
 
